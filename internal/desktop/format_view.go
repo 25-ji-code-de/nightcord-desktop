@@ -1,0 +1,210 @@
+package desktop
+
+import "github.com/egoist/mygo/ui"
+
+var formatKinds = []struct{ kind, label, icon string }{{"color", "文字颜色", "baseline"}, {"code", "代码块", "square-code"}, {"link", "链接卡片", "link-2"}, {"media", "媒体卡片", "images"}}
+
+func (a *desktop) formatButton(c *ui.Context, label string) ui.Element {
+	b := ui.ButtonBase(c).Label(label).Radius(a.radius(4)).TextColor(a.theme.Text)
+	if b.Hovered() {
+		b.Background(a.theme.SurfaceHover)
+	}
+	return b
+}
+
+func (a *desktop) formatPanel(c *ui.Context, trigger, anchor ui.Element) {
+	if !a.formatOpen {
+		return
+	}
+	_, height := c.Size()
+	panelColor, inputColor := ui.Hex("#2B2633"), ui.Hex("#1E1B24")
+	if a.paletteName == "indigo" {
+		panelColor, inputColor = ui.Hex("#242642"), ui.Hex("#1E203C")
+	}
+	ui.PopoverBase(c.Key("format-popover"), trigger, &a.formatOpen, func(panel ui.Element) {
+		panel.AttachTo(anchor, ui.AnchorTopRight, ui.AnchorBottomRight).Bottom(8).Width(324).Label("文本格式面板").Padding(10).Radius(a.radius(8)).Border(1, ui.RGBA(255, 255, 255, .14)).Background(panelColor).Shadow(0, 8, 24, 0, ui.RGBA(0, 0, 0, .267))
+		ui.Scroll(c.Key("format-scroll:" + a.format.kind)).MaxHeight(min(float32(420), height*.55) - 22).Children(func() {
+			ui.Row(c).Padding(0, 2, 6, 6).Gap(4).AlignItems(ui.Center).Children(func() {
+				if a.format.kind != "" {
+					a.formatButton(c, "返回文本格式").Size(32, 32).Center().OnClick(func() { a.format.kind = ""; a.format.error = "" }).Children(func() { ui.Icon(c, icons["format-chevron-left"]).Size(16, 16).TextColor(a.theme.TextMuted) })
+				}
+				title := "文本格式"
+				for _, kind := range formatKinds {
+					if kind.kind == a.format.kind {
+						title = kind.label
+					}
+				}
+				ui.Text(c, title).FontSize(14).FontWeight(600).LineHeight(20.0 / 14).Grow(1)
+				a.formatButton(c, "关闭文本格式").Size(32, 32).Center().OnClick(func() { a.formatOpen = false; a.composer.Focus(c) }).Children(func() { ui.Icon(c, icons["format-x"]).Size(16, 16).TextColor(a.theme.TextMuted) })
+			})
+			if a.format.kind == "" {
+				ui.Row(c).Children(func() {
+					for _, mark := range []struct{ label, mark, icon string }{{"加粗", "**", "bold"}, {"斜体", "*", "italic"}, {"删除线", "~~", "strikethrough"}, {"剧透", "||", "eye-off"}, {"行内代码", "`", "code"}, {"引用", "> ", "quote"}} {
+						a.formatButton(c, mark.label).Grow(1).Basis(0).MinWidth(0).MinHeight(52).Padding(2, 0).Center().OnClick(func() { a.wrapDraft(mark.mark, c) }).Children(func() {
+							ui.Column(c).AlignItems(ui.Center).Gap(5).Children(func() {
+								ui.Icon(c, icons["format-"+mark.icon]).Size(18, 18).TextColor(a.colors.icon)
+								ui.Text(c, mark.label).FontSize(11).LineHeight(16.0 / 11).TextColor(a.theme.TextMuted)
+							})
+						})
+					}
+				})
+				ui.Column(c).Margin(8, 0, 0, 0).Padding(6, 0, 0, 0).BorderWidth(1, 0, 0, 0).BorderColor(ui.RGBA(255, 255, 255, .12)).Children(func() {
+					for _, kind := range formatKinds {
+						a.formatButton(c, kind.label).MinHeight(38).Padding(0, 8).OnClick(func() { a.openFormatEditor(kind.kind) }).Children(func() {
+							ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(10).Children(func() {
+								ui.Icon(c, icons["format-"+kind.icon]).Size(18, 18).TextColor(a.colors.icon)
+								ui.Text(c, kind.label).FontSize(13).Grow(1)
+								ui.Icon(c, icons["format-chevron-right"]).Size(14, 14).TextColor(a.theme.TextMuted)
+							})
+						})
+					}
+				})
+			} else {
+				a.formatFields(c, inputColor)
+			}
+			if a.format.error != "" {
+				ui.Text(c, a.format.error).FontSize(12).Margin(8, 6, 2, 6)
+			}
+		})
+	})
+}
+
+func (a *desktop) formatFields(c *ui.Context, inputColor ui.Color) {
+	f := &a.format
+	field := func(label string, value *string, multi bool, placeholder string) {
+		ui.Column(c.Key(label)).Gap(5).Children(func() {
+			var input ui.Element
+			ui.Text(c, label).FontSize(12).LineHeight(14.0 / 12).TextColor(a.theme.TextMuted).OnClick(func() { input.Focus() })
+			if multi {
+				input = ui.TextArea(c, value).Lines(2, 4).LineHeight(19.0 / 14).MinHeight(56).MaxHeight(120)
+			} else {
+				input = ui.TextInput(c, value).Height(36).LineHeight(18.0 / 14)
+			}
+			input.Label(label+"输入框").Placeholder(placeholder).PlaceholderColor(ui.Hex("#757575")).FontSize(14).Padding(8, 10).Radius(a.radius(5)).Background(inputColor).Border(1, ui.RGBA(255, 255, 255, .15)).FillWidth()
+			if input.Changed() {
+				f.error = ""
+			}
+			if f.focusPending {
+				input.Focus()
+				f.focusPending = false
+			}
+		})
+	}
+	check := func(label string, value *bool) {
+		ui.CheckboxBase(c.Key(label), value).Label(label).MinHeight(28).Gap(8).AlignItems(ui.Center).Children(func() {
+			box := ui.Box(c).Size(16, 16).Radius(a.radius(4)).Border(1, alpha(a.theme.TextMuted, .7)).Background(inputColor).Center()
+			if *value {
+				box.Background(a.theme.Accent).BorderColor(a.theme.Accent).Children(func() { ui.Icon(c, icons["check"]).Size(12, 12).TextColor(inputColor) })
+			}
+			if label == "原色模式" {
+				ui.Text(c, "◆").FontSize(9).TextColor(a.theme.Accent)
+				ui.Text(c, "TrueColor").FontSize(13).FontWeight(600)
+			}
+			ui.Text(c, label).FontSize(12).TextColor(a.theme.TextMuted)
+		})
+	}
+	color := func(label string, value *ui.Color) {
+		button := a.formatButton(c, label).Size(32, 28).Padding(3).OnClick(func() { f.colorOpen = !f.colorOpen }).Children(func() { ui.Box(c).Fill().Background(*value).Border(1, alpha(a.theme.TextMuted, .5)) })
+		ui.PopoverBase(c.Key(label), button, &f.colorOpen, func(panel ui.Element) {
+			panel.Padding(10).Width(270).Background(a.colors.navigation).Border(1, a.theme.TextMuted).Radius(a.radius(5))
+			ui.ColorPicker(c, value).Label(label + "选择器").FillWidth()
+		})
+	}
+	ui.Column(c.Key("form:"+f.kind)).Padding(2, 6, 6, 6).Gap(12).Children(func() {
+		switch f.kind {
+		case "color":
+			field("文字", &f.content, true, "")
+			ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
+				ui.Text(c, "颜色").FontSize(12).TextColor(a.theme.TextMuted)
+				color("文字颜色选择", &f.ink)
+				ui.Spacer(c)
+				check("原色模式", &f.preserve)
+			})
+		case "code":
+			field("代码", &f.content, true, "")
+			field("语言（可选）", &f.language, false, "JavaScript")
+			check("默认折叠", &f.collapse)
+		case "link":
+			field("网址", &f.url, false, "https://")
+			field("标题（可选）", &f.caption, false, "")
+		case "media":
+			ui.Column(c).Gap(5).Children(func() {
+				ui.Text(c, "媒体类型").FontSize(12).TextColor(a.theme.TextMuted)
+				ui.Select(c, &f.media, []string{"图片", "自定义贴纸", "文件", "音频", "音乐"}).Label("媒体类型").FillWidth().MinHeight(38).Background(inputColor).Border(1, ui.RGBA(255, 255, 255, .15)).Radius(a.radius(5))
+			})
+			field("资源网址或资源 ID", &f.resource, false, "https:// 或已上传的资源 ID")
+			switch f.media {
+			case "图片":
+				field("图片说明（可选）", &f.alt, false, "")
+				check("点击后显示图片", &f.hideImage)
+			case "文件":
+				field("文件名称（可选）", &f.filename, false, "")
+			case "音乐":
+				field("曲名", &f.track, false, "")
+				field("艺术家（可选）", &f.artist, false, "")
+			}
+		}
+		ui.Column(c).Padding(8, 0, 0, 0).BorderWidth(1, 0, 0, 0).BorderColor(ui.RGBA(255, 255, 255, .1)).Children(func() {
+			showOptions := !(f.kind == "media" && f.media == "自定义贴纸")
+			if showOptions {
+				row := ui.Row(c).AlignItems(ui.Center)
+				row.Children(func() {
+					a.formatButton(c, "更多选项").MinHeight(32).Padding(0, 4).OnClick(func() { f.options = !f.options }).Children(func() {
+						ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
+							ui.Text(c, "更多选项").FontSize(12).TextColor(a.theme.TextMuted)
+							angle := float32(90)
+							if f.options {
+								angle = -90
+							}
+							ui.Icon(c, icons["format-chevron-right"]).Size(13, 13).Rotate(angle).TextColor(a.theme.TextMuted)
+						})
+					})
+					ui.Spacer(c)
+					if !f.options {
+						a.applyFormatButton(c)
+					}
+				})
+			}
+			if f.options && showOptions {
+				ui.Column(c).Padding(4, 0, 0, 0).Gap(12).Children(func() {
+					switch f.kind {
+					case "color":
+						check("隐藏为剧透", &f.spoiler)
+					case "code":
+						field("代码名称", &f.codeName, false, "例如 main.js")
+					case "link":
+						field("卡片简介", &f.description, true, "")
+						field("来源名称", &f.source, false, "默认显示网址域名")
+						ui.Row(c).AlignItems(ui.Center).Children(func() { check("自定义强调色", &f.tint); ui.Spacer(c); color("卡片强调色", &f.accent) })
+					case "media":
+						switch f.media {
+						case "图片":
+							ui.Row(c).Gap(8).Children(func() {
+								ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() { field("宽度（像素）", &f.width, false, "") })
+								ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() { field("高度（像素）", &f.height, false, "") })
+							})
+						case "文件":
+							field("大小（kB）", &f.size, false, "")
+						case "音频", "音乐":
+							field("时长（秒）", &f.duration, false, "")
+						}
+					}
+					a.applyFormatButton(c)
+				})
+			} else if !showOptions {
+				a.applyFormatButton(c)
+			}
+		})
+	})
+}
+
+func (a *desktop) applyFormatButton(c *ui.Context) {
+	a.formatButton(c, "插入草稿").AlignSelf(ui.End).Padding(7, 12).Background(alpha(a.theme.Accent, .16)).OnClick(func() {
+		value, err := formatToken(a.format)
+		if err != nil {
+			a.format.error = err.Error()
+			return
+		}
+		a.insertFormat(value, len([]rune(value)), c)
+	}).Children(func() { ui.Text(c, "插入草稿").FontSize(13) })
+}

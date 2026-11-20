@@ -1,0 +1,23 @@
+{
+  "name": "nightcord-desktop-visual-tools",
+  "private": true,
+  "type": "module",
+  "description": "Optional tools for comparing the native UI with Nightcord's web UI",
+  "author": "The 25-ji-code-de Team",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/25-ji-code-de/nightcord-desktop.git",
+    "directory": "scripts"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "capture": "node capture-web.mjs",
+    "capture:media": "node capture-media.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.64.1"
+  }
+}

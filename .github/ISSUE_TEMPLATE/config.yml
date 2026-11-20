@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 🔒 安全问题报告
+    url: https://github.com/25-ji-code-de/nightcord-desktop/blob/main/SECURITY.md
+    about: 先阅读私下报告方式，不在公开 Issue 披露漏洞细节。
+  - name: 📚 SEKAI 生态文档
+    url: https://docs.nightcord.de5.net
+    about: 查阅生态架构、API 和客户端约定。

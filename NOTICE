@@ -1,0 +1,14 @@
+Nightcord Desktop
+
+This project is derived in part from Nightcord.
+Upstream: https://github.com/25-ji-code-de/nightcord
+Copyright (C) 2025 The 25-ji-code-de Team
+Nightcord-derived code and assets are licensed under AGPL-3.0-only.
+
+Desktop changes include a Go/MyGo native interface, Windows window controls,
+local state and credential persistence, native audio integration, and separate
+WebView2 authorization and browsing windows. See docs/development-history.md.
+
+The upstream SEKAI Design CSS is Apache-2.0; Lucide-derived icons retain their
+own notices. Reference website source is not bundled. Third-party code and
+assets retain their respective licenses; see THIRD_PARTY.md and licenses/.

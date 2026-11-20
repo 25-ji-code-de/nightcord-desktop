@@ -1,0 +1,160 @@
+package desktop
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"image"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
+	"io"
+	"mime"
+	"mime/multipart"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+func jsonPost(ctx context.Context, client *http.Client, endpoint, token string, body, out any) error {
+	data, err := json.Marshal(body)
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Origin", "https://nightcord.de5.net")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	res, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode < 200 || res.StatusCode >= 300 {
+		return fmt.Errorf("服务返回 %d", res.StatusCode)
+	}
+	return json.NewDecoder(io.LimitReader(res.Body, 4<<20)).Decode(out)
+}
+func uploadAttachment(path, kind, token string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+	defer cancel()
+	return uploadFile(ctx, &http.Client{Timeout: 15 * time.Minute}, "https://storage.nightcord.de5.net", path, kind, token)
+}
+func uploadFile(ctx context.Context, client *http.Client, base, path, kind, token string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() {
+		return "", errors.New("请选择普通文件")
+	}
+	if info.Size() > 512<<20 && token == "" {
+		return "", errors.New("文件超过 512 MiB，需要先登录 SEKAI Pass")
+	}
+	if info.Size() > 800<<20 {
+		return "", errors.New("单次上传最大 800 MiB")
+	}
+	mediaType := mime.TypeByExtension(filepath.Ext(path))
+	if mediaType == "" {
+		mediaType = "application/octet-stream"
+	}
+	storageKind := "file"
+	if strings.HasPrefix(mediaType, "image/") {
+		storageKind = "image"
+	}
+	body := map[string]any{"name": info.Name(), "type": mediaType, "size": info.Size(), "kind": storageKind}
+	dimensions := ""
+	if storageKind == "image" {
+		if cfg, _, e := image.DecodeConfig(io.LimitReader(f, 8<<20)); e == nil {
+			body["w"], body["h"] = cfg.Width, cfg.Height
+			dimensions = fmt.Sprintf("w=%d;h=%d", cfg.Width, cfg.Height)
+		}
+		if _, err = f.Seek(0, 0); err != nil {
+			return "", err
+		}
+	}
+	var init struct {
+		Upload struct {
+			URL, Method string
+			Fields      map[string]string
+		} `json:"upload"`
+		CompleteToken string `json:"complete_token"`
+	}
+	err = jsonPost(ctx, client, base+"/v2/upload/init", token, body, &init)
+	if err != nil {
+		return "", err
+	}
+	endpoint, err := url.Parse(init.Upload.URL)
+	if err != nil || endpoint.Scheme != "https" {
+		return "", errors.New("上传服务返回了无效地址")
+	}
+	reader, writer := io.Pipe()
+	form := multipart.NewWriter(writer)
+	copied := make(chan struct{})
+	defer func() { reader.Close(); <-copied }()
+	go func() {
+		defer close(copied)
+		for name, value := range init.Upload.Fields {
+			if err := form.WriteField(name, value); err != nil {
+				writer.CloseWithError(err)
+				return
+			}
+		}
+		part, err := form.CreateFormFile("file", info.Name())
+		if err == nil {
+			_, err = io.Copy(part, f)
+		}
+		if err == nil {
+			err = form.Close()
+		}
+		writer.CloseWithError(err)
+	}()
+	method := init.Upload.Method
+	if method == "" {
+		method = "POST"
+	}
+	req, err := http.NewRequestWithContext(ctx, method, init.Upload.URL, reader)
+	if err != nil {
+		reader.Close()
+		return "", err
+	}
+	req.Header.Set("Content-Type", form.FormDataContentType())
+	res, err := client.Do(req)
+	reader.Close()
+	if err != nil {
+		return "", err
+	}
+	io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
+	res.Body.Close()
+	if res.StatusCode < 200 || res.StatusCode >= 300 {
+		return "", fmt.Errorf("上传失败（%d）", res.StatusCode)
+	}
+	var result struct {
+		UUID string `json:"uuid"`
+	}
+	if err = jsonPost(ctx, client, base+"/v2/upload/complete", "", map[string]string{"token": init.CompleteToken}, &result); err != nil {
+		return "", err
+	}
+	if !uuidPattern.MatchString(result.UUID) {
+		return "", errors.New("资源 ID 无效")
+	}
+	if storageKind == "image" {
+		return "<$SEKAI:Image:" + dimensions + ":" + result.UUID + ">", nil
+	}
+	return "<$SEKAI:Files:name=" + encodeDescription(info.Name()) + ";type=" + encodeDescription(mediaType) + fmt.Sprintf(";size=%.1f:", float64(info.Size())/1024) + result.UUID + ">", nil
+}

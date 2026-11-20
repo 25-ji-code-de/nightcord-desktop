@@ -1,0 +1,314 @@
+package desktop
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/netimage"
+)
+
+const (
+	navigationWidth = 56
+	membersWidth    = 280
+	headerHeight    = 49
+)
+
+func (a *desktop) view(c *ui.Context) {
+	a.servicesMu.Lock()
+	a.services = c.Services()
+	a.servicesMu.Unlock()
+	for {
+		select {
+		case update := <-a.updates:
+			update()
+		default:
+			goto drained
+		}
+	}
+drained:
+	if c.Preferences().ReduceMotion {
+		c.DisableAnimations()
+	}
+	width, _ := c.Size()
+	a.mobile = width <= 768
+	c.SetTheme(a.theme)
+	if a.panel != "chat" && !a.settingsOpen && !a.profileOpen && !a.voiceOpen && !a.loginOpen && !a.drawerOpen && !a.imageOpen {
+		c.OnShortcut(0, ui.KeyEscape, func() { a.goChat(false) })
+	}
+	c.OnShortcut(ui.Cmd, ui.KeyK, func() { a.panel = "search"; a.mentionPicker = false; a.searchInput.Focus(c) })
+	ui.Row(c).Fill().Background(a.colors.canvas).Children(func() {
+		if !a.mobile {
+			a.navigation(c)
+		}
+		if a.showMembers && !a.mobile {
+			a.memberPanel(c)
+		}
+		a.chat(c)
+		switch a.panel {
+		case "search":
+			a.searchPanel(c)
+		case "inbox":
+			a.inboxPanel(c)
+		case "tasks":
+			a.tasksPanel(c)
+		case "help":
+			a.helpPanel(c)
+		}
+	})
+	if a.mobile {
+		a.dialog(c, "navigation-drawer", &a.drawerOpen, func(backdrop, panel ui.Element) {
+			backdrop.Background(ui.RGBA(15, 12, 23, .55))
+			panel.OnShortcut(0, ui.KeyEscape, func() { a.drawerOpen = false })
+			panel.Absolute().Left(0).Top(0).Bottom(0).Width(min(float32(336), width-24)).Transition(ui.ElementTransition{Duration: 220 * time.Millisecond, ExitDuration: 220 * time.Millisecond, Enter: &ui.Motion{X: -336, Opacity: 1}, Exit: &ui.Motion{X: -336, Opacity: 1}}).Children(func() { ui.Row(c).Fill().Children(func() { a.navigation(c); a.memberPanel(c) }) })
+		})
+	}
+	a.settingsPanel(c)
+	a.profileDialog(c)
+	a.voiceDialog(c)
+	a.loginDialog(c)
+	a.imageDialog(c)
+	if a.draft != a.persistedDraft {
+		a.persist()
+	}
+}
+
+func (a *desktop) navigation(c *ui.Context) {
+	ui.Column(c.Key("navigation")).Label("主导航").Width(navigationWidth).FillHeight().Shrink(0).
+		Background(a.colors.navigation).Padding(2, 6, 8, 6).Gap(6).Children(func() {
+		for _, item := range []struct{ icon, label, panel string }{
+			{"house", "聊天", "chat"}, {"search", "搜索", "search"}, {"plane", "私信", "dm"},
+			{"at", "提及成员", "mentions"}, {"envelope", "收件箱", "inbox"},
+			{"chevrons", "收起成员列表", "members"}, {"check", "任务", "tasks"}, {"help", "帮助", "help"}, {"gear", "设置", "settings"},
+		} {
+			label := item.label
+			if item.panel == "members" && !a.showMembers {
+				label = "展开成员列表"
+			}
+			b := a.navigationButton(c, item.icon, label, item.panel == "dm")
+			b.OnClick(func() {
+				if a.mobile && item.panel != "mentions" && item.panel != "members" {
+					a.drawerOpen = false
+				}
+				switch item.panel {
+				case "chat":
+					a.goChat(true)
+				case "members":
+					if a.mobile {
+						a.drawerOpen = false
+					} else {
+						a.showMembers = !a.showMembers
+					}
+				case "mentions":
+					a.mentionPicker = !a.mentionPicker
+					a.showMembers = true
+					if a.mentionPicker {
+						a.mentionQuery = ""
+						a.completion = completionState{}
+						a.mentionInput.Focus(c)
+					}
+				case "settings":
+					a.settingsOpen = true
+				default:
+					a.panel = item.panel
+					a.mentionPicker = false
+				}
+			})
+		}
+	})
+}
+
+func (a *desktop) navigationButton(c *ui.Context, icon, label string, disabled bool) ui.Element {
+	tip := label
+	if disabled {
+		tip += "（暂未开放）"
+	}
+	b := ui.ButtonBase(c.Key(icon)).Label(label).Tooltip(tip).Disabled(disabled).
+		Size(44, 44).Shrink(0).Center().Radius(a.radius(2)).TextColor(a.colors.icon)
+	active := map[string]string{"house": "chat", "search": "search", "envelope": "inbox", "check": "tasks", "help": "help"}[icon] == a.panel && !a.mentionPicker
+	active = active || icon == "at" && a.mentionPicker
+	if active {
+		b.Background(ui.RGBA(255, 255, 255, .07)).TextColor(a.theme.Text)
+	}
+	if b.Hovered() && !disabled {
+		b.Background(ui.RGBA(255, 255, 255, .08)).TextColor(a.theme.Text)
+	}
+	b.Transition(hoverMotion(150))
+	return b.Children(func() {
+		if active {
+			ui.Box(c.Key("marker")).Absolute().Left(-6).Top(12).Size(3, 20).Radius(a.radius(2)).Background(a.theme.Accent)
+		}
+		ui.Icon(c, icons[icon]).Size(28, 28)
+		if icon == "envelope" && a.unreadCount() > 0 {
+			ui.Box(c).Absolute().Top(0).Right(-2).MinWidth(22).Height(16).Padding(0, 3).Radius(a.radius(8)).Background(a.theme.Accent).Center().Label("未读角标").Children(func() {
+				ui.Textf(c, "%d", a.unreadCount()).FontSize(11).FontWeight(600).TextColor(a.theme.AccentText)
+			})
+		}
+	})
+}
+
+func (a *desktop) chat(c *ui.Context) {
+	ui.Column(c.Key("chat")).Label("聊天主区").Hidden(a.panel != "chat").Grow(1).MinWidth(0).FillHeight().Children(func() {
+		ui.Row(c).Label("聊天标题栏").DragWindow().Height(a.mobileSize(headerHeight, 41)).Shrink(0).Padding(0, 16).Gap(0).AlignItems(ui.Center).
+			Background(a.colors.header).BorderWidth(0, 0, 1, 0).BorderColor(a.colors.navigation).Children(func() {
+			if a.mobile {
+				a.iconButton(c, "drawer-toggle", "menu", "切换成员列表", 44, 24).Margin(0, 4, 0, -8).OnClick(func() { a.drawerOpen = true })
+			}
+			ui.Icon(c, icons["channel"]).Size(24, 24).Margin(0, 10)
+			ui.Text(c, "作业").FontWeight(600).FontSize(16)
+			ui.Spacer(c)
+			if status := a.connectionLabel(); status != "" {
+				ui.Text(c, status).FontSize(12).TextColor(a.theme.TextMuted)
+			}
+			if !a.mobile || a.window != nil {
+				a.windowButtons(c)
+			}
+		})
+		ui.List(c.Key("messages"), &a.list, len(a.messages), func(i int) {
+			a.messageRow(c, a.messages[i])
+		}).Label("消息列表").Grow(1).MinHeight(0).Padding(a.mobileSize(16, 12), 0).Gap(2)
+		if !a.list.AtEnd() {
+			ui.Button(c.Key("latest"), "↓ 回到最新消息").Height(26).FontSize(11).AlignSelf(ui.End).Margin(0, 20, 4, 0).OnClick(func() { a.highlightID = 0; a.list.ScrollToEnd() })
+		}
+		a.messageComposer(c)
+	})
+}
+
+func (a *desktop) messageRow(c *ui.Context, m message) {
+	pad := a.mobileSize(16, 12)
+	row := ui.Row(c.Key(m.id)).Label(fmt.Sprintf("消息 %d", m.id)).Padding(8, pad).Gap(12).AlignItems(ui.Start).Transition(hoverMotion(100))
+	row.ContextMenu(func(menu *ui.Menu) {
+		if menu.Item("回复").Chosen() {
+			a.replyTo(m, c)
+		}
+		if menu.Item("复制文本").Chosen() {
+			c.Services().WriteClipboard(readableMessage(m.body))
+		}
+		if menu.Item("复制消息源码").Chosen() {
+			c.Services().WriteClipboard(m.body)
+		}
+	})
+	if a.isMention(m) {
+		row.Background(ui.RGBA(245, 192, 59, .10)).BorderWidth(0, 0, 0, 2).BorderColor(ui.Hex("#F5C03B")).Padding(8, pad, 8, 14)
+	}
+	if m.id == a.highlightID {
+		row.Background(a.theme.SurfaceHover).BorderWidth(0, 0, 0, 2).BorderColor(a.theme.Accent)
+	}
+	if row.Hovered() {
+		row.Background(ui.RGBA(4, 4, 5, .07))
+	}
+	row.Children(func() {
+		a.profileAvatar(c, m.author, a.mobileSize(40, 36))
+		ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
+			ui.Row(c).Height(20).Gap(8).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, m.author.name).FontWeight(600).FontSize(15)
+				verifiedBadge(c, m.author.profile)
+				ui.Text(c, m.when).Tooltip(m.date + " " + m.when).FontSize(12).TextColor(a.theme.TextMuted)
+			})
+			a.messageBody(c, m.body)
+		})
+	})
+}
+
+func (a *desktop) messageComposer(c *ui.Context) {
+	ui.Column(c.Key("composer-area")).Label("输入栏").Shrink(0).Padding(a.mobileSize(16, 8), a.mobileSize(16, 12)).Gap(6).Children(func() {
+		if a.connectionError != "" {
+			ui.Text(c, a.connectionError).FontSize(12).TextColor(ui.Hex("#FFADB7"))
+		}
+		a.composerTools(c)
+		if a.panel == "chat" && a.completion.kind != "" {
+			a.completionPanel(c)
+		}
+		var formatTrigger ui.Element
+		composerRow := ui.Row(c.Key("composer-row")).Label("输入框容器").MinHeight(a.mobileSize(61, 60)).Padding(a.mobileSize(12, 8), a.mobileSize(16, 12)).Gap(12).AlignItems(ui.Center).Radius(a.radius(12)).Background(a.colors.composer).Children(func() {
+			input := ui.TextArea(c.Key("draft"), &a.draft).Bind(&a.composer).Label("消息输入框").
+				Placeholder("发送消息").Grow(1).MinWidth(0).MinHeight(22.5).Lines(1, 6).FontSize(15).LineHeight(1.5).
+				Background(ui.Transparent).Border(0, ui.Transparent).Padding(0).OnClick(func() { a.formatOpen = false }).OnTextKey(func(k ui.TextKey) bool {
+				if a.completion.kind != "" && k.Mods == 0 {
+					switch k.Key {
+					case ui.KeyEscape:
+						a.completion = completionState{}
+						return true
+					case ui.KeyDown, ui.KeyUp:
+						n := len(a.completionOptions())
+						if n > 0 {
+							delta := 1
+							if k.Key == ui.KeyUp {
+								delta = -1
+							}
+							a.completion.selected = (a.completion.selected + delta + n) % n
+							a.completionReveal = true
+						}
+						return true
+					case ui.KeyEnter, ui.KeyTab:
+						options := a.completionOptions()
+						if len(options) > 0 {
+							a.chooseCompletion(options[a.completion.selected%len(options)], c)
+							k.SetText(a.draft)
+							return true
+						}
+						// With no candidate, Enter sends the literal draft and
+						// Tab keeps its normal focus-navigation behavior.
+						a.completion = completionState{}
+					}
+				}
+				if k.Key != ui.KeyEnter || k.Mods != 0 {
+					return false
+				}
+				if a.send(k.Text()) {
+					k.SetText("")
+				}
+				return true
+			})
+			if a.pendingCaret != nil {
+				input.SetTextSelection(*a.pendingCaret, *a.pendingCaret)
+				a.pendingCaret = nil
+			}
+			if a.composer.Focused(c) && a.panel == "chat" {
+				start, end := input.TextSelection()
+				if a.syncCompletion(start, end) {
+					c.Invalidate()
+				}
+			}
+			ui.Row(c).Gap(a.mobileSize(8, 0)).Margin(a.mobileSize(5, 0), 0, 0, 0).Children(func() {
+				a.iconButton(c, "composer-mention", "composer-at", "插入提及", a.mobileSize(32, 44), 20).OnClick(func() { a.openCompletion("mention", c) })
+				formatTrigger = a.iconButton(c, "composer-format", "format", "文本格式", a.mobileSize(32, 44), 20).OnClick(a.toggleFormat)
+				if a.formatOpen {
+					formatTrigger.Background(a.theme.SurfaceHover).TextColor(a.theme.Text)
+				}
+				a.iconButton(c, "emoji-button", "emoji", "选择表情", a.mobileSize(32, 44), 20).Tooltip("选择贴纸；输入 :: 选择表情").OnClick(func() { a.openCompletion("sticker", c) })
+				a.iconButton(c, "composer-attachment", "attachment", "附件", a.mobileSize(32, 44), 20).OnClick(func() { a.attachmentOpen = !a.attachmentOpen })
+			})
+		})
+		a.formatPanel(c, formatTrigger, composerRow)
+	})
+}
+
+func (a *desktop) mobileSize(wide, narrow float32) float32 {
+	if a.mobile {
+		return narrow
+	}
+	return wide
+}
+
+func (a *desktop) avatar(c *ui.Context, m member, size float32) {
+	fontSize := size * .45
+	if size <= 36 {
+		fontSize = 14
+	}
+	if a.mobile && size == 28 {
+		fontSize = 12
+	}
+	a.avatarText(c, m, size, fontSize)
+}
+
+func (a *desktop) avatarText(c *ui.Context, m member, size, fontSize float32) {
+	if strings.HasPrefix(m.profile.AvatarURL, "https://") {
+		netimage.Image(c, m.profile.AvatarURL, netimage.Options{MaxSide: 256}).Size(size, size).Shrink(0).Radius(a.radius(size / 2))
+		return
+	}
+	ui.Box(c).Size(size, size).Shrink(0).Radius(a.radius(size / 2)).Background(m.color).Center().Children(func() {
+		ui.Text(c, m.initial).FontSize(fontSize).FontWeight(600).TextColor(ui.Hex("#FFFFFF"))
+	})
+}

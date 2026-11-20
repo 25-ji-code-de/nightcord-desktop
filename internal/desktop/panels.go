@@ -1,0 +1,169 @@
+package desktop
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/egoist/mygo/ui"
+)
+
+func (a *desktop) panelFrame(c *ui.Context, key, title, icon string, body func()) {
+	ui.Column(c.Key(key)).Label(title + "面板").Grow(1).MinWidth(0).FillHeight().Children(func() {
+		ui.Row(c).Label("工具标题栏").DragWindow().Height(48).Shrink(0).Padding(0, a.mobileSize(24, 12)).Gap(a.mobileSize(10, 8)).AlignItems(ui.Center).
+			Background(a.colors.header).BorderWidth(0, 0, 1, 0).BorderColor(a.colors.navigation).Children(func() {
+			if a.mobile {
+				a.iconButton(c, "drawer-toggle", "menu", "切换成员列表", 36, 20).Height(44).Margin(0, 0, 0, -4).OnClick(func() { a.drawerOpen = true })
+			} else {
+				ui.Icon(c, icons[icon]).Size(19, 19).TextColor(a.colors.icon)
+			}
+			ui.Text(c, title).FontSize(16).LineHeight(1.4).FontWeight(600)
+			ui.Text(c, "作业").FontSize(12).TextColor(a.theme.TextMuted).Padding(0, 0, 0, 12).BorderWidth(0, 0, 0, 1).BorderColor(ui.RGBA(255, 255, 255, .18))
+			ui.Spacer(c)
+			ui.Button(c, "返回聊天").Height(a.mobileSize(36, 44)).Padding(4, 0, 4, 12).FontSize(12).Border(0, ui.Transparent).Background(ui.Transparent).TextColor(a.theme.TextMuted).OnClick(func() { a.goChat(false) })
+			if a.window != nil {
+				a.windowButtons(c).Margin(0, 16-a.mobileSize(24, 12), 0, 8)
+			}
+		})
+		ui.Scroll(c.Key(key + "-body")).Grow(1).MinHeight(0).Children(func() {
+			ui.Column(c).FillWidth().MaxWidth(1040).Padding(a.mobileSize(24, 20), a.mobileSize(28, 20), a.mobileSize(40, 24), a.mobileSize(28, 20)).Children(body)
+		})
+	})
+}
+
+func (a *desktop) muted(c *ui.Context, text string) {
+	ui.Text(c, text).FontSize(12).TextColor(a.theme.TextMuted).LineHeight(1.5)
+}
+func (a *desktop) empty(c *ui.Context, title, detail string) {
+	ui.Column(c).Padding(40, 16).Gap(10).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, title).FontSize(17).Bold()
+		a.muted(c, detail)
+	})
+}
+
+func (a *desktop) searchPanel(c *ui.Context) {
+	a.panelFrame(c, "search", "搜索", "search", func() {
+		ui.Row(c).Gap(10).Children(func() {
+			ui.Box(c).Grow(1).MinWidth(0).Children(func() {
+				a.toolInput(c, "query", "搜索关键词", "搜索聊天记录", &a.searchQuery).Bind(&a.searchInput).Height(40).Padding(8, 10, 8, 40)
+				ui.Icon(c, icons["search"]).Absolute().Left(13).Top(12).Size(17, 17).TextColor(a.colors.icon)
+			})
+			filter := ui.ButtonBase(c).Label("筛选").Size(56, 40).Shrink(0).Center().TextColor(a.theme.TextMuted).OnClick(func() { a.searchFilters = !a.searchFilters }).Radius(a.radius(3))
+			if a.searchFilters {
+				filter.Background(ui.RGBA(255, 255, 255, .06)).TextColor(a.theme.Text)
+			}
+			filter.Children(func() {
+				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+					ui.Text(c, "筛选").FontSize(13)
+					icon := ui.Icon(c, icons["filter-chevron"]).Size(6, 6)
+					if a.searchFilters {
+						icon.Rotate(180)
+					}
+				})
+			})
+		})
+		if a.searchFilters {
+			a.searchFilterFields(c)
+		}
+		ui.Text(c, "当前房间 · 已加载的聊天记录").FontSize(13).LineHeight(1.6).TextColor(a.theme.TextMuted).Margin(12, 0, 20, 0)
+		results := a.searchResults()
+		if err := a.searchError(); err != "" {
+			ui.Text(c, err).FontSize(12).TextColor(a.theme.TextMuted).Margin(0, 0, 12, 0)
+			a.toolEmpty(c, "请调整日期范围。")
+			return
+		}
+		ui.Textf(c, "%d 条结果 · 最新消息在前", len(results)).Label(fmt.Sprintf("%d 条结果", len(results))).FontSize(12).TextColor(a.theme.TextMuted).Margin(0, 0, 12, 0)
+		if len(results) == 0 {
+			a.toolEmpty(c, "没有找到匹配消息，试试其他关键词或筛选条件。")
+		}
+		for i := len(results) - 1; i >= 0; i-- {
+			a.resultCard(c, results[i], false)
+		}
+	})
+}
+
+func (a *desktop) resultCard(c *ui.Context, m message, inbox bool) {
+	container := ui.Column(c.Key(m.id)).Margin(0, -12).Radius(a.radius(3))
+	if inbox && !a.readMessages[m.id] {
+		container.Background(alpha(a.theme.Accent, .065))
+	}
+	container.Children(func() {
+		if inbox && !a.readMessages[m.id] {
+			ui.Box(c).Absolute().Left(0).Top(14).Bottom(14).Width(2).Background(a.theme.Accent)
+		}
+		b := ui.ButtonBase(c).Label(fmt.Sprintf("跳转 %d", m.id)).Padding(14, 12).FillWidth().OnClick(func() {
+			if inbox {
+				a.readMessages[m.id] = true
+				a.persist()
+			}
+			a.jumpTo(m.id)
+		}).Transition(hoverMotion(120))
+		if b.Hovered() {
+			b.Background(ui.RGBA(255, 255, 255, .035))
+		}
+		b.Children(func() {
+			ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Start).Children(func() {
+				a.avatarText(c, m.author, 34, 14)
+				ui.Column(c).Grow(1).MinWidth(0).Gap(5).Children(func() {
+					ui.Row(c).Gap(10).AlignItems(ui.Start).Children(func() {
+						ui.Text(c, m.author.name).FontSize(14).LineHeight(1.4).FontWeight(600)
+						ui.Text(c, strings.TrimPrefix(m.when, "昨日 ")).FontSize(11).LineHeight(1.4).Margin(2.1, 0, 0, 0).TextColor(a.theme.TextMuted)
+						if inbox && !a.readMessages[m.id] {
+							ui.Text(c, "未读").FontSize(10).LineHeight(1.4).Margin(2.8, 0, 0, 0).TextColor(a.theme.Accent)
+						}
+					})
+					ui.Text(c, strings.TrimSpace(readableMessage(m.body))).FontSize(14).LineHeight(1.65).MaxLines(3)
+				})
+			})
+		})
+		if inbox {
+			label := "标为已读"
+			if a.readMessages[m.id] {
+				label = "标为未读"
+			}
+			// The web button is inline and its baseline adds 6.5 px to the row.
+			a.toolButton(c, label).Label(fmt.Sprintf("已读 %d", m.id)).Height(a.mobileSize(28, 40)).FontSize(11).Margin(-1.5, 0, 8, 48).AlignSelf(ui.Start).OnClick(func() { a.readMessages[m.id] = !a.readMessages[m.id]; a.persist() })
+		}
+	})
+}
+
+func (a *desktop) inboxPanel(c *ui.Context) {
+	a.panelFrame(c, "inbox", "收件箱", "envelope", func() {
+		ui.Text(c, "提及你的消息，都在这里。").FontSize(13).LineHeight(1.6).TextColor(a.theme.TextMuted).Margin(0, 0, 20, 0)
+		ui.Row(c).Gap(20).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGBA(255, 255, 255, .12)).Children(func() {
+			a.filterTab(c, "全部提醒", !a.unreadOnly, func() { a.unreadOnly = false })
+			a.filterTab(c, "只看未读", a.unreadOnly, func() { a.unreadOnly = true }).Label("仅看未读")
+			ui.Spacer(c)
+			a.toolButton(c, "全部标为已读").Disabled(a.unreadCount() == 0).OnClick(func() {
+				for _, m := range a.messages {
+					if a.isMention(m) {
+						a.readMessages[m.id] = true
+					}
+				}
+				a.persist()
+			})
+		})
+		total := 0
+		for _, m := range a.messages {
+			if a.isMention(m) {
+				total++
+			}
+		}
+		ui.Textf(c, "%d 条未读 · %d 条提醒", a.unreadCount(), total).FontSize(12).TextColor(a.theme.TextMuted).Margin(20, 0, 12, 0)
+		n := 0
+		for i := len(a.messages) - 1; i >= 0; i-- {
+			m := a.messages[i]
+			if !a.isMention(m) || a.unreadOnly && a.readMessages[m.id] {
+				continue
+			}
+			a.resultCard(c, m, true)
+			n++
+		}
+		if n == 0 {
+			text := "还没有提及你的消息。"
+			if a.unreadOnly {
+				text = "没有未读提醒。"
+			}
+			a.toolEmpty(c, text)
+		}
+	})
+}

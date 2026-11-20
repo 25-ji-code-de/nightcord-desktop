@@ -1,0 +1,37 @@
+# Local toolchains, captures, build and release output
+/.tools/
+/.qa/
+/build/
+/dist/
+/nightcord
+/nightcord.exe
+*.syso
+*.test
+*.exe
+*.dll
+*.log
+coverage.out
+
+# Development environments
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+playwright-report/
+test-results/
+
+# Local state and credentials
+.env
+.env.*
+!.env.example
+state.json*
+*.sekai-pass
+*.sekai-pass.lock
+*.pem
+*.key
+*.pfx
+*.p12

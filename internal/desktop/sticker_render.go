@@ -1,0 +1,113 @@
+package desktop
+
+import (
+	"github.com/egoist/mygo/transfer"
+	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/netimage"
+	"strings"
+	"time"
+)
+
+func stickerSize(src ui.ImageSource, single, library bool) (w, h float32) {
+	iw, ih := ui.ImageSize(src)
+	if iw <= 0 || ih <= 0 {
+		if single {
+			return 120, 120
+		}
+		return 60, 60
+	}
+	if single && !library {
+		scale := min(float32(1), 120/iw, 120/ih)
+		return iw * scale, ih * scale
+	}
+	h = 60
+	if single {
+		h = 120
+	}
+	w = h * iw / ih
+	if library && w > 180 {
+		w = 120
+		h = w * ih / iw
+	}
+	return
+}
+
+func (a *desktop) stickerInline(c *ui.Context, p sekaiPart) renderedMessage {
+	source := stampResource(p)
+	src, err := netimage.Load(c, source, netimage.Options{MaxSide: 2048})
+	if source == "" || err != nil {
+		return a.renderMessage(p.raw, c)
+	}
+	w, h := stickerSize(src, false, descBool(p, "library"))
+	inset := float32(4)
+	if descBool(p, "library") {
+		inset = 0
+	}
+	return renderedMessage{
+		spans:   []ui.Span{{Text: "\ufffc", ObjectWidth: w + inset*2, ObjectHeight: h/2 + 4, ObjectDescent: h/2 - 4}},
+		objects: map[int]inlineImage{0: {url: source, source: src, inset: inset}}, originals: []string{p.raw},
+	}
+}
+
+func (a *desktop) stickerBlock(c *ui.Context, p sekaiPart) {
+	source := stampResource(p)
+	src, err := netimage.Load(c, source, netimage.Options{MaxSide: 2048})
+	if source == "" || err != nil {
+		ui.Text(c, p.raw).FontSize(15).TextColor(a.theme.TextMuted).Italic().Selectable()
+		return
+	}
+	w, h := stickerSize(src, true, descBool(p, "library"))
+	box := ui.Box(c).Label(p.raw).Tooltip(p.text).Size(w, h).AlignSelf(ui.Start).Margin(0, 0, 4, 0).Radius(a.radius(4)).
+		Transition(ui.ElementTransition{Duration: 200 * time.Millisecond})
+	if box.Hovered() {
+		box.Scale(1.02, 1.02)
+	}
+	if descBool(p, "library") {
+		box.Margin(0)
+	}
+	box.Children(func() {
+		if src == nil {
+			ui.Box(c).Fill().Background(a.colors.navigation)
+		} else {
+			ui.Image(c, src).Fill().Fit(ui.Contain)
+		}
+	})
+}
+
+func (a *desktop) mediaParagraph(c *ui.Context, body string, parts []sekaiPart) bool {
+	sticker := false
+	for _, p := range parts {
+		if p.kind == "stamp" {
+			sticker = true
+			continue
+		}
+		if p.kind != "" || strings.ContainsAny(p.text, "*`~|") || strings.Contains(p.text, "http") || strings.Contains(p.text, "> ") {
+			return false
+		}
+	}
+	if !sticker {
+		return false
+	}
+	r := renderedMessage{objects: map[int]inlineImage{}}
+	for _, p := range parts {
+		var piece renderedMessage
+		if p.kind == "stamp" {
+			piece = a.stickerInline(c, p)
+		} else {
+			piece = a.renderMessage(p.text, c)
+		}
+		for at, obj := range piece.objects {
+			r.objects[len(r.originals)+at] = obj
+		}
+		r.originals = append(r.originals, piece.originals...)
+		r.spans = append(r.spans, piece.spans...)
+	}
+	ui.Column(c).Selectable().CopyData(func(parts []ui.SelectedText) transfer.Data {
+		var texts []string
+		for _, part := range parts {
+			texts = append(texts, r.selectedText(part.Start, part.End))
+		}
+		return transfer.TextData(strings.Join(texts, "\n"))
+	}).Children(func() { ui.RichText(c, r.spans...).Label(body).FontSize(15).LineHeight(1.6).DrawObjects(r.draw) })
+	return true
+}

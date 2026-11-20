@@ -1,0 +1,286 @@
+package desktop
+
+import (
+	"github.com/egoist/mygo/ui"
+	"strings"
+	"time"
+	"unicode/utf16"
+)
+
+func utf16Length(text string) int { return len(utf16.Encode([]rune(text))) }
+func (a *desktop) post(fn func()) {
+	select {
+	case <-a.stop:
+		return
+	case a.updates <- fn:
+	}
+	a.servicesMu.RLock()
+	services := a.services
+	a.servicesMu.RUnlock()
+	services.Invalidate()
+}
+func (a *desktop) shutdown() {
+	a.stopOnce.Do(func() {
+		a.cancelOAuth()
+		if a.browser != nil {
+			a.browser.close()
+			a.browser = nil
+		}
+		a.persist()
+		close(a.stop)
+		if a.aiCancel != nil {
+			a.aiCancel()
+		}
+		if a.voice != nil {
+			a.voice.close()
+		}
+		if a.client != nil {
+			a.client.close()
+		}
+	})
+}
+func (a *desktop) connect() {
+	if a.connecting {
+		return
+	}
+	client, err := newChatClient(a.serverURL, "https://nightcord.de5.net", a.nickname, a.roomName, a.accessToken)
+	if err != nil {
+		a.connectionError = err.Error()
+		return
+	}
+	if a.client != nil {
+		a.client.close()
+	}
+	if a.voice != nil {
+		a.leaveVoice()
+	}
+	a.persist()
+	if a.oauth == nil {
+		client.restoreCookies(a.guestSessions[a.serverURL].Cookies)
+	}
+	if a.oauth != nil {
+		client.refreshToken = a.oauth.access
+		client.rejectToken = a.oauth.rejectAccess
+		client.acceptToken = a.oauth.acceptedAccess
+	}
+	a.client = client
+	a.live = true
+	a.connecting = true
+	a.connected = false
+	a.sending = false
+	a.connectionError = ""
+	a.members = []member{memberFor(serverUser{ID: "pending", Name: a.nickname})}
+	client.start()
+	go func() {
+		for e := range client.events {
+			a.post(func() {
+				if a.client == client {
+					a.receive(e)
+				}
+			})
+		}
+	}()
+}
+func avatarColor(name string) ui.Color {
+	colors := []string{"#D42F85", "#8062CD", "#00B8A5", "#E362A6", "#7C3AED", "#00B453", "#DD3135", "#9A559B"}
+	hash := uint32(2166136261)
+	for _, ch := range utf16.Encode([]rune("nightcord:" + name)) {
+		hash ^= uint32(ch)
+		hash *= 16777619
+	}
+	return ui.Hex(colors[hash&7])
+}
+func memberFor(user serverUser) member {
+	name := user.Name
+	if name == "" {
+		name = user.Username
+	}
+	if name == "" {
+		name = "访客"
+	}
+	return member{id: user.ID, name: name, initial: strings.ToUpper(string([]rune(name)[0])), color: avatarColor(name), profile: user}
+}
+func (a *desktop) receive(e serverEvent) {
+	if e.Type == "voice:state" && e.Snapshot != nil {
+		if a.voice != nil {
+			go a.voice.enqueue(voiceCommand{kind: "snapshot", snapshot: e.Snapshot})
+		}
+		return
+	}
+	if e.Type == "guest-cookies" {
+		a.guestSessions[a.serverURL] = savedGuest{Nickname: a.nickname, Cookies: e.Cookies}
+		a.persist()
+		return
+	}
+	if e.Type == "connection-error" {
+		a.connected = false
+		a.connecting = false
+		a.sending = false
+		a.connectionError = e.Error
+		if len(a.members) > 1 {
+			a.members = a.members[:1]
+		}
+		return
+	}
+	if e.Error != "" {
+		a.sending = false
+		a.connectionError = e.Error
+		if e.Type == "auth-error" {
+			a.connected = false
+			a.connecting = false
+			a.loginOpen = true
+			a.authError = e.Error
+			if a.client != nil {
+				a.client.close()
+				a.client = nil
+			}
+		}
+		return
+	}
+	if e.Type == "session" && e.User.ID != "" {
+		me := memberFor(e.User)
+		if len(a.members) == 0 {
+			a.members = append(a.members, me)
+		} else {
+			a.members[0] = me
+		}
+		a.activateIdentity(me.id)
+		a.nickname = me.name
+		a.loginOpen = false
+	}
+	if e.Ready {
+		a.connected = true
+		a.connecting = false
+		a.connectionError = ""
+		a.list.ScrollToEnd()
+		a.persist()
+	}
+	if e.Joined != "" || e.Type == "profile" {
+		m := memberFor(e.User)
+		found := false
+		for i := range a.members {
+			if a.members[i].id == m.id {
+				a.members[i] = m
+				found = true
+				break
+			}
+		}
+		if !found {
+			a.members = append(a.members, m)
+		}
+	}
+	if e.Quit != "" {
+		for i := len(a.members) - 1; i > 0; i-- {
+			if a.members[i].id == e.UserID {
+				a.members = append(a.members[:i], a.members[i+1:]...)
+			}
+		}
+	}
+	if e.Message != "" && e.Timestamp > 0 {
+		acknowledged := a.connected && a.sending && len(a.members) > 0 && e.User.ID == a.members[0].id && e.Message == a.pendingMessage
+		if acknowledged {
+			a.sending = false
+			if a.draft == a.pendingDraft {
+				a.draft = ""
+				a.completion = completionState{}
+				a.draftMentions = make(map[string]string)
+			}
+		}
+		for _, m := range a.messages {
+			if m.id == int(e.Timestamp) {
+				return
+			}
+		}
+		author := memberFor(e.User)
+		if e.User.Name == "" && e.Name != "" {
+			profile := e.User
+			profile.Name = e.Name
+			author = memberFor(profile)
+		}
+		body := e.Message
+		for _, p := range aiPersonas {
+			prefix := "[" + p.name + "]"
+			if strings.HasPrefix(body, prefix) {
+				author = memberFor(serverUser{ID: "ai:" + p.id, Name: p.name})
+				body = strings.TrimPrefix(body, prefix)
+				break
+			}
+		}
+		if len(a.members) > 0 && e.User.ID == a.members[0].id && e.Message == a.aiPendingWire {
+			for i := range a.messages {
+				if a.messages[i].id == a.aiPreviewID {
+					a.messages = append(a.messages[:i], a.messages[i+1:]...)
+					break
+				}
+			}
+			a.aiPendingWire = ""
+		}
+		when := time.UnixMilli(e.Timestamp)
+		mentions, everyone := a.messageMentions(e.Message)
+		a.messages = append(a.messages, message{id: int(e.Timestamp), author: author, when: when.Format("15:04:05"), date: when.Format("2006-01-02"), body: body, mentions: mentions, everyone: everyone})
+		if a.list.AtEnd() {
+			a.list.ScrollToEnd()
+		}
+		if a.connected {
+			a.persist()
+		}
+		if acknowledged {
+			a.startAI(detectAI(e.Message))
+		}
+	}
+}
+func (a *desktop) loginDialog(c *ui.Context) {
+	a.dialog(c, "login", &a.loginOpen, func(backdrop, panel ui.Element) {
+		backdrop.Background(ui.RGBA(10, 8, 18, .65))
+		width, height := c.Size()
+		panel.Label("加入 Nightcord").Width(min(float32(478), width-32)).MaxHeight(height - 32).Padding(48).Radius(a.radius(24)).Background(a.colors.navigation).Transition(profileMotion()).Children(func() {
+			ui.Column(c).FillWidth().Gap(16).AlignItems(ui.Center).Children(func() {
+				ui.Icon(c, icons["channel"]).Size(60, 60).Margin(0, 0, 8, 0)
+				ui.Text(c, "Nightcord").FontSize(24).FontWeight(700)
+				ui.Text(c, "请输入你的昵称以加入").FontSize(14).TextColor(a.theme.TextMuted)
+				ui.TextInput(c, &a.nickname).Label("昵称").Placeholder("昵称").FillWidth().Height(50).Disabled(a.authBusy || a.oauth != nil).OnSubmit(func() {
+					if !a.authBusy && a.oauth == nil {
+						a.connect()
+					}
+				})
+				if a.connectionError != "" {
+					ui.Text(c, a.connectionError).FontSize(12).TextColor(ui.Hex("#FFADB7"))
+				}
+				label := "进入 Nightcord"
+				if a.connecting {
+					label = "正在连接…"
+				}
+				if a.oauth != nil {
+					label = "恢复 SEKAI Pass 连接"
+				}
+				ui.PrimaryButton(c, label).FillWidth().Height(48).Disabled(a.connecting || a.authBusy || a.oauth == nil && strings.TrimSpace(a.nickname) == "").OnClick(a.connect)
+				ui.Button(c, "使用 SEKAI Pass 登录").FillWidth().Height(44).Disabled(a.authBusy).OnClick(func() { a.startOAuth(c) })
+				ui.Button(c, "在系统浏览器中登录").FillWidth().Height(32).Disabled(a.authBusy && a.authFlow == nil).OnClick(func() { a.startOAuthMode(c, true) })
+				if a.authCancel != nil {
+					ui.Button(c, "取消登录").OnClick(a.cancelOAuth)
+				} else if a.oauth != nil {
+					ui.Button(c, "退出 SEKAI Pass").Disabled(a.authBusy).OnClick(a.logoutOAuth)
+				}
+				if a.authStatus != "" {
+					ui.Text(c, a.authStatus).FontSize(12).TextColor(a.theme.TextMuted)
+				}
+				if a.authError != "" {
+					ui.Text(c, a.authError).FontSize(12).TextColor(ui.Hex("#FFADB7"))
+				}
+			})
+		})
+	})
+}
+
+func (a *desktop) connectionLabel() string {
+	if a.connecting {
+		return "连接中…"
+	}
+	if a.connected {
+		return ""
+	}
+	if a.live {
+		return "连接已断开"
+	}
+	return ""
+}

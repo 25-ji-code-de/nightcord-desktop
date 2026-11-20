@@ -1,0 +1,87 @@
+name: Windows CI
+
+on:
+  push:
+    branches: [main, master]
+  # Include stacked PRs whose base is a feature branch.
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: scripts/package-lock.json
+      - uses: msys2/setup-msys2@v2
+        id: msys2
+        with:
+          msystem: UCRT64
+          update: true
+          path-type: inherit
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+      - name: Configure tools
+        run: |
+          '${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin' | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          python -m pip install -r scripts/requirements.txt
+      - name: Check source and formatting
+        run: |
+          python scripts/check-source.py
+          if ($LASTEXITCODE -ne 0) { throw 'Source check failed' }
+          $files = @(git ls-files '*.go')
+          $unformatted = & gofmt -l $files
+          if ($unformatted) { throw "Run gofmt on: $unformatted" }
+      - name: Check optional visual tools
+        run: |
+          npm ci --prefix scripts --ignore-scripts
+          if ($LASTEXITCODE -ne 0) { throw 'Visual tool dependencies failed' }
+          foreach ($script in Get-ChildItem scripts/*.mjs) {
+            node --check $script.FullName
+            if ($LASTEXITCODE -ne 0) { throw "JavaScript syntax error: $script" }
+          }
+      - name: Build native application and codec
+        run: ./scripts/build.ps1
+      - name: Vet and test
+        run: |
+          go vet ./...
+          if ($LASTEXITCODE -ne 0) { throw 'go vet failed' }
+          go test -race ./...
+          if ($LASTEXITCODE -ne 0) { throw 'go test failed' }
+      - name: Package and verify
+        run: |
+          ./scripts/release.ps1
+          python scripts/smoke-source.py
+          if ($LASTEXITCODE -ne 0) { throw 'Source rebuild failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightcord-windows-amd64
+          path: |
+            dist/nightcord-windows-amd64.zip
+            dist/nightcord-desktop-source.zip
+          if-no-files-found: error
+          retention-days: 14

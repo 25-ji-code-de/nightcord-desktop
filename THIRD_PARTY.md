@@ -1,0 +1,24 @@
+# 参考与资源来源
+
+- UI 框架：[egoist/mygo v0.10.0](https://github.com/egoist/mygo/tree/v0.10.0)，MIT。API 已通过当前版本的 `go doc` 与 `examples/counter-native`、`examples/markdown-chat`、`examples/chat-glow`、`examples/text-input` 核实。
+- `assets/icons/*.svg` 提取自 [Nightcord index.html](https://github.com/25-ji-code-de/nightcord/blob/main/index.html) 的内联 SVG。保留其 AGPL-3.0-only 声明；Copyright (C) 2025 The 25-ji-code-de Team。
+- 灰紫色板来自 [Nightcord css/palettes.css](https://github.com/25-ji-code-de/nightcord/blob/main/css/palettes.css)，导航尺寸来自 [css/navigation.css](https://github.com/25-ji-code-de/nightcord/blob/main/css/navigation.css)，示例成员与对话来自 `index.html` 的预览数据。这些 Nightcord 源文件声明 AGPL-3.0-only。
+- 网页源码通过独立的 Nightcord 检出进行对照，不随桌面端源码包复制。其中参考的 `vendor/sekai-design/*.css` 声明 Apache-2.0，完整许可见 `licenses/Apache-2.0.txt`。
+
+这些 HTML/CSS 文件仅供实现时对照，不会被应用加载。
+
+## 当前 Windows 实现
+
+- 任务台逻辑与样式从 `sidebar-features.js`、`css/task-station.css` 转写；新 SVG 材质按 CSS 参数绘制。网页来源继续受原项目 AGPL-3.0-only 约束。`scripts/sync-reference.py` 可在本地 `.qa/reference/nightcord` 保存对照文件及 SHA256。
+- `task-*-tool.svg` 从 `icons/task-tools.svg` 的 Lucide symbol 提取，许可证见 `licenses/task-tools.txt`，打包时保留。
+- `format-*.svg` 从 `icons/composer-tools.svg` 提取原版 Lucide 图标，许可证见 `licenses/lucide.txt`。代码、卡片和票据按原版字体候选顺序选择本机等宽字体，发行包不复制系统字体。
+- Pion WebRTC v4.1.6 及其依赖用于 Go 媒体传输，MIT 等许可证随发行包保存。实际版本以根目录 `go.mod` / 发行包 manifest 为准。
+- `github.com/ebitengine/purego` 用于调用 Windows 上的 Opus 导出函数。WinMM 为操作系统提供的 API。
+- Opus 1.5.2：<https://github.com/xiph/opus/tree/v1.5.2>，提交 `ddbe48383984d56acd9e1ab6a090c54ca6b735a6`；BSD 风格许可证及额外声明见上游 `COPYING`。发行包包含完整对应源码 ZIP、许可和构建参数。
+- Opus 使用 MinGW GCC 编译，开启 stack protector、fortify 和 hardening，静态链接编译器运行库，仅依赖系统 Windows/UCRT DLL。GCC 运行库适用 GPLv3 及 GCC Runtime Library Exception，完整条款位于 `licenses/GCC-COPYING3.txt` / `licenses/GCC-COPYING.RUNTIME.txt`。源代码：<https://gcc.gnu.org/releases.html>；实际编译器版本写入发行清单。
+- 发行包的 `licenses` 目录收集 Go 模块顶层 LICENSE / COPYING / NOTICE。
+- `assets/catalog/emoji.json` 只含名称、分类和 Unicode 映射，由 `scripts/sync-emoji-catalog.mjs` 从 Nightcord 的 `emoji-data.js` / `emoji-unicode-data.js` 生成，AGPL-3.0-only；Unicode 数据条款：<https://www.unicode.org/license.txt>。表情图片从 `emojis.nightcord.de5.net` 加载，贴纸从 `sticker.nightcord.de5.net` 或消息指定的资源加载；不再内嵌 Twemoji SVG。
+- SEKAI Pass 认证图标取自 `user-profile.js`，提及符号取自 `ui-autocomplete.js`，保留网页原始路径和尺寸规则。
+- `assets/application/nightcord.png` 原样取自 Nightcord 的 `icons/icon-512.png`，AGPL-3.0-only；ICO 由原图缩放生成，资源编译后嵌入 Windows EXE。来源哈希与重建步骤见该目录 README。
+
+资源路径相对于 `internal/desktop/`。`scripts/release.ps1` / `scripts/package.py` 同时打包应用源代码、脚本、所需资源及 Opus 源码。WebView2 Runtime 由系统提供，不随应用分发。

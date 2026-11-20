@@ -1,0 +1,107 @@
+# Nightcord Desktop
+
+<div align="center">
+
+![License](https://img.shields.io/badge/license-AGPL--3.0--only-884499?style=flat-square)
+![Platform](https://img.shields.io/badge/platform-Windows_x64-884499?style=flat-square)
+![Go](https://img.shields.io/badge/Go-1.27.4-884499?style=flat-square)
+[![CI](https://img.shields.io/github/actions/workflow/status/25-ji-code-de/nightcord-desktop/ci.yml?branch=main&style=flat-square&label=CI&color=884499)](https://github.com/25-ji-code-de/nightcord-desktop/actions/workflows/ci.yml)
+
+</div>
+
+使用 Go + [MyGo](https://github.com/egoist/mygo) 实现的 Nightcord 原生 Windows 客户端，参考 [Nightcord 网页版](https://github.com/25-ji-code-de/nightcord) 的布局、图标和交互。
+
+Native Windows client for Nightcord, built with Go and MyGo.
+
+**当前为开发预览，尚未达到完整 1:1。** 已实现聊天、任务、表情／贴纸、SEKAI Pass 登录和基础语音；动态媒体、部分动效、语音质量及生产功能验证仍在推进，见[路线图](docs/roadmap.md)。
+
+## 🚀 快速开始
+
+支持 Windows x64。发布后可从 [Releases](https://github.com/25-ji-code-de/nightcord-desktop/releases) 获取便携包；解压后运行 `nightcord-desktop.exe`，将 `opus.dll` 保留在同一目录。内置登录和网页浏览需要 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
+
+- 主聊天和工具界面使用 Go 原生控件，窗口右上角圆点控制最小化、最大化和关闭。
+- 支持访客和 SEKAI Pass。授权采用 PKCE 与应用协议回调，不监听固定 TCP 端口；凭据由 Windows DPAPI 加密保存并在启动时恢复。
+- 网页链接默认在独立内置浏览器打开，可切换到系统浏览器。表情与贴纸按需下载并缓存。
+- 语音使用 Pion WebRTC、Windows WinMM 和 Opus，加入后默认关闭麦克风。
+
+```powershell
+./build/nightcord-desktop.exe
+# 使用固定数据预览，不连接聊天室
+./build/nightcord-desktop.exe -demo
+./build/nightcord-desktop.exe -demo -panel tasks
+```
+
+窗口默认为 1200×780，最小 760×540。可用 `-server`、`-room` 指定服务与房间，用 `-palette indigo`、`-square` 调整外观。登录和回调细节见[账号说明](docs/authentication.md)，保存位置见[本地数据](docs/data-storage.md)。
+
+## 🔧 从源码构建
+
+需要 Go 1.27.4 或更新的兼容版本、Python 3、Git、CMake、Ninja 和 MinGW GCC（含 windres），相关命令需在 PATH 中。
+
+```powershell
+python -m pip install -r scripts/requirements.txt
+./scripts/build.ps1
+./scripts/go.ps1 test ./...
+# 生成 EXE、Opus DLL、对应源码、许可及校验清单
+./scripts/release.ps1
+```
+
+构建输出在 `build/`；便携包在 `dist/nightcord-windows-amd64.zip`，独立源码包在 `dist/nightcord-desktop-source.zip`。主程序使用 `CGO_ENABLED=0` 构建，完整测试和 Opus 构建需要 C 编译器。`scripts/go.ps1` 是可选工具包装，从仓库根目录执行 Go 命令；也可直接使用系统 Go。
+
+更多构建选项、工具链说明和发布步骤见[开发指南](docs/development.md)。
+
+## 📁 项目结构
+
+```text
+cmd/nightcord/          程序入口与生成的 Windows 图标资源
+internal/desktop/      原生 UI、业务逻辑、协议、测试及嵌入资源
+docs/                  开发、测试、账号、数据和路线图
+scripts/               构建、打包、校验和截图工具
+licenses/              第三方资源和编解码器许可
+.github/               CI、Issue 和 PR 模板
+```
+
+`build/`、`dist/`、`.tools/`、`.qa/` 是忽略的本地输出或缓存，不进入仓库。Go 模块为 `github.com/25-ji-code-de/nightcord-desktop`。
+
+## 📚 文档
+
+- [开发指南](docs/development.md) · [测试与视觉对照](docs/testing.md)
+- [登录与网页浏览](docs/authentication.md) · [本地数据](docs/data-storage.md)
+- [路线图](docs/roadmap.md)
+
+## 🌐 SEKAI 生态
+
+本项目是 [25時、コードで。](https://github.com/25-ji-code-de) 的 SEKAI 生态应用。
+
+| 项目 | 与桌面端的关系 |
+| --- | --- |
+| [Nightcord](https://github.com/25-ji-code-de/nightcord) | 网页版、协议与界面对照 |
+| [SEKAI Pass](https://github.com/25-ji-code-de/sekai-pass) | 统一身份与授权 |
+| [Gateway](https://github.com/25-ji-code-de/gateway) | 生态 API |
+| [Nako](https://github.com/25-ji-code-de/nako) | AI 对话服务 |
+| [SEKAI Design](https://github.com/25-ji-code-de/sekai-design) | 设计语言与视觉约定 |
+
+更多项目见[组织主页](https://github.com/25-ji-code-de)，生态文档见 [docs.nightcord.de5.net](https://docs.nightcord.de5.net)。
+
+## 🤝 贡献
+
+欢迎提交问题和改进。请先阅读[贡献指南](CONTRIBUTING.md)与[行为准则](CODE_OF_CONDUCT.md)，提交信息使用 Conventional Commits。CI 在 Windows 上执行格式、静态检查、测试、构建和便携包检查。
+
+## 🔒 安全
+
+漏洞请通过 GitHub Security Advisories 私下报告，具体渠道与所需信息见[安全政策](SECURITY.md)。普通问题使用 [Issues](https://github.com/25-ji-code-de/nightcord-desktop/issues)。
+
+## 📄 许可证与致谢
+
+本项目采用 [GNU AGPL-3.0-only](LICENSE)，沿用 Nightcord 派生代码及资源的许可。上游版权和修改说明见 [NOTICE](NOTICE)，第三方许可见 [THIRD_PARTY.md](THIRD_PARTY.md)。发行包包含对应源码和依赖许可。
+
+感谢 Nightcord、MyGo、Pion、Opus 和资源作者。部分通过网络展示的贴纸等素材来自 *Project SEKAI: Colorful Stage!*，相关权利归 SEGA、Colorful Palette Inc.、Crypton Future Media, INC. 等权利人所有；本项目与其无关联。
+
+---
+
+<div align="center">
+
+Made with 💜 by the [25-ji-code-de](https://github.com/25-ji-code-de) team
+
+**25時、コードで。** — Coding at 25 o'clock
+
+</div>

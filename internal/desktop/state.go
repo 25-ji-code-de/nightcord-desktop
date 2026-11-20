@@ -1,0 +1,501 @@
+package desktop
+
+import (
+	"context"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
+
+type member struct {
+	id, name, initial string
+	color             ui.Color
+	profile           serverUser
+}
+
+type message struct {
+	id       int
+	author   member
+	when     string
+	body     string
+	date     string
+	mentions []string
+	everyone bool
+}
+
+type completionState struct {
+	kind, query          string
+	start, end, selected int // rune offsets into the original draft
+}
+
+type desktop struct {
+	window                                                      windowControls
+	live                                                        bool
+	loginOpen, connecting, connected                            bool
+	nickname, roomName, serverURL, accessToken, connectionError string
+	authError, oauthClient, oauthRedirect                       string
+	authStatus                                                  string
+	authBusy                                                    bool
+	authSequence                                                uint64
+	authCancel                                                  context.CancelFunc
+	authFlow                                                    *oauthFlow
+	authBrowser                                                 *oauthBrowser
+	browser                                                     pageBrowser
+	client                                                      *chatClient
+	updates                                                     chan func()
+	services                                                    ui.Services
+	servicesMu                                                  sync.RWMutex
+	stop                                                        chan struct{}
+	stopOnce                                                    sync.Once
+	sending                                                     bool
+	pendingDraft, pendingMessage                                string
+	sendSequence                                                uint64
+	scopes                                                      map[string]savedScope
+	guestSessions                                               map[string]savedGuest
+	activeScope, persistedDraft                                 string
+	oauth                                                       *oauthSession
+	revealed                                                    map[string]bool
+	imageOpen                                                   bool
+	imageURL                                                    string
+	mobile, drawerOpen                                          bool
+	aiBusy                                                      bool
+	aiSequence                                                  uint64
+	aiPreviewID                                                 int
+	aiPendingWire, aiEndpoint                                   string
+	aiClearTimestamp                                            int64
+	aiCancel                                                    context.CancelFunc
+	voice                                                       *voiceClient
+	voiceState                                                  voiceUpdate
+	voiceVolume                                                 int
+	voiceScreen                                                 string
+	slips                                                       []taskSlip
+	nextSlipID, selectedSlip                                    int
+	redPaper                                                    bool
+	taskOperator, taskItems                                     string
+	taskOptions                                                 bool
+	clockMinute                                                 string
+	clockSVG                                                    *ui.SVG
+	completion                                                  completionState
+	stickers                                                    []sticker
+	inlineRender                                                *renderedMessage
+	stickersLoading                                             bool
+	stickersError                                               string
+	pickerCategory                                              string
+	pickerList                                                  ui.ListState
+	completionReveal                                            bool
+	completionText                                              string
+	completionStart, completionEnd                              int
+	pendingCaret                                                *int
+	draftMentions                                               map[string]string
+	profileOpen                                                 bool
+	settingsOpen                                                bool
+	settingsStatus                                              string
+	iosLayout                                                   bool
+	formatOpen, attachmentOpen                                  bool
+	format                                                      formatEditor
+	uploading                                                   bool
+	profile                                                     member
+	voiceOpen, voiceJoined, voiceMuted, voiceSpeaking           bool
+	draft                                                       string
+	messages                                                    []message
+	members                                                     []member
+	showMembers                                                 bool
+	list                                                        ui.ListState
+	composer                                                    ui.Handle
+	theme                                                       *ui.Theme
+	colors                                                      palette
+	panel                                                       string
+	paletteName                                                 string
+	rounded, classicMembers                                     bool
+	searchQuery, searchSender, searchFrom, searchTo             string
+	searchFilters                                               bool
+	searchInput                                                 ui.Handle
+	unreadOnly                                                  bool
+	readMessages                                                map[int]bool
+	highlightID                                                 int
+	mentionPicker                                               bool
+	mentionQuery                                                string
+	mentionInput                                                ui.Handle
+	tasks                                                       []task
+	taskEditorOpen, archiveOpen                                 bool
+	taskScroll                                                  ui.ScrollState
+	taskTitle, taskDue, taskError                               string
+	taskFilter                                                  int
+	nextTaskID                                                  int
+	editingTask                                                 int
+	deletedTask                                                 *task
+	deletedIndex                                                int
+	helpQuery                                                   string
+	helpRenderedQuery                                           string
+	helpExpanded                                                [11]bool
+	searchCalendar                                              string
+	searchCalendarDay                                           time.Time
+	storagePath, storageError                                   string
+}
+
+func newDesktop() *desktop {
+	a := &desktop{
+		updates: make(chan func(), 256), nickname: "K", roomName: "nightcord-default", serverURL: "https://chat.nightcord.de5.net",
+		stop: make(chan struct{}), scopes: make(map[string]savedScope), guestSessions: make(map[string]savedGuest),
+		revealed:    make(map[string]bool),
+		aiEndpoint:  "https://nako.nightcord.de5.net/api/chat",
+		voiceVolume: 100,
+		nextSlipID:  1,
+		showMembers: true,
+		panel:       "chat", paletteName: "gray-purple", rounded: true, classicMembers: true,
+		draftMentions: make(map[string]string), voiceMuted: true,
+		readMessages: make(map[int]bool), nextTaskID: 4,
+		members: []member{
+			{id: "k", name: "K", initial: "K", color: ui.Hex("#00B8A5")},
+			{id: "yuki", name: "雪", initial: "雪", color: ui.Hex("#00B453")},
+			{id: "ena", name: "えななん", initial: "え", color: ui.Hex("#7C35F2")},
+			{id: "amia", name: "Amia", initial: "A", color: ui.Hex("#00B453")},
+		},
+	}
+	// Local demo content follows the original Nightcord preview.
+	for _, sample := range []struct {
+		author     int
+		when, body string
+	}{
+		{0, "昨日 15:51", "もう少しでアップできそう"},
+		{3, "昨日 15:54", "お〜、楽しみ♪"},
+		{3, "昨日 16:13", "ありがと！"},
+		{1, "昨日 16:15", "聴いとくね"},
+		{2, "昨日 20:36", "じゃ、一旦落ちる"},
+		{0, "昨日 20:38", "うん、また25時に"},
+		{2, "昨日 20:39", "はーい"},
+		{3, "昨日 23:45", "誰がいる〜？"},
+		{0, "昨日 23:46", "いるよ"},
+	} {
+		a.messages = append(a.messages, message{id: len(a.messages) + 1, author: a.members[sample.author], when: "周三 " + strings.TrimPrefix(sample.when, "昨日 ") + ":00", body: sample.body, date: "2026-11-18"})
+	}
+
+	a.messages[7].body = "@everyone 誰がいる〜？"
+	a.messages[7].everyone = true
+	a.messages[3].body = "@K 聴いとくね"
+	a.messages[3].mentions = []string{"k"}
+	a.tasks = []task{{ID: 1, Title: "完成新曲的混音", Due: "2026-11-20"}, {ID: 2, Title: "确认下一次 25 时的作业安排"}, {ID: 3, Title: "整理参考素材", Done: true}}
+	a.applyAppearance()
+	a.list.FollowEnd = true
+	a.list.Key = func(i int) any { return a.messages[i].id }
+	return a
+}
+
+func (a *desktop) send(text string) bool {
+	raw := text
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return false
+	}
+	text = a.serializeMentions(text)
+	if strings.EqualFold(text, "/clear") {
+		a.aiClearTimestamp = time.Now().UnixMilli()
+		a.draft = ""
+		a.persist()
+		return true
+	}
+	trigger := detectAI(text)
+	if trigger.persona != "" && a.live {
+		if trigger.prompt == "" {
+			a.connectionError = "请输入要问 " + trigger.name + " 的问题"
+			return false
+		}
+		if a.aiBusy {
+			a.connectionError = "请等待当前 AI 回复结束"
+			return false
+		}
+	}
+	if utf16Length(text) > 256 {
+		a.connectionError = "消息不能超过 256 个字符（含格式与提及标记）"
+		return false
+	}
+	if a.live {
+		if a.sending {
+			return false
+		}
+		if a.client == nil || !a.connected {
+			a.connectionError = "尚未连接，草稿已保留"
+			return false
+		}
+		client := a.client
+		a.sending = true
+		a.pendingDraft = raw
+		a.pendingMessage = text
+		a.sendSequence++
+		sequence := a.sendSequence
+		a.connectionError = ""
+		go func() {
+			err := client.send(text)
+			if err != nil {
+				a.post(func() {
+					if a.client == client && a.sendSequence == sequence {
+						a.sending = false
+						a.connectionError = err.Error()
+					}
+				})
+				return
+			}
+			timer := time.NewTimer(15 * time.Second)
+			defer timer.Stop()
+			select {
+			case <-a.stop:
+				return
+			case <-client.done:
+				return
+			case <-timer.C:
+			}
+			a.post(func() {
+				if a.client == client && a.sendSequence == sequence && a.sending {
+					a.sending = false
+					a.connectionError = "尚未收到发送确认，草稿已保留；请先检查消息记录。"
+				}
+			})
+		}()
+		return false
+	}
+	mentions, everyone := a.messageMentions(text)
+	a.messages = append(a.messages, message{
+		mentions: mentions, everyone: everyone,
+		id: len(a.messages) + 1, author: a.members[0],
+		when: time.Now().Format("15:04"), body: text, date: time.Now().Format("2006-01-02"),
+	})
+	a.draft = ""
+	a.completion = completionState{}
+	a.draftMentions = make(map[string]string)
+	a.list.ScrollToEnd()
+	a.persist()
+	return true
+}
+
+type task struct {
+	ID                int
+	Title, Due        string
+	Done              bool
+	Archived          bool
+	Sessions          []taskSession
+	Notes             []string
+	Slips             []taskSlip
+	Items             []taskItem
+	Operator, Station string
+	Created           int64
+}
+type taskSlip struct {
+	ID      int
+	Text    string
+	Created int64
+	Station string
+}
+type taskItem struct {
+	Text string
+	Done bool
+}
+type taskDrag struct {
+	ID    int
+	Scope string
+	Slip  bool
+}
+type taskSession struct{ Start, End int64 }
+
+func (a *desktop) goChat(bottom bool) {
+	a.panel = "chat"
+	a.mentionPicker = false
+	a.completion = completionState{}
+	if bottom {
+		a.highlightID = 0
+		a.list.ScrollToEnd()
+	}
+}
+
+func (a *desktop) jumpTo(id int) {
+	a.goChat(false)
+	a.highlightID = id
+	for i, m := range a.messages {
+		if m.id == id {
+			a.list.ScrollTo(i, ui.Center)
+			break
+		}
+	}
+}
+
+func (a *desktop) isMention(m message) bool {
+	if len(a.members) == 0 {
+		return false
+	}
+	if m.author.id == a.members[0].id {
+		return false
+	}
+	if m.everyone {
+		return true
+	}
+	for _, id := range m.mentions {
+		if id == a.members[0].id {
+			return true
+		}
+	}
+	return false
+}
+
+func (a *desktop) unreadCount() int {
+	n := 0
+	for _, m := range a.messages {
+		if a.isMention(m) && !a.readMessages[m.id] {
+			n++
+		}
+	}
+	return n
+}
+
+func validDate(s string) bool {
+	if s == "" {
+		return true
+	}
+	_, err := time.Parse("2006-01-02", s)
+	return err == nil
+}
+
+func (a *desktop) searchError() string {
+	if !validDate(a.searchFrom) || !validDate(a.searchTo) {
+		return "日期格式应为 YYYY-MM-DD，例如 2026-11-18"
+	}
+	if a.searchFrom != "" && a.searchTo != "" && a.searchFrom > a.searchTo {
+		return "结束日期不能早于开始日期。"
+	}
+	return ""
+}
+
+func (a *desktop) searchResults() []message {
+	var found []message
+	if a.searchError() != "" {
+		return found
+	}
+	q := strings.ToLower(strings.TrimSpace(a.searchQuery))
+	author := strings.ToLower(strings.TrimSpace(a.searchSender))
+	for _, m := range a.messages {
+		if !strings.Contains(strings.ToLower(m.body+"\n"+readableMessage(m.body)), q) {
+			continue
+		}
+		if !strings.Contains(strings.ToLower(m.author.name+"\n"+m.author.id), author) {
+			continue
+		}
+		if a.searchFrom != "" && m.date < a.searchFrom {
+			continue
+		}
+		if a.searchTo != "" && m.date > a.searchTo {
+			continue
+		}
+		found = append(found, m)
+	}
+	return found
+}
+
+func (a *desktop) saveTask() {
+	title, due := strings.TrimSpace(a.taskTitle), strings.TrimSpace(a.taskDue)
+	if title == "" {
+		a.taskError = "请输入任务内容"
+		return
+	}
+	if utf16Length(title) > 200 {
+		a.taskError = "任务或红单内容最多 200 个字符"
+		return
+	}
+	if a.editingTask == 0 {
+		for _, t := range a.tasks {
+			if t.Station == "printer" {
+				a.taskError = "出纸口有一张待取的单。取单后可继续交印。"
+				return
+			}
+		}
+		for _, s := range a.slips {
+			if s.Station == "printer" {
+				a.taskError = "出纸口有一张待取的单。取单后可继续交印。"
+				return
+			}
+		}
+	}
+	if a.editingTask == 0 && a.redPaper {
+		if len(a.slips) >= 200 {
+			a.taskError = "红单已达到 200 张上限"
+			return
+		}
+		a.slips = append(a.slips, taskSlip{ID: a.nextSlipID, Text: title, Created: time.Now().Unix(), Station: "printer"})
+		a.nextSlipID++
+		a.taskTitle = ""
+		a.taskEditorOpen = false
+		a.taskError = ""
+		a.persist()
+		return
+	}
+	var items []taskItem
+	for _, line := range strings.Split(a.taskItems, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		if utf16Length(line) > 120 || len(items) >= 30 {
+			a.taskError = "子项最多 30 行，每行最多 120 个字符"
+			return
+		}
+		items = append(items, taskItem{Text: line})
+	}
+	if !validDate(due) {
+		a.taskError = "截止日期格式应为 YYYY-MM-DD"
+		return
+	}
+	if a.editingTask != 0 {
+		for i := range a.tasks {
+			if a.tasks[i].ID == a.editingTask {
+				a.tasks[i].Title, a.tasks[i].Due = title, due
+				for j := range items {
+					if j < len(a.tasks[i].Items) && items[j].Text == a.tasks[i].Items[j].Text {
+						items[j].Done = a.tasks[i].Items[j].Done
+					}
+				}
+				a.tasks[i].Items = items
+				a.tasks[i].Operator = a.taskOperator
+			}
+		}
+	} else {
+		if len(a.tasks) >= 200 {
+			a.taskError = "任务已达到 200 张上限"
+			return
+		}
+		operator := strings.TrimSpace(a.taskOperator)
+		if operator == "" {
+			operator = a.nickname
+		}
+		a.tasks = append(a.tasks, task{ID: a.nextTaskID, Title: title, Due: due, Operator: operator, Items: items, Created: time.Now().Unix(), Station: "printer"})
+		a.nextTaskID++
+	}
+	a.taskTitle, a.taskDue, a.taskError, a.editingTask = "", "", "", 0
+	a.taskItems = ""
+	a.taskEditorOpen = false
+	a.persist()
+}
+
+func (a *desktop) deleteTask(id int) {
+	for i, t := range a.tasks {
+		if t.ID != id {
+			continue
+		}
+		a.deletedTask, a.deletedIndex = &t, i
+		a.tasks = append(a.tasks[:i], a.tasks[i+1:]...)
+		if a.editingTask == id {
+			a.taskTitle, a.taskDue, a.taskError, a.editingTask = "", "", "", 0
+		}
+		a.persist()
+		return
+	}
+}
+
+func (a *desktop) undoDelete() {
+	if a.deletedTask == nil || len(a.tasks) >= 200 {
+		return
+	}
+	i := min(a.deletedIndex, len(a.tasks))
+	a.tasks = append(a.tasks, task{})
+	copy(a.tasks[i+1:], a.tasks[i:])
+	a.tasks[i], a.deletedTask = *a.deletedTask, nil
+	a.persist()
+}
