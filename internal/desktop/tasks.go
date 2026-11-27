@@ -54,7 +54,7 @@ func (a *desktop) tasksPanel(c *ui.Context) {
 						row.Margin(20, 0, 0, 0)
 					}
 					row.Children(func() {
-						a.taskButton(c, "开单", "开单", "edit", func() { a.taskEditorOpen = !a.taskEditorOpen })
+						a.taskButton(c, "开单", "开单", "edit", func() { a.taskEditorOpen = !a.taskEditorOpen }).Bind(&a.taskOpenHandle)
 						if !narrow {
 							ui.Text(c, "仅保存在此设备").FontSize(11).TextColor(a.theme.TextMuted)
 						}
@@ -218,7 +218,7 @@ func (a *desktop) taskEditor(c *ui.Context) {
 					label = "红单内容"
 				}
 				ui.Text(c, label).FontSize(12).TextColor(ui.Hex("#686962"))
-				ui.TextInput(c, &a.taskTitle).Label("任务内容").Placeholder("想要完成什么？").FontSize(14).Height(40).Background(ui.Hex("#F2F0E8")).TextColor(ui.Hex("#292A29")).OnSubmit(a.saveTask)
+				ui.TextInput(c, &a.taskTitle).Label("任务内容").AutoFocus().Placeholder("想要完成什么？").FontSize(14).Height(40).Background(ui.Hex("#F2F0E8")).TextColor(ui.Hex("#292A29")).OnSubmit(a.saveTask)
 			})
 			if !a.redPaper {
 				ui.Column(c).Grow(.65).MinWidth(140).Gap(6).Children(func() {
@@ -238,7 +238,7 @@ func (a *desktop) taskEditor(c *ui.Context) {
 			ui.Text(c, a.taskError).TextColor(ui.Hex("#963E36"))
 		}
 		ui.Row(c).Gap(12).Justify(ui.End).Children(func() {
-			ui.Button(c, "取消").OnClick(a.cancelTaskEdit)
+			ui.Button(c, "取消").OnClick(func() { a.cancelTaskEdit(); a.taskOpenHandle.Focus(c) })
 			label := "交印"
 			if a.editingTask != 0 {
 				label = "保存修改"

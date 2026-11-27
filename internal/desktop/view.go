@@ -47,8 +47,15 @@ drained:
 				a.dm.toast = nil
 			} else if a.alerts.notice != nil {
 				a.alerts.notice = nil
+			} else if a.panel == "search" && a.searchCalendar != "" {
+				a.searchCalendar = ""
+				a.searchInput.Focus(c)
+			} else if a.panel == "tasks" && a.taskEditorOpen {
+				a.cancelTaskEdit()
+				a.taskOpenHandle.Focus(c)
 			} else {
 				a.goChat(false)
+				a.composer.Focus(c)
 			}
 		})
 	}

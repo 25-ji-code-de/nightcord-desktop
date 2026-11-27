@@ -12,6 +12,7 @@ type imageViewState struct {
 	zoom       float32
 	turns      int
 	original   bool
+	animation  *imageAnimation
 	pan        ui.Point
 	auth       *passSession
 	source, id string
@@ -29,6 +30,7 @@ func (a *desktop) resetImageView() {
 }
 
 func (a *desktop) openImage(url string, private bool) {
+	a.clearImageAnimation()
 	a.imageURL, a.imageOpen = url, true
 	a.imageView = imageViewState{zoom: 1}
 	if private {
@@ -44,6 +46,7 @@ func (a *desktop) openImage(url string, private bool) {
 
 func (a *desktop) closePrivateImage(source string) {
 	if a.imageView.source == source {
+		a.clearImageAnimation()
 		a.imageOpen, a.imageURL = false, ""
 		a.imageView = imageViewState{}
 	}
@@ -78,6 +81,9 @@ func (a *desktop) imageDialog(c *ui.Context) {
 	if !a.validPrivateImage() {
 		a.closePrivateImage(a.imageView.source)
 		return
+	}
+	if !a.imageOpen {
+		a.clearImageAnimation()
 	}
 	v := &a.imageView
 	if v.zoom == 0 {
@@ -121,6 +127,7 @@ func (a *desktop) imageDialog(c *ui.Context) {
 					a.webLink(c, "打开原图", a.imageURL)
 					ui.Button(c, "关闭图片").OnClick(func() { a.imageOpen = false })
 				})
+				ui.Row(c).FillWidth().Wrap().Gap(8).AlignItems(ui.Center).Children(func() { a.imagePlaybackControls(c) })
 				viewport := ui.Box(c.Key("image-viewport")).Label("图片查看区域").FillWidth().Grow(1).MinHeight(0).Clip().Center().Background(alpha(a.colors.canvas, .5))
 				bounds := viewport.Bounds()
 				viewport.HandleInput(func(ev ui.InputEvent) bool {
@@ -153,6 +160,9 @@ func (a *desktop) imageDialog(c *ui.Context) {
 						side = 1 << 26
 					}
 					src, err := netimage.Load(c, a.imageURL, netimage.Options{MaxSide: side})
+					if v.animation != nil && v.animation.player != nil {
+						err = nil
+					}
 					if err != nil {
 						ui.Column(c).Gap(12).AlignItems(ui.Center).Children(func() {
 							ui.Text(c, "图片加载失败").FontSize(14)
@@ -160,11 +170,15 @@ func (a *desktop) imageDialog(c *ui.Context) {
 						})
 						return
 					}
-					if src == nil {
+					if src == nil && (v.animation == nil || v.animation.player == nil) {
 						ui.Text(c, "正在加载图片…").FontSize(14)
 						return
 					}
 					iw, ih := ui.ImageSize(src)
+					if v.animation != nil && v.animation.player != nil {
+						aw, ah := v.animation.player.Size()
+						iw, ih = float32(aw), float32(ah)
+					}
 					vw, vh := bounds.W, bounds.H
 					if vw <= 0 || vh <= 0 {
 						vw, vh = w-72, h-180
@@ -184,7 +198,13 @@ func (a *desktop) imageDialog(c *ui.Context) {
 					v.pan.X, v.pan.Y = max(-mx, min(mx, v.pan.X)), max(-my, min(my, v.pan.Y))
 					ui.Box(c.Key(a.imageURL)).Label("图片平移区域").Size(bw, bh).Shrink(0).Center().
 						Draggable(&v.pan, ui.DraggableOptions{Bounds: &ui.Rect{X: -mx, Y: -my, W: mx * 2, H: my * 2}, Rigid: true}).Children(func() {
-						netimage.Image(c, a.imageURL, netimage.Options{Fit: ui.Contain, MaxSide: side}).Label("查看中的图片").Tooltip(fmt.Sprintf("%.0f × %.0f 像素", iw, ih)).Size(dw, dh).Shrink(0).Rotate(float32(v.turns * 90))
+						var picture ui.Element
+						if v.animation != nil && v.animation.player != nil {
+							picture = ui.Video(c, v.animation.player).Fit(ui.Contain)
+						} else {
+							picture = netimage.Image(c, a.imageURL, netimage.Options{Fit: ui.Contain, MaxSide: side})
+						}
+						picture.Label("查看中的图片").Tooltip(fmt.Sprintf("%.0f × %.0f 像素", iw, ih)).Size(dw, dh).Shrink(0).Rotate(float32(v.turns * 90))
 					})
 				})
 				ui.Text(c, "拖动／方向键移动 · 滚轮／捏合缩放 · R 旋转 · 1 原尺寸 · 0 复位 · Esc 关闭").FontSize(11).TextColor(a.theme.TextMuted).SingleLine()

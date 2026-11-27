@@ -90,3 +90,11 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/upload-media" go test ./internal/desktop -run 'T
 ```
 
 本地 TLS 服务覆盖上传初始化、签名传输、保存确认三个阶段，验证传输计数、取消与管道退出、失败重试、Unicode 选区插入、期间编辑草稿、256 字符限制和身份切换后的迟到响应。测试不上传生产文件。大图夹具验证 3200 像素原尺寸解码、旋转／复位与平移，文件卡片验证 360px 下长文件名和链接复制。
+
+动态图片与工具焦点回归：
+
+```sh
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/animated-tools" go test ./internal/desktop -run 'TestAnimat|TestToolsFocus' -count=1
+```
+
+测试生成 GIF / APNG 并通过本机 HTTP 提供，检查画面实际换帧、暂停后静止、原尺寸与旋转、循环开关、重播、减少动画、取消请求、迟到结果和失败重试；另外覆盖文件／画布／帧数限制与损坏输入。工具页测试覆盖 760px／1200px 下提醒类型筛选、已读后的焦点恢复、搜索自动聚焦、日期弹层 Escape 和任务编辑的分层退出。

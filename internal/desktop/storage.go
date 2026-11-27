@@ -159,6 +159,7 @@ func (a *desktop) activateIdentity(id string) {
 		return
 	}
 	a.clearUpload()
+	a.clearImageAnimation()
 	if a.activeScope != "" {
 		a.persist()
 	}

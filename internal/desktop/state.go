@@ -131,6 +131,10 @@ type desktop struct {
 	searchFilters                                               bool
 	searchInput                                                 ui.Handle
 	unreadOnly                                                  bool
+	inboxKind                                                   string
+	inboxFocusID                                                int
+	inboxFocusPending                                           bool
+	inboxFilterHandle, taskOpenHandle                           ui.Handle
 	readMessages                                                map[int]bool
 	highlightID                                                 int
 	mentionPicker                                               bool

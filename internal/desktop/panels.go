@@ -19,7 +19,7 @@ func (a *desktop) panelFrame(c *ui.Context, key, title, icon string, body func()
 			ui.Text(c, title).FontSize(16).LineHeight(1.4).FontWeight(600)
 			ui.Text(c, "作业").FontSize(12).TextColor(a.theme.TextMuted).Padding(0, 0, 0, 12).BorderWidth(0, 0, 0, 1).BorderColor(ui.RGBA(255, 255, 255, .18))
 			ui.Spacer(c)
-			ui.Button(c, "返回聊天").Height(a.mobileSize(36, 44)).Padding(4, 0, 4, 12).FontSize(12).Border(0, ui.Transparent).Background(ui.Transparent).TextColor(a.theme.TextMuted).OnClick(func() { a.goChat(false) })
+			ui.Button(c, "返回聊天").Height(a.mobileSize(36, 44)).Padding(4, 0, 4, 12).FontSize(12).Border(0, ui.Transparent).Background(ui.Transparent).TextColor(a.theme.TextMuted).OnClick(func() { a.goChat(false); a.composer.Focus(c) })
 			if a.window != nil {
 				a.windowButtons(c).Margin(0, 16-a.mobileSize(24, 12), 0, 8)
 			}
@@ -44,7 +44,7 @@ func (a *desktop) searchPanel(c *ui.Context) {
 	a.panelFrame(c, "search", "搜索", "search", func() {
 		ui.Row(c).Gap(10).Children(func() {
 			ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-				a.toolInput(c, "query", "搜索关键词", "搜索聊天记录", &a.searchQuery).Bind(&a.searchInput).Height(40).Padding(8, 10, 8, 40)
+				a.toolInput(c, "query", "搜索关键词", "搜索聊天记录", &a.searchQuery).Bind(&a.searchInput).AutoFocus().Height(40).Padding(8, 10, 8, 40)
 				ui.Icon(c, icons["search"]).Absolute().Left(13).Top(12).Size(17, 17).TextColor(a.colors.icon)
 			})
 			filter := ui.ButtonBase(c).Label("筛选").Size(56, 40).Shrink(0).Center().TextColor(a.theme.TextMuted).OnClick(func() { a.searchFilters = !a.searchFilters }).Radius(a.radius(3))
@@ -100,17 +100,30 @@ func (a *desktop) resultCard(c *ui.Context, m message, inbox bool) {
 		if b.Hovered() {
 			b.Background(ui.RGBA(255, 255, 255, .035))
 		}
+		if inbox && a.inboxFocusPending && a.inboxFocusID == m.id {
+			b.Focus()
+			a.inboxFocusPending = false
+		}
 		b.Children(func() {
 			ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Start).Children(func() {
 				a.avatarText(c, m.author, 34, 14)
 				ui.Column(c).Grow(1).MinWidth(0).Gap(5).Children(func() {
-					ui.Row(c).Gap(10).AlignItems(ui.Start).Children(func() {
+					ui.Row(c).Wrap().Gap(10).AlignItems(ui.Start).Children(func() {
 						ui.Text(c, m.author.name).FontSize(14).LineHeight(1.4).FontWeight(600)
 						ui.Text(c, strings.TrimPrefix(m.when, "昨日 ")).FontSize(11).LineHeight(1.4).Margin(2.1, 0, 0, 0).TextColor(a.theme.TextMuted)
 						if inbox && !a.readMessages[m.id] {
 							ui.Text(c, "未读").FontSize(10).LineHeight(1.4).Margin(2.8, 0, 0, 0).TextColor(a.theme.Accent)
 						}
 					})
+					if inbox {
+						var kinds []string
+						for _, reason := range a.messageAlertReasons(m) {
+							if label := map[string]string{"mention": "@ 我", "reply": "回复我", "everyone": "全体提及"}[reason]; label != "" {
+								kinds = append(kinds, label)
+							}
+						}
+						ui.Text(c, strings.Join(kinds, " · ")).FontSize(11).TextColor(a.theme.TextMuted)
+					}
 					ui.Text(c, strings.TrimSpace(readableMessage(m.body))).FontSize(14).LineHeight(1.65).MaxLines(3)
 				})
 			})
@@ -121,16 +134,22 @@ func (a *desktop) resultCard(c *ui.Context, m message, inbox bool) {
 				label = "标为未读"
 			}
 			// The web button is inline and its baseline adds 6.5 px to the row.
-			a.toolButton(c, label).Label(fmt.Sprintf("已读 %d", m.id)).Height(a.mobileSize(28, 40)).FontSize(11).Margin(-1.5, 0, 8, 48).AlignSelf(ui.Start).OnClick(func() { a.readMessages[m.id] = !a.readMessages[m.id]; a.persist() })
+			a.toolButton(c, label).Label(fmt.Sprintf("已读 %d", m.id)).Height(a.mobileSize(28, 40)).FontSize(11).Margin(-1.5, 0, 8, 48).AlignSelf(ui.Start).OnClick(func() {
+				a.readMessages[m.id] = !a.readMessages[m.id]
+				a.persist()
+				if a.unreadOnly {
+					a.focusNextInbox(m.id)
+				}
+			})
 		}
 	})
 }
 
 func (a *desktop) inboxPanel(c *ui.Context) {
 	a.panelFrame(c, "inbox", "收件箱", "envelope", func() {
-		ui.Text(c, "提及你的消息，都在这里。").FontSize(13).LineHeight(1.6).TextColor(a.theme.TextMuted).Margin(0, 0, 20, 0)
-		ui.Row(c).Gap(20).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGBA(255, 255, 255, .12)).Children(func() {
-			a.filterTab(c, "全部提醒", !a.unreadOnly, func() { a.unreadOnly = false })
+		ui.Text(c, "回复与提及你的消息，都在这里。").FontSize(13).LineHeight(1.6).TextColor(a.theme.TextMuted).Margin(0, 0, 20, 0)
+		ui.Row(c).Wrap().Gap(20).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGBA(255, 255, 255, .12)).Children(func() {
+			a.filterTab(c, "全部提醒", !a.unreadOnly, func() { a.unreadOnly = false }).Bind(&a.inboxFilterHandle)
 			a.filterTab(c, "只看未读", a.unreadOnly, func() { a.unreadOnly = true }).Label("仅看未读")
 			ui.Spacer(c)
 			a.toolButton(c, "全部标为已读").Disabled(a.unreadCount() == 0).OnClick(func() {
@@ -140,7 +159,13 @@ func (a *desktop) inboxPanel(c *ui.Context) {
 					}
 				}
 				a.persist()
+				a.inboxFilterHandle.Focus(c)
 			})
+		})
+		ui.Row(c).Wrap().Gap(12).Margin(12, 0, 0, 0).Children(func() {
+			for _, item := range []struct{ key, label string }{{"", "所有类型"}, {"mention", "@ 我"}, {"reply", "回复我"}, {"everyone", "全体提及"}} {
+				a.filterTab(c, item.label, a.inboxKind == item.key, func() { a.inboxKind = item.key })
+			}
 		})
 		total := 0
 		for _, m := range a.messages {
@@ -152,18 +177,57 @@ func (a *desktop) inboxPanel(c *ui.Context) {
 		n := 0
 		for i := len(a.messages) - 1; i >= 0; i-- {
 			m := a.messages[i]
-			if !a.isMention(m) || a.unreadOnly && a.readMessages[m.id] {
+			if !a.inboxMatches(m) {
 				continue
 			}
 			a.resultCard(c, m, true)
 			n++
 		}
 		if n == 0 {
-			text := "还没有提及你的消息。"
+			if a.inboxFocusPending {
+				a.inboxFilterHandle.Focus(c)
+				a.inboxFocusPending = false
+			}
+			text := "没有符合条件的回复或提及。"
 			if a.unreadOnly {
 				text = "没有未读提醒。"
 			}
 			a.toolEmpty(c, text)
 		}
 	})
+}
+
+func (a *desktop) inboxMatches(m message) bool {
+	if !a.isMention(m) || a.unreadOnly && a.readMessages[m.id] {
+		return false
+	}
+	if a.inboxKind == "" {
+		return true
+	}
+	for _, reason := range a.messageAlertReasons(m) {
+		if reason == a.inboxKind {
+			return true
+		}
+	}
+	return false
+}
+func (a *desktop) focusNextInbox(id int) {
+	a.inboxFocusPending = true
+	a.inboxFocusID = 0
+	// Prefer the following visible row; fall back to the previous row at the end.
+	found := false
+	for i := len(a.messages) - 1; i >= 0; i-- {
+		m := a.messages[i]
+		if m.id == id {
+			found = true
+			continue
+		}
+		if !a.inboxMatches(m) {
+			continue
+		}
+		a.inboxFocusID = m.id
+		if found {
+			break
+		}
+	}
 }
