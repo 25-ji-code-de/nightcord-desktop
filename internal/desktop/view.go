@@ -283,6 +283,10 @@ func (a *desktop) messageComposer(c *ui.Context) {
 	if width <= 768 && width > height {
 		outerY, outerX, innerY, innerX = 8, 12, 8, 12
 	}
+	buttonSize, buttonGap, buttonTop := float32(32), float32(8), float32(5)
+	if width <= 768 || c.Preferences().Pointer == ui.PointerCoarse {
+		font, buttonSize, buttonGap, buttonTop = 16, 44, 0, 0
+	}
 	ui.Column(c.Key("composer-area")).Label("输入栏").Shrink(0).Padding(outerY, outerX).Gap(6).Children(func() {
 		if a.connectionError != "" {
 			ui.Text(c, a.connectionError).FontSize(12).TextColor(ui.Hex("#FFADB7"))
@@ -292,9 +296,10 @@ func (a *desktop) messageComposer(c *ui.Context) {
 			a.completionPanel(c)
 		}
 		var formatTrigger ui.Element
+		composerFocused := false
 		composerRow := ui.Row(c.Key("composer-row")).Label("输入框容器").MinHeight(minHeight).Padding(innerY, innerX).Gap(gap).AlignItems(ui.Center).Radius(a.radius(12)).Background(a.colors.composer).Children(func() {
 			input := ui.TextArea(c.Key("draft"), &a.draft).Bind(&a.composer).Label("消息输入框").
-				Placeholder("发送消息").Grow(1).MinWidth(0).MinHeight(font*1.5).Lines(1, 6).FontSize(font).LineHeight(1.5).
+				Placeholder("发送消息").Grow(1).MinWidth(0).MinHeight(font*1.5).MaxHeight(140).Lines(1, 7).FontSize(font).LineHeight(1.5).FocusRing(false).
 				Background(ui.Transparent).Border(0, ui.Transparent).Padding(0).OnClick(func() { a.formatOpen = false }).OnTextKey(func(k ui.TextKey) bool {
 				if a.completion.kind != "" && k.Mods == 0 {
 					switch k.Key {
@@ -337,23 +342,41 @@ func (a *desktop) messageComposer(c *ui.Context) {
 				a.pendingCaret = nil
 			}
 			if a.composer.Focused(c) && a.panel == "chat" {
+				composerFocused = true
 				start, end := input.TextSelection()
 				if a.syncCompletion(start, end) {
 					c.Invalidate()
 				}
 			}
-			ui.Row(c).Gap(a.mobileSize(8, 0)).Margin(a.mobileSize(5, 0), 0, 0, 0).Children(func() {
-				a.iconButton(c, "composer-mention", "composer-at", "插入提及", a.mobileSize(32, 44), 20).OnClick(func() { a.openCompletion("mention", c) })
-				formatTrigger = a.iconButton(c, "composer-format", "format", "文本格式", a.mobileSize(32, 44), 20).OnClick(a.toggleFormat)
+			ui.Row(c).Gap(buttonGap).Margin(buttonTop, 0, 0, 0).Children(func() {
+				a.composerButton(c, "composer-mention", "composer-at", "插入提及", buttonSize).OnClick(func() { a.openCompletion("mention", c) })
+				formatTrigger = a.composerButton(c, "composer-format", "format", "文本格式", buttonSize).OnClick(a.toggleFormat)
 				if a.formatOpen {
 					formatTrigger.Background(a.theme.SurfaceHover).TextColor(a.theme.Text)
 				}
-				a.iconButton(c, "emoji-button", "emoji", "选择表情", a.mobileSize(32, 44), 20).Tooltip("选择贴纸；输入 :: 选择表情").OnClick(func() { a.openCompletion("sticker", c) })
-				a.iconButton(c, "composer-attachment", "attachment", "附件", a.mobileSize(32, 44), 20).OnClick(func() { a.attachmentOpen = !a.attachmentOpen })
+				a.composerButton(c, "emoji-button", "emoji", "选择表情", buttonSize).Tooltip("选择贴纸；输入 :: 选择表情").OnClick(func() { a.openCompletion("sticker", c) })
+				a.composerButton(c, "composer-attachment", "attachment", "附件", buttonSize).OnClick(func() { a.attachmentOpen = !a.attachmentOpen })
 			})
 		})
+		if composerFocused {
+			// :has(.input:focus-visible) outlines the entire composer, without
+			// changing its padding or the text editor's selection/IME geometry.
+			composerRow.DrawOver(func(p *ui.Painter, r ui.Rect) {
+				p.Stroke(ui.Rect{X: r.X - 4, Y: r.Y - 4, W: r.W + 8, H: r.H + 8}, a.theme.Accent, a.radius(16), 2)
+			})
+		}
 		a.formatPanel(c, formatTrigger, composerRow)
 	})
+}
+
+func (a *desktop) composerButton(c *ui.Context, key, icon, label string, size float32) ui.Element {
+	b := a.iconButton(c, key, icon, label, size, 20).FocusRingColor(a.theme.Accent).FocusRingOffset(2).Transition(hoverMotion(150))
+	opacity := float32(1)
+	if b.Pressed() {
+		opacity = .65
+	}
+	b.Opacity(b.AnimateWith("pressed-opacity", opacity, 150*time.Millisecond, ui.CubicBezier(.25, .1, .25, 1)))
+	return b
 }
 
 func (a *desktop) mobileSize(wide, narrow float32) float32 {

@@ -84,7 +84,19 @@ python scripts/compare-screenshots.py --root .qa/format
 NIGHTCORD_CAPTURE_DIR="$PWD/.qa/format/native" go test ./internal/desktop -run 'TestFormatSelectionFocus|TestFormatMediaSwitch|TestFormatEditorThemes|TestFormatCoarse' -count=1
 ```
 
-格式脚本另生成 `format-editor-*`：灰紫／靛蓝／梅兰三套主题、320／1200px 下的链接标题焦点、TrueColor 说明、音乐表单，共 18 组。原生回归检查说明边界和分层 Escape，以及粗指针偏好与 100%／150%／200% 缩放下的 44 DIP 目标和键盘定位。说明使用原生 tooltip 的点击关闭行为；Windows 触控设备与 DPI 仍需实机验证。窄窗口 URL 草稿的换行／横向滚动和混合字形输入高度仍与网页存在差异，后续继续对照。
+格式脚本另生成 `format-editor-*`：灰紫／靛蓝／梅兰三套主题、320／1200px 下的链接标题焦点、TrueColor 说明、音乐表单，共 18 组。原生回归检查说明边界和分层 Escape，以及粗指针偏好与 100%／150%／200% 缩放下的 44 DIP 目标和键盘定位。说明使用原生 tooltip 的点击关闭行为；Windows 触控设备与 DPI 仍需实机验证。
+
+公共消息输入栏另用相同五种视口，输入短网址、长网址、中日文／emoji 混排和十行草稿，分别定位开头、末尾，再将网址选区带入链接编辑器，共 45 组截图：
+
+```sh
+NIGHTCORD_WEB_SOURCE=../nightcord-work NIGHTCORD_WEB_OUT=.qa/composer/web node scripts/capture-composer.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/composer/native" go test ./internal/desktop -run TestComposer -count=1
+python scripts/compare-screenshots.py --root .qa/composer
+```
+
+网页脚本触发实际 `input` 事件，记录高度、换行规则、滚动和选区；原生记录输入栏边界与光标位置。回归验证 140 DIP 高度上限、首尾光标可见、草稿缩短及发送后恢复单行、Shift+Enter、输入法预编辑／提交、缩放和窗口尺寸变化后的选区与插入位置。另检查整栏焦点边框、Tab 进入操作按钮、768px 断点及粗指针的 44 DIP 目标。按钮画面回归比较按压过渡中间帧、稳定帧与取消后恢复；减少动画时直接显示目标透明度。
+
+早期格式截图直接赋值却未触发 `input`，没有运行网页自动增高，造成“网址单行横向滚动”的误判；现已修正。网页实际采用 `pre-wrap`／`break-word`，超过 140px 后纵向滚动。在当前 Linux 环境，320px 窗口的短网址因 Pango 与 Chromium 断行规则不同仍为三行／两行；360px 及更宽视口对应短网址高度一致。格式字段的另一个差异是字形高度：网页网址字段在空白、拉丁、中日文和 emoji 下均为 34px，原生按实际字形布局增高。该问题与字体后端的行高取整分别跟踪，不以固定裁切处理。
 
 `TestToolReadingPosition` 验证搜索／收件箱在关键词、未读筛选、房间、身份及页面变化后回到顶部；新消息与已读刷新保留滚动偏移和聊天草稿。原有分页键盘定位继续验证加载更多后聚焦新增行。日期弹层 Escape 返回对应日期输入框，再按 Escape 返回聊天。
 

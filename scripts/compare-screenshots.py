@@ -20,6 +20,7 @@ names += [f'tasks-{state}-{width}' for width in [1200, 900, 760] for state in ['
 names += [f'format-{state}-{width}' for width in [1200, 900, 760] for state in ['home', 'link', 'color', 'code', 'media']]
 names += [f'format-detail-{state}-{width}x{height}' for width,height in [(320,640),(360,640),(760,640),(1200,640),(760,320)] for state in ['home','code','expanded']]
 names += [f'format-editor-{state}-{palette}-{width}' for state in ['link','truecolor','music'] for palette in ['gray-purple','indigo','plum-orchid'] for width in [320,1200]]
+names += [f'composer-{state}-{width}x{height}' for state in ['url-end','url-start','long-end','long-start','mixed-end','mixed-start','multiline-end','multiline-start','link'] for width,height in [(320,640),(360,640),(760,640),(1200,640),(760,320)]]
 names += ['rich-'+kind for kind in ['quote','color','code','link']]
 names += [f'{panel}-{width}' for panel in ['mention-picker','media-badges','sticker-picker'] for width in [1200,900,760]]
 (root / 'diff').mkdir(parents=True, exist_ok=True)

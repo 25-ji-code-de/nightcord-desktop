@@ -76,11 +76,11 @@ try {
      await page.mouse.move(width-2,2);
      await page.screenshot({path:resolve(out,`format-editor-${state}-${palette}-${width}.png`)});
     };
-    await page.evaluate(()=>{const input=ui.elements.chatInput;input.focus();input.value='https://example.org/夜';input.select();});
+    await page.evaluate(()=>{const input=ui.elements.chatInput;input.focus();input.value='https://example.org/夜';input.dispatchEvent(new Event('input',{bubbles:true}));input.select();});
     await page.locator('#formatBtn').click();await page.locator('[data-editor="link"]').click();
     if (!(await page.locator('[name="caption"]').evaluate(el=>el===document.activeElement))) throw Error('URL selection focus');
     await page.keyboard.insertText('夜の作品');await snap('link');await page.keyboard.press('Escape');
-    await page.evaluate(()=>{const input=ui.elements.chatInput;input.focus();input.value='';input.setSelectionRange(0,0);});
+    await page.evaluate(()=>{const input=ui.elements.chatInput;input.focus();input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));input.setSelectionRange(0,0);});
     await page.locator('#formatBtn').click();await page.locator('[data-editor="color"]').click();
     await page.locator('[name="content"]').fill('夜の色彩');
     await page.keyboard.press('Tab');await page.keyboard.press('Tab');
