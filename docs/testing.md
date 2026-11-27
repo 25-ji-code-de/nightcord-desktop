@@ -82,13 +82,17 @@ python scripts/compare-screenshots.py --root .qa/navigation
 
 ```sh
 NIGHTCORD_WEB_SOURCE=../nightcord-work NIGHTCORD_WEB_OUT=.qa/voice/web node scripts/capture-voice.mjs
-NIGHTCORD_CAPTURE_DIR="$PWD/.qa/voice/native" go test ./internal/desktop -run 'TestVoiceToolbar|TestVoiceDevice|TestVoiceQuick|TestVoiceElapsed|TestRoomTime' -count=1
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/voice/native" go test ./internal/desktop -run 'TestVoice|TestRoomTime' -count=1
 python scripts/compare-screenshots.py --root .qa/voice
 ```
 
 回归验证快捷开麦只提交一次请求并等待后端确认，取消连接、设备页分层 Escape、接通／离开后的焦点迁移、返回标题栏／账号栏／移动抽屉、音量端点与静音恢复、减少动画，以及矮窗口通过 Tab 滚动到操作按钮。计时仅在面板打开时每秒刷新，另覆盖未知起点、未来起点和超过一小时。日期测试覆盖凌晨边界、昨天／一周／跨年／未来、旧格式和服务器时间戳、夏令时与午夜刷新。实际麦克风、输出设备和通话质量需另行实机验收。
 
-窄窗口原生版保留窗口控制并收起语音文字，网页原版保留完整语音文字；这项适配会计入截图差分。语音成员头像配色、设备页、每成员音量、阴影与自然字体高度仍需后续对照。
+窄窗口原生版保留窗口控制并收起语音文字，网页原版保留完整语音文字；这项适配会计入截图差分。语音设备页、每成员音量、阴影与自然字体高度仍需后续对照。
+
+说话指示测试使用本地合成 PCM 与真实 Opus／Pion WebRTC：验证服务端 MID 对应成员、本地与远端同时活动、停止收包后的到期清除、恢复收包与静音；不依赖真人讲话。检测按每帧 PCM 的归一化 RMS 大于 0.02 点亮，保留 350ms，约每 100ms 更新；它显示音量活动，不区分人声、音乐和背景噪音。并发回归验证 PCM 写入、界面读取和连接代际替换，覆盖成员静音／离开、取消、未知与重复 MID、控制请求等待期间活动到期。
+
+新增四组 `voice-speaking-*` 网页／原生截图（320／360／760／1200×640），验证两名成员的光圈、“您”标记、12px 标签、头像配色与设备入口。头像颜色沿用网页的 Unicode 码点哈希，包含非拉丁名字与大写展开测试；普通成员栏头像保持原有配色。暂未实现的每成员音量入口仍显示麦克风状态图标。
 
 ## 账号功能本地联调
 

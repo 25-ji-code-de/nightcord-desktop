@@ -29,3 +29,4 @@
 
 - 附件音频复用 MyGo `audio` 流式播放与 WASAPI 后端；MP3 解码间接依赖 `github.com/hajimehoshi/go-mp3 v0.3.4`，Apache-2.0，发行包按 Go 模块许可收集规则包含其 LICENSE。测试 MP3 为本地 ffmpeg 生成的 440 Hz 正弦波，不含第三方录音。
 - `voice-*.svg` 来自网页版 `c3fc4a3` 的 `index.html` 内联语音图标；语音工具栏与面板对照 `voice-ui.js`、`css/voice.css`，日期显示对照 `js/ui/message-view.js` 与 `js/sidebar/messages.js`，沿用 Nightcord 的 AGPL-3.0-only 声明。设备外壳色值另参考 Apache-2.0 的 `vendor/sekai-design/contract.css`。
+- 语音活动的 0.02 阈值对照 `voice-manager.js` 的 `sampleActivity`；原生端使用实际 PCM 均方根检测。语音头像哈希与大写规则对照 `voice-ui.js` 的 `memberAvatar`，颜色与 12px 标签、1.5 倍行高来自 `vendor/sekai-design/contract.css` 与 `primitives.css`，许可同上。Unicode 大写复用项目已有 `golang.org/x/text`，未新增依赖。

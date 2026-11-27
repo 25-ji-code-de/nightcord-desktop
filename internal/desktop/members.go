@@ -173,6 +173,9 @@ func (a *desktop) memberRow(c *ui.Context, m member, r float32, online bool) {
 						ui.Icon(c, icons["camera"]).Size(18, 16).TextColor(ui.Hex("#BDB5D0"))
 					}
 					mic, on := "mic-off", v.Publishing && v.Microphone
+					if v.MemberID == a.voiceState.SelfID {
+						on = a.voiceState.Microphone
+					}
 					if on {
 						mic = "mic"
 					}

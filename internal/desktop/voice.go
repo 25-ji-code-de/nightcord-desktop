@@ -100,7 +100,7 @@ func (a *desktop) voiceDialog(c *ui.Context) {
 			ui.Scroll(c.Key("voice-panel-scroll")).Fill().Children(func() {
 				ui.Column(c).Height(max(float32(418), height-34)).Shrink(0).Gap(8).Children(func() {
 					ui.Row(c).Height(24).Shrink(0).AlignItems(ui.Center).Children(func() {
-						ui.Text(c, "房间语音").Font(`Consolas, "Liberation Mono", monospace`).FontSize(11).FontWeight(500).TextColor(muted).Grow(1)
+						ui.Text(c, "房间语音").Font(`Consolas, "Liberation Mono", monospace`).FontSize(12).FontWeight(500).TextColor(muted).Grow(1)
 						a.iconButton(c, "voice-close", "voice-collapse", "关闭语音面板", 44, 16).TextColor(muted).OnClick(func() { a.voiceOpen = false })
 					})
 					ui.Row(c).Height(16).Shrink(0).Margin(0, 2, 4, 2).Gap(16).AlignItems(ui.Center).Children(func() {
@@ -116,22 +116,25 @@ func (a *desktop) voiceDialog(c *ui.Context) {
 								color = ui.Hex("#FAA61A")
 							}
 							ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-								ui.Box(c).Size(5, 5).Radius(3).Border(1, ui.RGBA(0, 0, 0, .5)).Background(color)
+								light := ui.Box(c).Size(5, 5).Radius(3).Border(1, ui.RGBA(0, 0, 0, .5)).Background(color)
+								if lamp.on || lamp.label == "LINE" && voiceNeedsAttention(a.voiceState) {
+									light.Shadow(0, 0, 5, 0, alpha(color, .5))
+								}
 								ui.Text(c, lamp.label).Font(`Consolas, "Liberation Mono", monospace`).FontSize(10).TextColor(muted)
 							})
 						}
 						ui.Spacer(c)
 						ui.Text(c, "NIGHTCORD").Font(`Consolas, "Liberation Mono", monospace`).FontSize(10).TextColor(muted)
 					})
-					ui.Column(c).Grow(1).MinHeight(210).Padding(12).Gap(8).Radius(a.radius(8)).Background(ui.Hex("#0A0A0C")).Border(1, ui.RGBA(0, 0, 0, .7)).Children(func() {
+					ui.Column(c).Grow(1).MinHeight(210).Padding(12, 12, 0, 12).Gap(0).Radius(a.radius(8)).Background(ui.Hex("#0A0A0C")).Border(1, ui.RGBA(0, 0, 0, .7)).Children(func() {
 						ui.Row(c).AlignItems(ui.Center).Children(func() {
 							title := a.voiceRoomTitle()
 							if a.voiceScreen == "device" {
 								title = "设备与音量"
 							}
-							ui.Text(c, title).FontSize(20).FontWeight(500).Grow(1).SingleLine().MinWidth(0).Tooltip(title)
+							ui.Text(c, title).FontSize(20).LineHeight(1.5).FontWeight(500).Grow(1).SingleLine().MinWidth(0).Tooltip(title)
 							if a.voiceState.Joined {
-								ui.Textf(c, "%d 人", len(a.voiceState.Members)).FontSize(11).Shrink(0).TextColor(muted)
+								ui.Textf(c, "%d 人", len(a.voiceState.Members)).FontSize(12).Shrink(0).TextColor(muted)
 							}
 						})
 						status := voiceStatus(a.voiceState)
@@ -139,12 +142,12 @@ func (a *desktop) voiceDialog(c *ui.Context) {
 						if voiceNeedsAttention(a.voiceState) {
 							statusColor = ui.Hex("#FAA61A")
 						}
-						ui.Text(c, status).FontSize(11).TextColor(statusColor)
+						ui.Text(c, status).FontSize(12).LineHeight(1.5).Margin(4, 0, 8, 0).TextColor(statusColor)
 						if a.voiceScreen == "device" {
 							ui.Scroll(c.Key("voice-device-scroll")).Grow(1).MinHeight(0).Children(func() {
 								ui.Text(c, "输入设备").FontSize(12).Margin(16, 0, 0, 0)
 								ui.Text(c, "Windows 默认麦克风").FontSize(13)
-								ui.Text(c, "在系统声音设置中切换输入与输出设备。").FontSize(11).TextColor(a.theme.TextMuted)
+								ui.Text(c, "在系统声音设置中切换输入与输出设备。").FontSize(12).TextColor(a.theme.TextMuted)
 								ui.Row(c).Gap(10).Margin(20, 0).Children(func() {
 									ui.Button(c, "−").Label("降低语音音量").OnClick(func() { a.setVoiceVolume(a.voiceVolume - 10) })
 									ui.Textf(c, "%d%%", a.voiceVolume).Grow(1).AlignSelf(ui.Center)
@@ -153,43 +156,38 @@ func (a *desktop) voiceDialog(c *ui.Context) {
 							})
 							ui.Button(c, "返回通话").Bind(&a.voiceBack).Height(44).Shrink(0).OnClick(func() { a.voiceScreen = ""; a.voiceSettings.Focus(c) })
 						} else {
-							ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
+							ui.Scroll(c.Key("voice-members")).Label("语音成员列表").Grow(1).MinHeight(0).Children(func() {
 								if len(a.voiceState.Members) == 0 {
 									ui.Column(c).Padding(24, 0).Gap(16).AlignItems(ui.Center).Children(func() {
 										ui.Icon(c, icons["voice-headphones"]).Size(28, 28).TextColor(alpha(a.theme.Text, .45))
 										ui.Text(c, "接通后默认为“仅收听”模式").FontSize(13)
-										ui.Text(c, "准备好后，请开启麦克风").FontSize(11).TextColor(muted)
+										ui.Text(c, "准备好后，请开启麦克风").FontSize(12).TextColor(muted)
 									})
 								}
 								for _, member := range a.voiceState.Members {
-									ui.Row(c.Key(member.MemberID)).MinHeight(44).Padding(4).Gap(8).AlignItems(ui.Center).Children(func() {
-										a.avatar(c, memberFor(member.User), 28)
-										ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-											ui.Text(c, member.User.Name).FontSize(13).FontWeight(500).SingleLine().Tooltip(member.User.Name)
-											label := "仅收听模式"
-											if member.Microphone {
-												label = "麦克风已开启"
-											}
-											ui.Text(c, label).FontSize(11).TextColor(muted)
-										})
-										icon := "mic-off"
-										if member.Microphone {
-											icon = "mic"
-										}
-										ui.Icon(c, icons[icon]).Size(14, 14)
-									})
+									a.voiceMemberRow(c, member)
 								}
 							})
-							ui.Button(c, "设备与音量  ›").Bind(&a.voiceSettings).Height(44).FontSize(12).Background(ui.Transparent).Border(0, ui.Transparent).OnClick(func() { a.voiceScreen = "device"; a.voiceBack.Focus(c) })
+							settings := ui.ButtonBase(c.Key("voice-settings")).Label("设备与音量  ›").Bind(&a.voiceSettings).Height(44).Shrink(0).Margin(4, 0, 12, 0).Padding(6, 4).TextColor(muted).BorderWidth(1, 0, 0, 0).BorderColor(ui.Hex("#242424")).OnClick(func() { a.voiceScreen = "device"; a.voiceBack.Focus(c) })
+							if settings.Hovered() {
+								settings.TextColor(ink)
+							}
+							settings.Children(func() {
+								ui.Row(c).Fill().Gap(8).AlignItems(ui.Center).Children(func() {
+									ui.Icon(c, icons["voice-settings"]).Size(15, 15)
+									ui.Text(c, "设备与音量").FontSize(12).Grow(1)
+									ui.Icon(c, icons["voice-chevron"]).Size(14, 14)
+								})
+							})
 						}
 						ui.Row(c).Height(30).Shrink(0).Gap(8).AlignItems(ui.Center).BorderWidth(1, 0, 0, 0).BorderColor(ui.Hex("#242424")).TextColor(muted).Children(func() {
-							ui.Text(c, "通话").FontSize(11)
-							ui.Text(c, voiceElapsed(a.voiceState, c.Now())).Label("本次通话时长").Font(`Consolas, "Liberation Mono", monospace`).FontSize(11).TextColor(ink)
+							ui.Text(c, "通话").FontSize(12)
+							ui.Text(c, voiceElapsed(a.voiceState, c.Now())).Label("本次通话时长").Font(`Consolas, "Liberation Mono", monospace`).FontSize(12).TextColor(ink)
 							if a.voiceState.Joined {
 								c.After(time.Second)
 							}
 							ui.Spacer(c)
-							ui.Textf(c, "收听 %d%%", a.voiceVolume).FontSize(11)
+							ui.Textf(c, "收听 %d%%", a.voiceVolume).FontSize(12)
 						})
 					})
 					a.voiceOutputControls(c)

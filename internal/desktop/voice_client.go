@@ -45,17 +45,14 @@ type voiceResponse struct {
 	OperationID        string                    `json:"operationId"`
 	Generation         int                       `json:"generation"`
 	Empty              bool                      `json:"empty"`
-	Tracks             []struct {
-		MID      string `json:"mid"`
-		MemberID string `json:"memberId"`
-	} `json:"tracks"`
+	Tracks             []voiceTrack              `json:"tracks"`
 }
 type voiceUpdate struct {
 	Joined, Busy, Microphone bool
 	Message                  string
 	Members                  []voiceMember
-	Speaking                 string
-	Level                    bool
+	SelfID                   string
+	Speaking                 []string
 	JoinedAt                 time.Time
 }
 type voiceCommand struct {
@@ -85,6 +82,9 @@ type voiceClient struct {
 	micMu                 sync.Mutex
 	micCancel             context.CancelFunc
 	volume                atomic.Int32
+	localMeter            *voiceMeter
+	remoteMeters          map[string]*voiceMeter
+	activitySnapshot      atomic.Pointer[voiceActivitySnapshot]
 	capture               func(context.Context, func([]int16) error, func()) error
 	playback              func(context.Context, <-chan []int16, func() float64) error
 }
@@ -133,8 +133,13 @@ func (v *voiceClient) request(ctx context.Context, action string, input any) (vo
 	return result, nil
 }
 func (v *voiceClient) notify() {
+	v.refreshActivity(time.Now())
 	update := v.state
+	if update.Joined {
+		update.SelfID = v.memberID
+	}
 	update.Members = append([]voiceMember(nil), update.Members...)
+	update.Speaking = append([]string(nil), update.Speaking...)
 	v.emit(update)
 }
 func (v *voiceClient) enqueue(command voiceCommand) {
@@ -218,10 +223,16 @@ func (v *voiceClient) run() {
 	v.apply(result.Snapshot)
 	ticker := time.NewTicker(20 * time.Second)
 	defer ticker.Stop()
+	activity := time.NewTicker(100 * time.Millisecond)
+	defer activity.Stop()
 	for {
 		select {
 		case <-v.ctx.Done():
 			return
+		case <-activity.C:
+			if v.refreshActivity(time.Now()) {
+				v.notify()
+			}
 		case command := <-v.commands:
 			switch command.kind {
 			case "snapshot":
@@ -324,6 +335,10 @@ func (v *voiceClient) apply(snapshot voiceSnapshot) {
 	v.reconcile()
 }
 func (v *voiceClient) stopReceiver() {
+	v.remoteMeters = nil
+	if v.refreshActivity(time.Now()) {
+		v.notify()
+	}
 	if v.receiveCancel != nil {
 		v.receiveCancel()
 		v.receiveCancel = nil
@@ -415,7 +430,15 @@ func (v *voiceClient) reconcile() {
 	v.receiver = pc
 	ctx, cancel := context.WithCancel(v.ctx)
 	v.receiveCancel = cancel
-	pc.OnTrack(func(track *webrtc.TrackRemote, receiver *webrtc.RTPReceiver) { go v.playTrack(ctx, pc, track) })
+	mapping := voiceTrackMembers(result.Tracks, members)
+	meters := map[string]*voiceMeter{}
+	for _, id := range mapping {
+		meters[id] = &voiceMeter{ctx: ctx}
+	}
+	v.remoteMeters = meters
+	pc.OnTrack(func(track *webrtc.TrackRemote, receiver *webrtc.RTPReceiver) {
+		go v.playTrack(ctx, pc, track, meters[voiceReceiverMember(pc, receiver, mapping)])
+	})
 	pc.OnConnectionStateChange(func(state webrtc.PeerConnectionState) {
 		if state == webrtc.PeerConnectionStateFailed {
 			v.enqueue(voiceCommand{kind: "receiver-failed", peer: pc})
@@ -443,7 +466,10 @@ func (v *voiceClient) reconcile() {
 	}
 	v.signature = key
 }
-func (v *voiceClient) playTrack(ctx context.Context, pc *webrtc.PeerConnection, track *webrtc.TrackRemote) {
+func (v *voiceClient) playTrack(ctx context.Context, pc *webrtc.PeerConnection, track *webrtc.TrackRemote, meter *voiceMeter) {
+	if meter != nil {
+		defer meter.last.Store(0)
+	}
 	decoder, err := newOpusDecoder()
 	if err != nil {
 		v.enqueue(voiceCommand{kind: "playback-failed", peer: pc, err: err})
@@ -473,6 +499,7 @@ func (v *voiceClient) playTrack(ctx context.Context, pc *webrtc.PeerConnection, 
 		if err != nil {
 			continue
 		}
+		meter.observe(pcm, time.Now())
 		select {
 		case packets <- pcm:
 		default:
@@ -481,6 +508,8 @@ func (v *voiceClient) playTrack(ctx context.Context, pc *webrtc.PeerConnection, 
 }
 func (v *voiceClient) startPublisher() error {
 	ctx, cancel := context.WithCancel(v.ctx)
+	meter := &voiceMeter{ctx: ctx}
+	v.localMeter = meter
 	v.micMu.Lock()
 	v.micCancel = cancel
 	v.micMu.Unlock()
@@ -495,6 +524,7 @@ func (v *voiceClient) startPublisher() error {
 	go func() {
 		defer encoder.close()
 		captureError <- v.capture(ctx, func(pcm []int16) error {
+			meter.observe(pcm, time.Now())
 			packet, err := encoder.encode(pcm)
 			if err != nil {
 				return err
@@ -605,6 +635,10 @@ func (v *voiceClient) startPublisher() error {
 	return nil
 }
 func (v *voiceClient) stopPublisher(notify bool) {
+	v.localMeter = nil
+	if v.refreshActivity(time.Now()) {
+		v.notify()
+	}
 	v.micMu.Lock()
 	if v.micCancel != nil {
 		v.micCancel()

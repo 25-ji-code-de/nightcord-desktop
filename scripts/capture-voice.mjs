@@ -70,6 +70,15 @@ try {
     await page.keyboard.press('Escape');
    }
   }
+  await page.setViewportSize({width,height:640});
+  await page.evaluate(()=>{
+   manager.state={available:true,joined:true,microphone:true,outputVolume:1,memberId:'k',speaking:['k','yuki'],
+    members:[{memberId:'k',user:{id:'k',displayName:'K'}},{memberId:'yuki',user:{id:'yuki',displayName:'雪'},microphone:true,publishing:true}]};
+   events.emit('voice:changed',manager.state);
+   ui.voiceMembers.clear();manager.state.members.forEach(member=>ui.voiceMembers.set(member.user.id,member));ui.renderVoiceUsers();
+  });
+  await page.locator('[data-voice-toggle]').click();
+  await page.screenshot({path:resolve(out,`voice-speaking-${width}.png`)});
   await page.close();
  }
  await writeFile(resolve(out,'voice-metrics.json'),JSON.stringify(metrics,null,2));

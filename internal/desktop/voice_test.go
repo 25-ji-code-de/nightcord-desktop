@@ -6,6 +6,7 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -55,7 +56,7 @@ func TestVoiceLocalPublishReceiveMuteLeave(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
 	var packetsReceived, packetsPlayed atomic.Int32
-	var captureStopped, leaveReceived atomic.Bool
+	var captureStopped, leaveReceived, remoteSilent, remotePaused atomic.Bool
 	var pcMu sync.Mutex
 	var peers []*webrtc.PeerConnection
 	defer func() {
@@ -143,6 +144,7 @@ func TestVoiceLocalPublishReceiveMuteLeave(t *testing.T) {
 			result.SessionDescription = *pc.LocalDescription()
 			result.OperationID = "receive-operation"
 			result.Generation = 1
+			result.Tracks = []voiceTrack{{MID: tx.Mid(), MemberID: "remote"}}
 			go func() {
 				if waitVoice(ctx, pc) != nil {
 					return
@@ -157,6 +159,10 @@ func TestVoiceLocalPublishReceiveMuteLeave(t *testing.T) {
 					pcm[i] = int16(9000 * math.Sin(float64(i)*2*math.Pi*440/48000))
 				}
 				packet, _ := encoder.encode(pcm)
+				silence, _ := encoder.encode(make([]int16, 960))
+				for i := 0; i < 10; i++ {
+					silence, _ = encoder.encode(make([]int16, 960))
+				}
 				ticker := time.NewTicker(20 * time.Millisecond)
 				defer ticker.Stop()
 				for {
@@ -164,7 +170,14 @@ func TestVoiceLocalPublishReceiveMuteLeave(t *testing.T) {
 					case <-ctx.Done():
 						return
 					case <-ticker.C:
-						if err := track.WriteSample(media.Sample{Data: packet, Duration: 20 * time.Millisecond}); err != nil {
+						if remotePaused.Load() {
+							continue
+						}
+						data := packet
+						if remoteSilent.Load() {
+							data = silence
+						}
+						if err := track.WriteSample(media.Sample{Data: data, Duration: 20 * time.Millisecond}); err != nil {
 							return
 						}
 					}
@@ -229,7 +242,7 @@ func TestVoiceLocalPublishReceiveMuteLeave(t *testing.T) {
 	awaitEvent(t, chat, func(e serverEvent) bool { return e.Ready })
 	updates := make(chan voiceUpdate, 100)
 	v := newVoiceClient(chat, func(update voiceUpdate) {
-		t.Logf("voice state: joined=%v mic=%v busy=%v %s", update.Joined, update.Microphone, update.Busy, update.Message)
+		t.Logf("voice state: joined=%v mic=%v busy=%v speaking=%v %s", update.Joined, update.Microphone, update.Busy, update.Speaking, update.Message)
 		updates <- update
 	})
 	v.capture = func(ctx context.Context, consume func([]int16) error, ready func()) error {
@@ -279,9 +292,21 @@ func TestVoiceLocalPublishReceiveMuteLeave(t *testing.T) {
 			}
 		}
 	}
-	waitState(func(u voiceUpdate) bool { return u.Joined && !u.Busy })
+	waitState(func(u voiceUpdate) bool {
+		return u.Joined && !u.Busy && slices.Contains(u.Speaking, "remote") && u.SelfID == "local"
+	})
 	v.microphone(true)
-	waitState(func(u voiceUpdate) bool { return u.Microphone && !u.Busy })
+	waitState(func(u voiceUpdate) bool {
+		return u.Microphone && !u.Busy && slices.Contains(u.Speaking, "remote") && slices.Contains(u.Speaking, "local")
+	})
+	remotePaused.Store(true)
+	waitState(func(u voiceUpdate) bool {
+		return !slices.Contains(u.Speaking, "remote") && slices.Contains(u.Speaking, "local")
+	})
+	remotePaused.Store(false)
+	waitState(func(u voiceUpdate) bool {
+		return slices.Contains(u.Speaking, "remote") && slices.Contains(u.Speaking, "local")
+	})
 	deadline := time.NewTimer(3 * time.Second)
 	defer deadline.Stop()
 	tick := time.NewTicker(10 * time.Millisecond)
@@ -294,7 +319,11 @@ func TestVoiceLocalPublishReceiveMuteLeave(t *testing.T) {
 		}
 	}
 	v.microphone(false)
-	waitState(func(u voiceUpdate) bool { return u.Joined && !u.Microphone && !u.Busy })
+	waitState(func(u voiceUpdate) bool {
+		return u.Joined && !u.Microphone && !u.Busy && !slices.Contains(u.Speaking, "local")
+	})
+	remoteSilent.Store(true)
+	waitState(func(u voiceUpdate) bool { return u.Joined && len(u.Speaking) == 0 })
 	v.close()
 	select {
 	case <-v.done:

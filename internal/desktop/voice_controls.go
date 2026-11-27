@@ -26,7 +26,7 @@ func (a *desktop) voiceOutputControls(c *ui.Context) {
 			b.TextColor(ui.Hex("#FAA61A"))
 		}
 		b.Children(func() { ui.Icon(c, icons[icon]).Size(18, 18) })
-		ui.Text(c, "收听音量").FontSize(11).Grow(1).MinWidth(0).SingleLine().TextColor(ui.Hex("#9C9C9C"))
+		ui.Text(c, "收听音量").FontSize(12).Grow(1).MinWidth(0).SingleLine().TextColor(ui.Hex("#9C9C9C"))
 		ui.Row(c).Shrink(0).Children(func() {
 			for _, spec := range []struct {
 				key, label, text string
@@ -91,7 +91,7 @@ func (a *desktop) voiceKey(c *ui.Context, key, label, caption, icon string, colo
 				face.Translate(0, 1)
 			}
 			face.Children(func() { ui.Icon(c, icons[icon]).Size(21, 21) })
-			ui.Text(c, caption).FontSize(11).SingleLine().TextColor(ui.Hex("#9C9C9C"))
+			ui.Text(c, caption).FontSize(12).SingleLine().TextColor(ui.Hex("#9C9C9C"))
 		})
 	})
 }

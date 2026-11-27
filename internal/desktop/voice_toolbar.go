@@ -79,7 +79,7 @@ func (a *desktop) voiceToolbar(c *ui.Context) {
 					ui.Text(c, label).FontSize(13).SingleLine()
 				}
 				if state.Joined {
-					ui.Textf(c, "%d", len(state.Members)).Font(`Consolas, "Liberation Mono", monospace`).FontSize(11)
+					ui.Textf(c, "%d", len(state.Members)).Font(`Consolas, "Liberation Mono", monospace`).FontSize(12)
 				}
 				if state.Joined || voiceNeedsAttention(state) {
 					ui.Box(c).Size(5, 5).Radius(2.5).Background(color)
