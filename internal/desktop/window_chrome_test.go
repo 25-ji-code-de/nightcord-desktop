@@ -19,7 +19,7 @@ func (w *testWindow) ToggleMaximize()   { w.toggles++; w.maximized = !w.maximize
 
 func TestWindowControlsAcrossRoutesAndDialogs(t *testing.T) {
 	for _, width := range []int{1200, 760} {
-		for _, route := range []string{"chat", "search", "inbox", "tasks", "help", "settings", "profile", "voice", "login", "image", "drawer", "stacked"} {
+		for _, route := range []string{"chat", "dm", "rooms", "room-chat", "search", "inbox", "tasks", "help", "settings", "profile", "voice", "login", "image", "drawer", "stacked"} {
 			t.Run(fmt.Sprintf("%s-%d", route, width), func(t *testing.T) {
 				a := newDesktop()
 				w := &testWindow{}

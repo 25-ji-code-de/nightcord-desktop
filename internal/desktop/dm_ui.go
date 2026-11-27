@@ -1,0 +1,466 @@
+package desktop
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"sort"
+	"strings"
+	"time"
+	"unicode/utf16"
+
+	"github.com/egoist/mygo/ui"
+)
+
+type dmDraft struct{ Text, ClientID string }
+type dmResult struct {
+	response      dmResponse
+	conversations []dmConversation
+	err           error
+}
+type dmJob struct {
+	cancel   context.CancelFunc
+	result   chan dmResult
+	kind, id string
+}
+type dmState struct {
+	auth                  *passSession
+	origin                string
+	watch                 *dmWatch
+	job                   *dmJob
+	conversations         []dmConversation
+	selected              string
+	messages              []dmMessage
+	drafts                map[string]*dmDraft
+	mode, status, problem string
+	dirty, more, ready    bool
+	list                  ui.ListState
+}
+
+func (a *desktop) closeDM() {
+	if a.dm.watch != nil {
+		a.dm.watch.cancel()
+	}
+	if a.dm.job != nil {
+		a.dm.job.cancel()
+	}
+	a.dm = dmState{}
+}
+func (a *desktop) openDM() {
+	a.panel = "dm"
+	a.mentionPicker = false
+	if a.pass == nil {
+		return
+	}
+	if a.dm.auth != a.pass {
+		a.closeDM()
+		a.dm.auth = a.pass
+		a.dm.origin = accountOrigin
+		a.dm.drafts = map[string]*dmDraft{}
+		a.dm.mode = "off"
+		a.dm.list.FollowEnd = true
+		a.reconnectDM()
+	}
+}
+func (a *desktop) reconnectDM() {
+	d := &a.dm
+	if d.auth == nil {
+		return
+	}
+	if d.watch != nil {
+		d.watch.cancel()
+	}
+	d.watch = watchDM(d.auth, d.origin)
+	d.ready = false
+	d.status = "正在连接私信…"
+	d.problem = ""
+	d.dirty = true
+}
+func (a *desktop) dmDraft() *dmDraft {
+	if a.dm.drafts == nil {
+		a.dm.drafts = map[string]*dmDraft{}
+	}
+	draft := a.dm.drafts[a.dm.selected]
+	if draft == nil {
+		draft = &dmDraft{}
+		a.dm.drafts[a.dm.selected] = draft
+	}
+	return draft
+}
+func (a *desktop) dmSelected() *dmConversation {
+	for i := range a.dm.conversations {
+		if a.dm.conversations[i].ID == a.dm.selected {
+			return &a.dm.conversations[i]
+		}
+	}
+	return nil
+}
+func (a *desktop) selectDM(id string) {
+	if a.dm.job != nil {
+		return
+	}
+	a.dm.selected = id
+	a.dm.messages = nil
+	a.dm.more = false
+	a.dm.problem = ""
+	a.dm.list = ui.ListState{FollowEnd: true}
+	a.dmDo("history", id, "", nil)
+}
+func (a *desktop) createDM(peer member) {
+	a.openDM()
+	if a.pass == nil {
+		return
+	}
+	if a.dm.job != nil {
+		a.dm.problem = "请等待当前私信操作完成后重试"
+		return
+	}
+	a.dmDo("create", "", "", map[string]any{"peerId": peer.id, "sourceRoom": a.roomName})
+}
+func (a *desktop) dmDo(kind, id, suffix string, body any) {
+	d := &a.dm
+	if d.auth == nil || d.job != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+	job := &dmJob{cancel: cancel, result: make(chan dmResult, 1), kind: kind, id: id}
+
+	d.job = job
+	auth, origin := d.auth, d.origin
+	d.problem = ""
+	after := int64(0)
+	if len(d.messages) > 0 {
+		after = d.messages[len(d.messages)-1].Seq
+	}
+	go func() {
+		var out dmResult
+		request := func(method, path string, body any) dmResponse {
+			if out.err != nil {
+				return dmResponse{}
+			}
+			r, err := dmRequest(ctx, auth, origin, method, path, body)
+			out.err = err
+			return r
+		}
+		switch kind {
+		case "refresh":
+			cursor := ""
+			for i := 0; i < 100; i++ {
+				r := request("GET", "/api/dm/conversations?cursor="+url.QueryEscape(cursor), nil)
+				out.conversations = append(out.conversations, r.Conversations...)
+				if out.err != nil || r.Next == "" {
+					break
+				}
+				if r.Next <= cursor {
+					out.err = fmt.Errorf("私信分页游标未前进")
+					break
+				}
+				cursor = r.Next
+				if i == 99 {
+					out.err = fmt.Errorf("会话过多，请稍后重试")
+				}
+			}
+			visible := false
+			for _, cv := range out.conversations {
+				if cv.ID == id && !cv.Hidden {
+					visible = true
+				}
+			}
+			if id != "" && visible {
+				out.response = request("GET", dmPath(id, fmt.Sprintf("/messages?after=%d", after)), nil)
+			}
+		case "history", "older":
+			out.response = request("GET", dmPath(id, "/messages"+suffix), nil)
+		case "create":
+			out.response = request("POST", "/api/dm/conversations", body)
+		default:
+			out.response = request("POST", dmPath(id, suffix), body)
+		}
+		job.result <- out
+	}()
+}
+func (a *desktop) dmSend() {
+	d := &a.dm
+	draft := a.dmDraft()
+	c := a.dmSelected()
+	if c == nil || c.Hidden || d.job != nil || d.mode != "on" || !d.ready {
+		return
+	}
+	if draft.ClientID == "" && c.State != "none" && c.State != "accepted" {
+		d.problem = "请等待私信申请被接受"
+		return
+	}
+	if strings.TrimSpace(draft.Text) == "" || len(utf16.Encode([]rune(draft.Text))) > 256 {
+		d.problem = "请输入不超过 256 UTF-16 单位的私信"
+		return
+	}
+	if draft.ClientID == "" {
+		draft.ClientID = randomToken()
+	}
+	a.dmDo("send", c.ID, "/messages", map[string]string{"kind": "text", "text": draft.Text, "clientMessageId": draft.ClientID})
+}
+func (a *desktop) mergeDM(messages []dmMessage) {
+	d := &a.dm
+	known := map[int64]bool{}
+	for _, m := range d.messages {
+		known[m.Seq] = true
+	}
+	for _, m := range messages {
+		if m.Seq > 0 && !known[m.Seq] {
+			d.messages = append(d.messages, m)
+			known[m.Seq] = true
+		}
+	}
+	sort.Slice(d.messages, func(i, j int) bool { return d.messages[i].Seq < d.messages[j].Seq })
+	// Only a confirmed sender/clientMessageId pair may clear an uncertain draft.
+	draft := a.dmDraft()
+	for _, m := range d.messages {
+		if draft.ClientID != "" && m.ClientID == draft.ClientID && m.SenderID == d.auth.profile.ID && m.Text == draft.Text {
+			draft.Text, draft.ClientID = "", ""
+		}
+	}
+}
+func (a *desktop) pollDM(c *ui.Context) {
+	d := &a.dm
+	if d.auth == nil {
+		return
+	}
+	if d.auth != a.pass {
+		a.closeDM()
+		return
+	}
+	if d.watch != nil {
+		for i := 0; i < 32; i++ {
+			select {
+			case e := <-d.watch.events:
+				if e.err != nil {
+					d.watch.cancel()
+					d.watch = nil
+					d.ready = false
+					d.status = e.err.Error()
+					goto noticesDone
+				}
+				if e.ready {
+					d.ready = true
+					d.mode = e.mode
+					d.status = "私信实时连接正常"
+				}
+				if e.changed {
+					d.dirty = true
+				}
+			default:
+				goto noticesDone
+			}
+		}
+	}
+noticesDone:
+	if d.job != nil {
+		select {
+		case r := <-d.job.result:
+			job := d.job
+			job.cancel()
+			d.job = nil
+			if r.err != nil {
+				d.problem = r.err.Error()
+				break
+			}
+			if job.kind == "refresh" {
+				d.conversations = r.conversations
+			}
+			if cv := r.response.Conversation; cv != nil {
+				found := false
+				for i, old := range d.conversations {
+					if old.ID == cv.ID {
+						if cv.Version >= old.Version {
+							// History snapshots lack private inbox fields; retain these preferences.
+							if job.kind == "history" || job.kind == "older" || job.kind == "refresh" {
+								cv.Hidden, cv.ReadSeq, cv.Unread = old.Hidden, old.ReadSeq, old.Unread
+							}
+							d.conversations[i] = *cv
+						}
+						found = true
+						break
+					}
+				}
+				if !found {
+					d.conversations = append(d.conversations, *cv)
+				}
+			}
+			if cv := a.dmSelected(); cv != nil && cv.Hidden {
+				d.messages = nil
+				d.more = false
+			}
+			if job.kind == "hide" && r.response.Conversation != nil && !r.response.Conversation.Hidden {
+				a.selectDM(job.id)
+				break
+			}
+			if job.kind == "create" && r.response.Conversation != nil {
+				a.selectDM(r.response.Conversation.ID)
+				break
+			}
+			if cv := a.dmSelected(); job.id == d.selected && cv != nil && !cv.Hidden {
+				a.mergeDM(r.response.Messages)
+				if r.response.Message != nil {
+					a.mergeDM([]dmMessage{*r.response.Message})
+					d.list.ScrollToEnd()
+				}
+				if job.kind == "history" || job.kind == "older" {
+					d.more = r.response.More
+				}
+				if job.kind == "refresh" && r.response.More {
+					d.dirty = true
+				}
+			}
+			if job.kind != "refresh" && job.kind != "older" {
+				d.dirty = true
+			}
+		default:
+		}
+	}
+	if d.dirty && d.job == nil && d.ready {
+		d.dirty = false
+		a.dmDo("refresh", d.selected, "", nil)
+	}
+	c.After(50 * time.Millisecond)
+}
+func (a *desktop) dmPanel(c *ui.Context) {
+	d := &a.dm
+	ui.Column(c.Key("dm-panel")).Label("私信面板").Grow(1).MinWidth(0).FillHeight().Children(func() {
+		a.accountPanelHeader(c, "私信", "返回房间", func() { a.goChat(false) })
+		if a.pass == nil {
+			a.empty(c, "登录后使用私信", "使用 SEKAI Pass 登录后，从房间成员资料卡发起私信。")
+			ui.Button(c, "登录 SEKAI Pass").OnClick(a.openConnection)
+			return
+		}
+		ui.Row(c).Padding(8, 16).Gap(12).AlignItems(ui.Center).Children(func() {
+			status := d.status
+			if d.job != nil {
+				status += " · 正在同步…"
+			}
+			ui.Text(c, status).FontSize(12).Grow(1).MinWidth(0).Wrap()
+			ui.Button(c, "刷新私信").Disabled(d.job != nil).OnClick(func() {
+				if d.watch == nil {
+					a.reconnectDM()
+				} else {
+					d.dirty = true
+				}
+			})
+		})
+		if d.problem != "" {
+			ui.Text(c, d.problem).Label("私信错误").FontSize(13).Wrap().Padding(6, 16)
+		}
+		if d.mode == "read-only" {
+			a.muted(c, "服务器私信处于只读模式。")
+		}
+		if d.selected == "" {
+			ui.Scroll(c).Grow(1).MinHeight(0).Padding(16).Gap(10).Children(func() {
+				if len(d.conversations) == 0 {
+					a.empty(c, "暂无私信", "从共同房间的成员资料卡发起私信。")
+				}
+				for _, cv := range d.conversations {
+					label := cv.Peer.DisplayName
+					if label == "" {
+						label = cv.Peer.ID
+					}
+					if cv.Unread > 0 {
+						label += fmt.Sprintf(" · %d 条未读", cv.Unread)
+					}
+					if cv.Hidden {
+						label += " · 已隐藏"
+					}
+					ui.Button(c, label).Label("私信会话 " + cv.Peer.ID).FillWidth().MinHeight(56).Disabled(d.job != nil).OnClick(func() { a.selectDM(cv.ID) })
+				}
+			})
+			return
+		}
+		cv := a.dmSelected()
+		if cv == nil {
+			ui.Button(c, "返回会话列表").OnClick(func() { d.selected = ""; d.messages = nil })
+			return
+		}
+		ui.Row(c).Padding(8, 16).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
+			ui.Button(c, "会话列表").Disabled(d.job != nil).OnClick(func() { d.selected = ""; d.messages = nil })
+			ui.Text(c, cv.Peer.DisplayName).FontSize(16).Bold()
+			state := map[string]string{"none": "首条消息将发送私信申请", "pending": "等待接受私信申请", "accepted": "已接受", "rejected": "申请已拒绝"}[cv.State]
+			ui.Text(c, state).FontSize(12)
+			if (cv.State == "pending" || cv.State == "rejected") && cv.Initiator != d.auth.profile.ID {
+				ui.Button(c, "接受申请").Disabled(d.job != nil || d.mode != "on").OnClick(func() { a.dmDo("accept", cv.ID, "/accept", map[string]any{}) })
+				ui.Button(c, "拒绝申请").Disabled(d.job != nil || d.mode != "on" || cv.State == "rejected").OnClick(func() { a.dmDo("reject", cv.ID, "/reject", map[string]any{}) })
+			}
+		})
+		ui.Row(c).Padding(0, 16).Gap(8).Wrap().Children(func() {
+			hide := "隐藏会话"
+			if cv.Hidden {
+				hide = "恢复会话"
+			}
+			ui.Button(c, hide).Disabled(d.job != nil).OnClick(func() { a.dmDo("hide", cv.ID, "/hide", map[string]bool{"hidden": !cv.Hidden}) })
+			refuse := "拒收对方消息"
+			if cv.RefuseIncoming {
+				refuse = "允许对方消息"
+			}
+			ui.Button(c, refuse).Disabled(d.job != nil).OnClick(func() { a.dmDo("refuse", cv.ID, "/refuse", map[string]bool{"refuseIncoming": !cv.RefuseIncoming}) })
+			ui.Button(c, "标记已读").Disabled(d.job != nil || len(d.messages) == 0).OnClick(func() { a.dmDo("read", cv.ID, "/read", map[string]int64{"seq": d.messages[len(d.messages)-1].Seq}) })
+			ui.Button(c, "更早消息").Disabled(d.job != nil || !d.more || len(d.messages) == 0).OnClick(func() { a.dmDo("older", cv.ID, fmt.Sprintf("?before=%d", d.messages[0].Seq), nil) })
+		})
+		if cv.Hidden {
+			a.empty(c, "会话已隐藏", "恢复会话后可查看历史；隐藏不会阻止对方发送，拒收需单独设置。")
+			return
+		}
+		// Private messages intentionally use literal text, per the DM protocol.
+		ui.List(c.Key("dm-log-"+d.selected), &d.list, len(d.messages), func(i int) {
+			m := d.messages[i]
+			name := cv.Peer.DisplayName
+			if m.SenderID == d.auth.profile.ID {
+				name = "你"
+			}
+			ui.Row(c).FillWidth().Padding(8, 16).Children(func() {
+				own := m.SenderID == d.auth.profile.ID
+				if own {
+					ui.Spacer(c)
+				}
+				ui.Column(c).MaxWidth(640).MinWidth(0).Padding(12, 16).Gap(6).Radius(a.radius(12)).Background(a.colors.sidebar).Children(func() {
+					ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
+						ui.Text(c, name).Bold().FontSize(13)
+						ui.Text(c, time.UnixMilli(m.Timestamp).Local().Format("01-02 15:04")).FontSize(11).TextColor(a.theme.TextMuted)
+						ui.Button(c, "复制").Label(fmt.Sprintf("复制私信 %d", m.Seq)).Height(28).OnClick(func() { c.Services().WriteClipboard(m.Text); c.Toast("已复制私信") })
+					})
+					if m.ReplyTo > 0 {
+						ui.Text(c, fmt.Sprintf("回复 #%d", m.ReplyTo)).FontSize(11)
+					}
+					text := m.Text
+					if m.Kind == "sticker" {
+						text = "[贴纸] " + text
+					}
+					ui.Text(c, text).FontSize(15).Wrap().Selectable()
+				})
+				if !own {
+					ui.Spacer(c)
+				}
+			})
+		}).Grow(1).MinHeight(0)
+		draft := a.dmDraft()
+		ui.Column(c.Key("dm-composer-"+d.selected)).Padding(12, 16).Gap(6).Children(func() {
+			ui.TextArea(c, &draft.Text).Label("私信输入框").Placeholder("发送私信…").Lines(1, 3).MaxHeight(84).FillWidth().Disabled(draft.ClientID != "").OnTextKey(func(k ui.TextKey) bool {
+				if k.Key == ui.KeyEnter && k.Mods == 0 {
+					a.dmSend()
+					return true
+				}
+				return false
+			})
+			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+				label := "发送私信"
+				if draft.ClientID != "" {
+					label = "重试发送"
+				}
+				ui.PrimaryButton(c, label).Disabled(d.job != nil || !d.ready || d.mode != "on" || strings.TrimSpace(draft.Text) == "" || (draft.ClientID == "" && cv.State != "none" && cv.State != "accepted")).OnClick(a.dmSend)
+				ui.Text(c, fmt.Sprintf("%d / 256 · Enter 发送", len(utf16.Encode([]rune(draft.Text))))).FontSize(11)
+				if draft.ClientID != "" && d.job == nil {
+					ui.Button(c, "保留文字并重新编辑").OnClick(func() { draft.ClientID = "" })
+				}
+			})
+			if draft.ClientID != "" && d.job == nil {
+				a.muted(c, "原消息可能已保存。重试沿用消息编号；重新编辑前请刷新核对历史。")
+			}
+		})
+	})
+}

@@ -16,7 +16,7 @@ import (
 func Run() {
 	snapshot := flag.String("snapshot", "", "render the native view to a PNG without opening a window")
 	panel := flag.String("panel", "chat", "initial panel: chat, search, inbox, tasks, help, settings, emoji, mentions, profile, voice")
-	palette := flag.String("palette", "gray-purple", "palette: gray (gray-purple) or indigo")
+	palette := flag.String("palette", "gray-purple", "palette: gray (gray-purple) indigo or plum-orchid")
 	square := flag.Bool("square", false, "disable rounded corners")
 	classic := flag.Bool("classic-members", false, "use the classic member list")
 	width := flag.Int("width", 1200, "window or snapshot width (minimum 760)")
@@ -72,7 +72,7 @@ func Run() {
 	if *palette == "gray" {
 		*palette = "gray-purple"
 	}
-	if *palette != "gray-purple" && *palette != "indigo" {
+	if *palette != "gray-purple" && *palette != "indigo" && *palette != "plum-orchid" {
 		log.Fatalf("unknown palette %q", *palette)
 	}
 	flag.Visit(func(f *flag.Flag) {

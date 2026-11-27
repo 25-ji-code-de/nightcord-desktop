@@ -389,6 +389,7 @@ func (a *desktop) logoutOAuth() {
 		return
 	}
 	a.cancelOAuth()
+	a.closeAccountFeatures()
 	session := a.oauth
 	if session == nil {
 		return

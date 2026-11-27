@@ -75,7 +75,7 @@ func (a *desktop) loadState(path string) error {
 	if err = json.Unmarshal(data, &saved); err != nil {
 		return err
 	}
-	if (saved.Version != 1 && saved.Version != 2) || (saved.Palette != "gray-purple" && saved.Palette != "indigo") {
+	if (saved.Version != 1 && saved.Version != 2) || (saved.Palette != "gray-purple" && saved.Palette != "indigo" && saved.Palette != "plum-orchid") {
 		return fmt.Errorf("不支持的设置文件格式")
 	}
 	if err = validateTasks(saved.Tasks); err != nil {

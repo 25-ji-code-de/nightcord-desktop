@@ -26,6 +26,7 @@ type serverUser struct {
 }
 type serverEvent struct {
 	Type      string         `json:"type"`
+	Users     []serverUser   `json:"users"`
 	User      serverUser     `json:"user"`
 	Name      string         `json:"name"`
 	Message   string         `json:"message"`

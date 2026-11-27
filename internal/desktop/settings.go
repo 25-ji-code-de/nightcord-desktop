@@ -19,7 +19,7 @@ func (a *desktop) settingsPanel(c *ui.Context) {
 					ui.Text(c, "外观配色").FontSize(16).FontWeight(600)
 					ui.Text(c, "选择界面配色。").FontSize(14).TextColor(a.theme.TextMuted).Margin(6, 0, 20, 0)
 					ui.Row(c).Gap(16).Children(func() {
-						for _, o := range []struct{ value, label, rail, side, canvas string }{{"gray-purple", "灰紫", "#2B2633", "#3F355B", "#50476A"}, {"indigo", "靛蓝", "#151629", "#2E2F5B", "#3D4070"}} {
+						for _, o := range []struct{ value, label, rail, side, canvas string }{{"gray-purple", "灰紫", "#2B2633", "#3F355B", "#50476A"}, {"indigo", "靛蓝", "#151629", "#2E2F5B", "#3D4070"}, {"plum-orchid", "兰紫", "#211A2C", "#2E243D", "#3F3352"}} {
 							selected := a.paletteName == o.value
 							b := a.settingsChoice(c, o.value, o.label, selected).Grow(1).MinWidth(0).Padding(10).OnClick(func() {
 								a.paletteName = o.value

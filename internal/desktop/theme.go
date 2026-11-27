@@ -19,6 +19,12 @@ func (a *desktop) applyAppearance() {
 		t.SurfaceHover = ui.Hex("#363761")
 		t.Accent, t.AccentHover, t.AccentPressed = ui.Hex("#B5BDF5"), ui.Hex("#D3DCF8"), ui.Hex("#545A95")
 	}
+	if a.paletteName == "plum-orchid" {
+		a.colors = palette{ui.Hex("#211A2C"), ui.Hex("#2E243D"), ui.Hex("#3F3352"), ui.Hex("#3F3352"), ui.Hex("#332844"), ui.Hex("#DCD7E5"), ui.Hex("#82D18F")}
+		t.Text, t.TextMuted = ui.Hex("#EFEBF5"), ui.Hex("#B2A8C0")
+		t.SurfaceHover = ui.Hex("#3A2D50")
+		t.Accent, t.AccentHover, t.AccentPressed = ui.Hex("#D2A3E8"), ui.Hex("#E7CDF8"), ui.Hex("#7B5C95")
+	}
 	t.Background, t.Surface = a.colors.canvas, a.colors.sidebar
 	t.SurfacePressed, t.Border, t.AccentText = a.colors.navigation, a.colors.navigation, a.colors.navigation
 	t.InactiveAccent, t.Focus, t.Selection = t.Accent, t.Accent, t.AccentPressed

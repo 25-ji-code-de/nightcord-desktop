@@ -1,0 +1,71 @@
+package desktop
+
+import (
+	"context"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
+
+const accountOrigin = "https://nightcord.de5.net"
+
+type roomProfile struct {
+	ID            string `json:"id"`
+	DisplayName   string `json:"displayName"`
+	Authenticated bool   `json:"authenticated"`
+	IsMobile      bool   `json:"isMobile"`
+}
+
+// The imported protocols share the existing OAuth refresh and Windows DPAPI
+// store. This immutable binding is created only from an authenticated room
+// session; its pointer identifies one account/server generation to UI jobs.
+type passSession struct {
+	server  string
+	profile roomProfile
+	oauth   *oauthSession
+}
+
+func (s *passSession) access(ctx context.Context) (string, error) {
+	if s == nil || s.oauth == nil {
+		return "", errLoginExpired
+	}
+	return s.oauth.access(ctx)
+}
+
+func passHTTP() *http.Client {
+	return &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+}
+
+func (a *desktop) bindAccountFeatures(user serverUser) {
+	server := strings.TrimRight(a.serverURL, "/")
+	if a.oauth == nil || !user.Authenticated || !strings.HasPrefix(user.ID, "sekai:") {
+		a.closeAccountFeatures()
+		return
+	}
+	if a.pass != nil && a.pass.oauth == a.oauth && a.pass.server == server && a.pass.profile.ID == user.ID {
+		return
+	}
+	a.closeAccountFeatures()
+	a.pass = &passSession{server: server, oauth: a.oauth, profile: roomProfile{ID: user.ID, DisplayName: user.Name, Authenticated: true}}
+}
+
+func (a *desktop) closeAccountFeatures() {
+	a.closeDM()
+	a.closeRooms()
+	a.pass = nil
+}
+
+func (a *desktop) openConnection() { a.loginOpen = true }
+
+func (a *desktop) accountPanelHeader(c *ui.Context, title, back string, action func()) {
+	ui.Row(c).Height(48).Shrink(0).DragWindow().Padding(0, 16).Gap(10).AlignItems(ui.Center).Background(a.colors.header).Children(func() {
+		if a.mobile {
+			a.iconButton(c, "account-navigation", "menu", "切换成员列表", 36, 22).OnClick(func() { a.drawerOpen = true })
+		}
+		ui.Text(c, title).FontSize(18).Bold().Grow(1).MinWidth(0).MaxLines(1)
+		ui.Button(c, back).OnClick(action)
+		a.windowButtons(c)
+	})
+}

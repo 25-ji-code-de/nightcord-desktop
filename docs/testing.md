@@ -57,3 +57,23 @@ python scripts/compare-screenshots.py
 普通网页截图拦截外网请求；媒体脚本仅下载公开贴纸和表情作为夹具，不发送聊天消息。若需系统 Chrome，可设置 `NIGHTCORD_BROWSER_CHANNEL=chrome`。`NIGHTCORD_WEB_SCALE` 和 `NIGHTCORD_WEB_OUT` 控制普通网页截图缩放与输出位置。
 
 `.qa/comparison.html` 提供并排与叠加对照。150% DPI 的真实窗口比较使用网页缩放 `1.5` 和输出 `.qa/web-150`，再运行 `python scripts/compare-window.py`。软件截图、真实窗口和线上功能是不同验证范围，不能将某一组截图通过视为完整 1:1。
+
+## 账号功能本地联调
+
+私信、用户房 HTTP 与用户房 WebSocket 的新增测试随 `go test ./...` 执行，包含原生控件、重试编号、分页、身份校验、取消与账号隔离。
+
+已安装依赖的 Nightcord backend 与 SEKAI Pass checkout 可启动本地真实 Worker 测试。脚本只执行 dry-run 编译、临时数据库和 loopback 请求：
+
+```sh
+node scripts/account-backend-smoke.mjs ../nightcord-work/backend /path/to/sekai-pass --dm
+node scripts/account-backend-smoke.mjs ../nightcord-work/backend /path/to/sekai-pass --rooms
+node scripts/account-backend-smoke.mjs ../nightcord-work/backend /path/to/sekai-pass --room-chat
+```
+
+Linux 开发机需安装 `libopus0`，以执行真实 Opus 编解码与注入 PCM 的 WebRTC 回归；系统音频设备仍仅支持 Windows。测试夹具在内存中保留授权令牌，生产 Windows 登录继续使用 DPAPI，未引入明文凭据回退。未设置本地后端环境时，三个 `*Miniflare` 测试自动跳过。
+
+可选界面捕获（760 / 1200 宽）只读离线夹具：
+
+```sh
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/account-panels" go test ./internal/desktop -run TestAccountPanelsNavigationAndLayout -count=1
+```

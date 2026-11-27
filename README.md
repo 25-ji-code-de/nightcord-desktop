@@ -13,13 +13,14 @@
 
 Native Windows client for Nightcord, built with Go and MyGo.
 
-**当前为开发预览，尚未达到完整 1:1。** 已实现聊天、任务、表情／贴纸、SEKAI Pass 登录和基础语音；动态媒体、部分动效、语音质量及生产功能验证仍在推进，见[路线图](docs/roadmap.md)。
+**当前为开发预览，尚未达到完整 1:1。** 已实现聊天、任务、表情／贴纸、SEKAI Pass 登录、账号私信、用户房管理与文字聊天和基础语音；动态媒体、部分动效、语音质量及生产功能验证仍在推进，见[路线图](docs/roadmap.md)与[本轮进度](PROGRESS.md)。
 
 ## 🚀 快速开始
 
 支持 Windows x64。发布后可从 [Releases](https://github.com/25-ji-code-de/nightcord-desktop/releases) 获取便携包；解压后运行 `nightcord-desktop.exe`，将 `opus.dll` 保留在同一目录。内置登录和网页浏览需要 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
 
 - 主聊天和工具界面使用 Go 原生控件，窗口右上角圆点控制最小化、最大化和关闭。
+- 登录后从纸飞机入口查看私信，从成员资料卡发起申请；“用户房”入口支持创建、加入、邀请管理和独立聊天。详见[私信与用户房](docs/account-features.md)。
 - 支持访客和 SEKAI Pass。授权采用 PKCE 与应用协议回调，不监听固定 TCP 端口；凭据由 Windows DPAPI 加密保存并在启动时恢复。
 - 网页链接默认在独立内置浏览器打开，可切换到系统浏览器。表情与贴纸按需下载并缓存。
 - 语音使用 Pion WebRTC、Windows WinMM 和 Opus，加入后默认关闭麦克风。
@@ -31,7 +32,7 @@ Native Windows client for Nightcord, built with Go and MyGo.
 ./build/nightcord-desktop.exe -demo -panel tasks
 ```
 
-窗口默认为 1200×780，最小 760×540。可用 `-server`、`-room` 指定服务与房间，用 `-palette indigo`、`-square` 调整外观。登录和回调细节见[账号说明](docs/authentication.md)，保存位置见[本地数据](docs/data-storage.md)。
+窗口默认为 1200×780，最小 760×540。可用 `-server`、`-room` 指定服务与房间，用 `-palette indigo` / `-palette plum-orchid`、`-square` 调整外观。登录和回调细节见[账号说明](docs/authentication.md)，保存位置见[本地数据](docs/data-storage.md)。
 
 ## 🔧 从源码构建
 

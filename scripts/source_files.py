@@ -3,7 +3,7 @@ from pathlib import Path
 
 ROOT_FILES = (
     '.gitignore', '.gitattributes', '.editorconfig', 'go.mod', 'go.sum',
-    'README.md', 'LICENSE', 'NOTICE', 'THIRD_PARTY.md',
+    'README.md', 'PROGRESS.md', 'LICENSE', 'NOTICE', 'THIRD_PARTY.md',
     'CONTRIBUTING.md', 'SECURITY.md', 'CODE_OF_CONDUCT.md',
 )
 SOURCE_DIRS = ('.github', 'cmd', 'internal', 'scripts', 'docs', 'licenses')

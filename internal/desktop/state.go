@@ -31,6 +31,11 @@ type completionState struct {
 }
 
 type desktop struct {
+	pass                                                        *passSession
+	dm                                                          dmState
+	rooms                                                       roomsState
+	managedChat                                                 managedChatState
+	roomsEpoch                                                  int
 	window                                                      windowControls
 	live                                                        bool
 	loginOpen, connecting, connected                            bool

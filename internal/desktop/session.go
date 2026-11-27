@@ -22,6 +22,7 @@ func (a *desktop) post(fn func()) {
 func (a *desktop) shutdown() {
 	a.stopOnce.Do(func() {
 		a.cancelOAuth()
+		a.closeAccountFeatures()
 		if a.browser != nil {
 			a.browser.close()
 			a.browser = nil
@@ -62,6 +63,9 @@ func (a *desktop) connect() {
 		client.refreshToken = a.oauth.access
 		client.rejectToken = a.oauth.rejectAccess
 		client.acceptToken = a.oauth.acceptedAccess
+	}
+	if a.pass != nil && (a.pass.oauth != a.oauth || a.pass.server != client.base) {
+		a.closeAccountFeatures()
 	}
 	a.client = client
 	a.live = true
@@ -126,6 +130,7 @@ func (a *desktop) receive(e serverEvent) {
 		a.sending = false
 		a.connectionError = e.Error
 		if e.Type == "auth-error" {
+			a.closeAccountFeatures()
 			a.connected = false
 			a.connecting = false
 			a.loginOpen = true
@@ -138,6 +143,7 @@ func (a *desktop) receive(e serverEvent) {
 		return
 	}
 	if e.Type == "session" && e.User.ID != "" {
+		a.bindAccountFeatures(e.User)
 		me := memberFor(e.User)
 		if len(a.members) == 0 {
 			a.members = append(a.members, me)
@@ -147,6 +153,17 @@ func (a *desktop) receive(e serverEvent) {
 		a.activateIdentity(me.id)
 		a.nickname = me.name
 		a.loginOpen = false
+	}
+	if e.Type == "room:members" && len(a.members) > 0 {
+		members := []member{a.members[0]}
+		seen := map[string]bool{members[0].id: true}
+		for _, user := range e.Users {
+			if user.ID != "" && !seen[user.ID] {
+				members = append(members, memberFor(user))
+				seen[user.ID] = true
+			}
+		}
+		a.members = members
 	}
 	if e.Ready {
 		a.connected = true
