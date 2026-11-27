@@ -82,7 +82,7 @@ func (a *desktop) messageRow(c *ui.Context, m message) {
 					ui.Text(c, m.author.name).FontWeight(600).FontSize(nameSize).SingleLine()
 				})
 				verifiedBadge(c, m.author.profile)
-				ui.Text(c, m.when).Tooltip(m.date + " " + m.when).FontSize(timeSize).TextColor(a.theme.TextMuted).SingleLine().Shrink(0)
+				ui.Text(c, messageTimeLabel(m, c.Now())).Tooltip(m.date + " " + m.when).FontSize(timeSize).TextColor(a.theme.TextMuted).SingleLine().Shrink(0)
 			})
 			ui.Column(c.Key("message-body")).Label(fmt.Sprintf("消息正文 %d", m.id)).FillWidth().MinWidth(0).Children(func() { a.messageBody(c, m.body) })
 		})

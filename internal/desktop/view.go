@@ -46,6 +46,11 @@ drained:
 		a.profileRestore = true
 	}
 	a.profileWasOpen = a.profileOpen
+	if a.voiceWasOpen && !a.voiceOpen {
+		a.voiceRestore = true
+	}
+	a.voiceWasOpen = a.voiceOpen
+	c.After(nextRoomDay(c.Now()))
 	if a.navigationMounted && a.mobile != a.navigationWasMobile {
 		a.drawerOpen = false
 	}
@@ -117,6 +122,9 @@ drained:
 	// A removed/hidden opener must not steal focus on a later visit.
 	if a.profileRestore {
 		a.profileReturn, a.profileRestore = "", false
+	}
+	if a.voiceRestore {
+		a.voiceReturn, a.voiceRestore = "", false
 	}
 	if a.draft != a.persistedDraft {
 		a.persist()
@@ -239,11 +247,16 @@ func (a *desktop) chat(c *ui.Context) {
 			ui.Text(c, a.publicRoomName()).Label("当前房间名称").FontWeight(600).FontSize(16).SingleLine().MinWidth(0)
 			ui.Spacer(c)
 			if status := a.connectionLabel(); status != "" {
-				ui.Text(c, status).FontSize(12).TextColor(a.theme.TextMuted)
+				ui.Text(c, status).FontSize(12).TextColor(a.theme.TextMuted).SingleLine().MinWidth(0)
 			}
-			if !a.mobile || a.window != nil {
-				a.windowButtons(c)
-			}
+			ui.Row(c).Shrink(0).Gap(a.mobileSize(16, 8)).Margin(0, 0, 0, a.mobileSize(12, 4)).AlignItems(ui.Center).Children(func() {
+				if a.panel == "chat" {
+					a.voiceToolbar(c)
+				}
+				if !a.mobile || a.window != nil {
+					a.windowButtons(c)
+				}
+			})
 		})
 		ui.List(c.Key("messages"), &a.list, len(a.messages), func(i int) {
 			a.messageRow(c, a.messages[i])

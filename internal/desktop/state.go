@@ -31,12 +31,19 @@ type completionState struct {
 }
 
 type desktop struct {
-	profileReturn                  string
-	profileWasOpen, profileRestore bool
-	activity                       roomActivity
-	drawerToggle                   ui.Handle
-	navigationWasMobile            bool
-	navigationMounted              bool
+	profileReturn                         string
+	profileWasOpen, profileRestore        bool
+	voiceReturn                           string
+	voiceWasOpen, voiceRestore            bool
+	voiceAnchor, voiceSettings, voiceBack ui.Handle
+	voiceCall, voiceMic                   ui.Handle
+	voiceUIJoined                         bool
+	voiceControlFocus                     string
+	voiceOutputRestore                    int
+	activity                              roomActivity
+	drawerToggle                          ui.Handle
+	navigationWasMobile                   bool
+	navigationMounted                     bool
 
 	privatePicker                                                  privatePickerState
 	visibility                                                     visibilityState

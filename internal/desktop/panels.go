@@ -110,7 +110,7 @@ func (a *desktop) resultCard(c *ui.Context, m message, inbox bool) {
 				ui.Column(c).Grow(1).MinWidth(0).Gap(5).Children(func() {
 					ui.Row(c).Wrap().Gap(10).AlignItems(ui.Start).Children(func() {
 						ui.Text(c, m.author.name).FontSize(14).LineHeight(1.4).FontWeight(600)
-						ui.Text(c, strings.TrimPrefix(m.when, "昨日 ")).FontSize(11).LineHeight(1.4).Margin(2.1, 0, 0, 0).TextColor(a.theme.TextMuted)
+						ui.Text(c, messageTimeLabel(m, c.Now())).Tooltip(m.date+" "+m.when).FontSize(11).LineHeight(1.4).Margin(2.1, 0, 0, 0).TextColor(a.theme.TextMuted)
 						if inbox && !a.readMessages[m.id] {
 							ui.Text(c, "未读").FontSize(10).LineHeight(1.4).Margin(2.8, 0, 0, 0).TextColor(a.theme.Accent)
 						}

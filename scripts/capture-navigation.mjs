@@ -46,7 +46,6 @@ try {
   },classic);
   await page.locator('#messages .message').nth(3).waitFor();
   await page.evaluate(()=>{
-   document.querySelectorAll('#messages .message-time').forEach((el,i)=>el.textContent=`20:0${i}`);
    document.querySelectorAll('.mention-notice').forEach(el=>el.remove());
    document.querySelectorAll('.message-highlighted').forEach(el=>el.classList.remove('message-highlighted'));
    ui.elements.roomName.textContent='作业';

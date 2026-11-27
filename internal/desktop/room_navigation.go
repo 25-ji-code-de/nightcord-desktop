@@ -91,7 +91,7 @@ func (a *desktop) activityPanel(c *ui.Context) {
 						label = "系统"
 					}
 					ui.Text(c, label).FontSize(12)
-					ui.Text(c, item.at.Format("01-02 15:04:05")).FontSize(12)
+					ui.Text(c, roomTimeLabel(item.at, c.Now())).Tooltip(item.at.Format("2006-01-02 15:04:05 MST")).FontSize(12)
 				})
 				ui.Text(c, item.text).FontSize(14).LineHeight(1.7)
 			})

@@ -78,6 +78,18 @@ python scripts/compare-screenshots.py --root .qa/navigation
 
 测试验证语音成员不重复、抽屉边界、页面切换保留草稿、Escape 恢复焦点、尺寸切换关闭旧抽屉、矮窗口滚动导航、资料卡分层退出和减少动画。动态记录覆盖欢迎提示去重、成员进出防抖、静音／免打扰、静默状态变更、200 条上限、房间与身份隔离；不写入消息历史或磁盘。
 
+语音标题栏与面板使用离线状态夹具，覆盖 320／360／760／1200px、长房间名称、接通中／仅收听／开麦／错误、原生窗口按钮和矮窗口滚动。网页脚本调用真实 `VoiceUI`，拦截外网，不调用媒体设备：
+
+```sh
+NIGHTCORD_WEB_SOURCE=../nightcord-work NIGHTCORD_WEB_OUT=.qa/voice/web node scripts/capture-voice.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/voice/native" go test ./internal/desktop -run 'TestVoiceToolbar|TestVoiceDevice|TestVoiceQuick|TestVoiceElapsed|TestRoomTime' -count=1
+python scripts/compare-screenshots.py --root .qa/voice
+```
+
+回归验证快捷开麦只提交一次请求并等待后端确认，取消连接、设备页分层 Escape、接通／离开后的焦点迁移、返回标题栏／账号栏／移动抽屉、音量端点与静音恢复、减少动画，以及矮窗口通过 Tab 滚动到操作按钮。计时仅在面板打开时每秒刷新，另覆盖未知起点、未来起点和超过一小时。日期测试覆盖凌晨边界、昨天／一周／跨年／未来、旧格式和服务器时间戳、夏令时与午夜刷新。实际麦克风、输出设备和通话质量需另行实机验收。
+
+窄窗口原生版保留窗口控制并收起语音文字，网页原版保留完整语音文字；这项适配会计入截图差分。语音成员头像配色、设备页、每成员音量、阴影与自然字体高度仍需后续对照。
+
 ## 账号功能本地联调
 
 私信、用户房 HTTP 与用户房 WebSocket 的新增测试随 `go test ./...` 执行，包含原生控件、重试编号、分页、身份校验、取消与账号隔离。
