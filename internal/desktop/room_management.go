@@ -106,6 +106,25 @@ func (a *desktop) roomActionConfirmation(c *ui.Context) {
 }
 func (a *desktop) roomMemberActions(c *ui.Context, m managedMember, busy bool) {
 	r := &a.rooms
+	if r.current != nil && a.pass != nil && r.role != "" && m.Status == "active" && m.ID != a.pass.profile.ID {
+		ui.Row(c).Gap(8).Wrap().Children(func() {
+			ui.Button(c, "提及成员").Label("用户房提及 " + m.ID).Disabled(busy || r.current.Status != "active").OnClick(func() {
+				a.openManagedChat(*r.current)
+				draft := a.managedDraft()
+				if draft.ClientID != "" {
+					a.managedChat.problem = "请先核对上次发送结果，再编辑草稿"
+					return
+				}
+				draft.Text += mentionToken(memberFor(serverUser{ID: m.ID, Name: m.DisplayName, Authenticated: true})) + " "
+				a.managedChat.focusDraft = true
+			})
+			ui.Button(c, "发私信").Label("用户房私信 " + m.ID).Disabled(busy).OnClick(func() {
+				a.createDMFrom(memberFor(serverUser{ID: m.ID, Name: m.DisplayName, Authenticated: true}), r.current.ID, "managed")
+			})
+			scope := a.alertScopeFor("room-chat", r.current.ID)
+			a.followMemberIn(c, memberFor(serverUser{ID: m.ID, Name: m.DisplayName}), scope)
+		})
+	}
 	if r.current == nil || r.role != "owner" || m.ID == r.current.OwnerID {
 		return
 	}

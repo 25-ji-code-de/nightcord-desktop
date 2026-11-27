@@ -13,6 +13,7 @@ import (
 
 func TestAccountBindingReusesOAuthAndCancelsPrivateWork(t *testing.T) {
 	a := newDesktop()
+	defer a.closeAccountFeatures()
 	s := dmTestSession("http://127.0.0.1:1", "sekai:self")
 	a.oauth, a.serverURL = s.oauth, s.server
 	user := serverUser{ID: "sekai:self", Name: "Self", Authenticated: true}
@@ -25,6 +26,7 @@ func TestAccountBindingReusesOAuthAndCancelsPrivateWork(t *testing.T) {
 	if a.pass != bound {
 		t.Fatal("lease renewal discarded private state")
 	}
+	a.closeDM()
 	ctx, cancel := context.WithCancel(context.Background())
 	job := &dmJob{cancel: cancel, result: make(chan dmResult, 1)}
 	a.dm = dmState{auth: bound, job: job, drafts: map[string]*dmDraft{"private": {Text: "secret"}}}
@@ -40,7 +42,7 @@ func TestAccountBindingReusesOAuthAndCancelsPrivateWork(t *testing.T) {
 	}
 	job.result <- dmResult{conversations: []dmConversation{{ID: "stale"}}}
 	ui.NewTester(a.view, 1200, 780).Frame()
-	if a.pass == bound || a.dm.auth != nil || a.rooms.generatedSecret != "" || len(a.managedChat.messages) != 0 || a.draft != "public draft" {
+	if a.pass == bound || a.dm.auth != a.pass || len(a.dm.conversations) != 0 || len(a.dm.drafts) != 0 || a.rooms.generatedSecret != "" || len(a.managedChat.messages) != 0 || a.draft != "public draft" {
 		t.Fatal("server switch leaked private state or lost public draft")
 	}
 	a.bindAccountFeatures(serverUser{ID: "guest:self", Name: "Guest"})
@@ -49,15 +51,16 @@ func TestAccountBindingReusesOAuthAndCancelsPrivateWork(t *testing.T) {
 	}
 }
 
-func TestMemberSnapshotPreservesIdentityAndRemovesOfflineUsers(t *testing.T) {
+func TestMemberSnapshotKeepsOfflineAccountsSeparate(t *testing.T) {
 	a := newDesktop()
 	self := a.members[0]
+	a.members = a.members[:1]
 	a.receive(serverEvent{Type: "room:members", Users: []serverUser{{ID: "sekai:one", Name: "Same", Authenticated: true}, {ID: "sekai:two", Name: "Same", Authenticated: true}, {ID: "sekai:one", Name: "Duplicate"}}})
-	if len(a.members) != 3 || a.members[0].id != self.id || a.members[1].id == a.members[2].id {
+	if len(a.members) != 1 || a.members[0].id != self.id || len(a.offlineRoomMembers()) != 2 || a.knownMembers[0].id == a.knownMembers[1].id {
 		t.Fatal("snapshot lost self or merged display names")
 	}
 	a.receive(serverEvent{Type: "room:members"})
-	if len(a.members) != 1 || a.members[0].id != self.id {
+	if len(a.members) != 1 || a.members[0].id != self.id || len(a.offlineRoomMembers()) != 0 {
 		t.Fatal("offline members remained visible")
 	}
 }

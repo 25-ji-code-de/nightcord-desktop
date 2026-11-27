@@ -104,6 +104,7 @@ func (a *desktop) alertSettings(c *ui.Context, page string) {
 			})
 		}
 	case "presence":
+		a.visibilitySettings(c)
 		a.alertChoices(c, "成员动态提醒范围", &p.Presence, [][2]string{{"off", "关闭"}, {"followed", "关注的人"}, {"all", "所有人"}})
 		for _, kind := range []struct {
 			key, label, detail string
@@ -121,20 +122,28 @@ func (a *desktop) alertSettings(c *ui.Context, page string) {
 		}
 		sort.Strings(ids)
 		if len(ids) == 0 {
-			a.muted(c, "在公共房成员资料卡中关注上线／下线动态。")
+			a.muted(c, "在成员资料卡或用户房正式成员页关注上线／下线动态。")
 		}
 		for _, id := range ids {
 			follow := p.Followed[id]
 			ui.Button(c, "取消关注 "+follow.Name).Label("取消关注 " + id).OnClick(func() { delete(p.Followed, id); a.saveAlertSettings() })
 		}
-		ui.Text(c, "近期公共房动态").Bold().Margin(20, 0, 8, 0)
+		ui.Text(c, "近期成员动态").Bold().Margin(20, 0, 8, 0)
 		if a.currentAlertScope() == a.alerts.presenceScope {
 			for _, text := range a.alerts.recent {
 				ui.Text(c, text).FontSize(12).Wrap()
 			}
 		}
-		if a.panel == "room-chat" || a.panel == "dm" || a.panel == "rooms" {
-			a.muted(c, "此会话的成员动态与显示状态尚未接入。")
+		if a.currentAlertScope() == a.alertScopeFor("room-chat", a.managedChat.room.ID) {
+			for _, text := range a.managedChat.presenceRecent {
+				ui.Text(c, text).FontSize(12).Wrap()
+			}
+		}
+		if a.panel == "room-chat" || a.panel == "rooms" {
+			a.muted(c, "用户房显示状态由房间连接决定；可在正式成员页关注成员。")
+		}
+		if a.panel == "dm" {
+			a.muted(c, "私信没有成员上下线广播。")
 		}
 	}
 	if a.alerts.soundError != "" {
@@ -147,12 +156,15 @@ func (a *desktop) followMember(c *ui.Context, m member) {
 	if len(a.members) == 0 || m.id == a.members[0].id {
 		return
 	}
-	p := a.alertsFor(a.alertScopeFor("chat", a.roomName))
+	a.followMemberIn(c, m, a.alertScopeFor("chat", a.roomName))
+}
+func (a *desktop) followMemberIn(c *ui.Context, m member, scope string) {
+	p := a.alertsFor(scope)
 	follow, exists := p.Followed[m.id]
 	for _, online := range []bool{true, false} {
 		label := fmt.Sprintf("关注%s动态", map[bool]string{true: "上线", false: "下线"}[online])
 		selected := exists && (online && follow.Online || !online && follow.Offline)
-		ui.Button(c, label).Selected(selected).OnClick(func() {
+		ui.Button(c, label).Label(label + " " + m.id).Selected(selected).OnClick(func() {
 			follow.Name = m.name
 			if online {
 				follow.Online = !selected

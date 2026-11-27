@@ -65,8 +65,11 @@ func (a *desktop) mentionCandidates() []mentionCandidate {
 		}
 		result = append(result, mentionCandidate{member: m, kind: "user", detail: detail, title: title, online: online})
 	}
-	for _, m := range a.members {
+	for _, m := range a.visibleOnlineMembers() {
 		add(m, true)
+	}
+	for _, m := range a.offlineRoomMembers() {
+		add(m, false)
 	}
 	for i := len(a.messages) - 1; i >= 0; i-- {
 		m := a.messages[i].author

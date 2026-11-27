@@ -76,6 +76,8 @@ func (a *desktop) connect() {
 	a.sending = false
 	a.connectionError = ""
 	a.members = []member{memberFor(serverUser{ID: "pending", Name: a.nickname})}
+	a.knownMembers = nil
+	a.resetVisibility()
 	client.start()
 	go func() {
 		for e := range client.events {
@@ -107,6 +109,15 @@ func memberFor(user serverUser) member {
 	return member{id: user.ID, name: name, initial: strings.ToUpper(string([]rune(name)[0])), color: avatarColor(name), profile: user}
 }
 func (a *desktop) receive(e serverEvent) {
+	if e.Type == "room:visibility" {
+		if len(a.members) > 0 && e.UserID == a.members[0].id && validVisibility(e.Visibility) {
+			a.visibility.value = e.Visibility
+			a.visibility.pending = ""
+			a.visibility.problem = ""
+			a.visibility.sequence++
+		}
+		return
+	}
 	if e.Type == "voice:state" && e.Snapshot != nil {
 		if a.voice != nil {
 			go a.voice.enqueue(voiceCommand{kind: "snapshot", snapshot: e.Snapshot})
@@ -124,6 +135,7 @@ func (a *desktop) receive(e serverEvent) {
 		a.connecting = false
 		a.sending = false
 		a.connectionError = e.Error
+		a.resetVisibility()
 		if len(a.members) > 1 {
 			a.members = a.members[:1]
 		}
@@ -147,6 +159,9 @@ func (a *desktop) receive(e serverEvent) {
 	}
 	if e.Type == "session" && e.User.ID != "" {
 		a.bindAccountFeatures(e.User)
+		if validVisibility(e.Visibility) {
+			a.visibility.value = e.Visibility
+		}
 		me := memberFor(e.User)
 		if len(a.members) == 0 {
 			a.members = append(a.members, me)
@@ -157,17 +172,17 @@ func (a *desktop) receive(e serverEvent) {
 		a.nickname = me.name
 		a.loginOpen = false
 	}
-	if e.Type == "room:members" && len(a.members) > 0 {
-		members := []member{a.members[0]}
-		seen := map[string]bool{members[0].id: true}
+	if e.Type == "room:members" {
+		a.knownMembers = nil
+		seen := map[string]bool{}
 		for _, user := range e.Users {
-			if user.ID != "" && !seen[user.ID] {
-				members = append(members, memberFor(user))
+			if user.ID != "" && user.Authenticated && !seen[user.ID] {
+				a.knownMembers = append(a.knownMembers, memberFor(user))
 				seen[user.ID] = true
 			}
 		}
-		a.members = members
 	}
+
 	if e.Ready {
 		if !a.connected {
 			a.observePresence(true)
@@ -201,6 +216,18 @@ func (a *desktop) receive(e serverEvent) {
 		}
 	}
 	if a.connected {
+		if e.Silent {
+			id := e.UserID
+			if e.User.ID != "" {
+				id = e.User.ID
+			}
+			delete(a.alerts.transitions, id)
+			if e.Quit != "" {
+				delete(a.alerts.presence, id)
+			} else if a.alerts.presence != nil {
+				a.alerts.presence[id] = memberFor(e.User)
+			}
+		}
 		a.observePresence(false)
 	}
 	if e.Message != "" && e.Timestamp > 0 {

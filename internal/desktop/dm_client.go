@@ -17,6 +17,9 @@ import (
 )
 
 type dmConversation struct {
+	Revision       int64       `json:"-"`
+	Incoming       int64       `json:"incoming"`
+	ReadIncoming   int64       `json:"readIncoming"`
 	ID             string      `json:"id"`
 	OwnerID        string      `json:"ownerId"`
 	Peer           roomProfile `json:"peer"`
@@ -98,6 +101,9 @@ func dmRequest(ctx context.Context, session *passSession, origin, method, path s
 	if err != nil || len(data) > 1<<20 || json.Unmarshal(data, &result) != nil {
 		return dmResponse{}, errors.New("私信服务响应无效")
 	}
+	if res.StatusCode == 401 {
+		return dmResponse{}, errLoginExpired
+	}
 	if res.StatusCode != 200 {
 		return dmResponse{}, dmError(result.Code)
 	}
@@ -133,10 +139,14 @@ func dmRequest(ctx context.Context, session *passSession, origin, method, path s
 }
 
 type dmNotice struct {
-	err     error
-	changed bool
-	ready   bool
-	mode    string
+	conversation     *dmConversation
+	revision         int64
+	expiresAt        int64
+	silent, terminal bool
+	err              error
+	changed          bool
+	ready            bool
+	mode             string
 }
 type dmWatch struct {
 	cancel context.CancelFunc
@@ -158,15 +168,15 @@ func (w *dmWatch) run(ctx context.Context, s *passSession, origin string) {
 		}
 	}
 	fail := func() {
-		emit(dmNotice{err: errors.New("私信实时连接已断开，可手动重连；发送结果请先核对历史")})
+		emit(dmNotice{err: errors.New("私信连接中断，正在自动重连；发送结果请先核对历史")})
 	}
 	config, err := dmRequest(ctx, s, origin, "GET", "/api/dm/config", nil)
 	if err != nil {
-		emit(dmNotice{err: err})
+		emit(dmNotice{err: err, terminal: errors.Is(err, errLoginExpired)})
 		return
 	}
 	if !config.Enabled {
-		emit(dmNotice{err: dmError("dm_disabled")})
+		emit(dmNotice{err: dmError("dm_disabled"), terminal: true})
 		return
 	}
 	cfg, err := websocket.NewConfig(strings.Replace(s.server, "http", "ws", 1)+"/api/dm/events?account="+url.QueryEscape(s.profile.ID), origin)
@@ -193,11 +203,13 @@ func (w *dmWatch) run(ctx context.Context, s *passSession, origin string) {
 		_ = ws.SetWriteDeadline(time.Now().Add(10 * time.Second))
 		return websocket.JSON.Send(ws, map[string]string{"type": "auth", "accessToken": token})
 	}
-	if authenticate() != nil {
-		fail()
+	if err := authenticate(); err != nil {
+		emit(dmNotice{err: err, terminal: errors.Is(err, errLoginExpired)})
 		return
 	}
 	type frame struct {
+		Silent       bool            `json:"silent"`
+		Code         string          `json:"code"`
 		Type         string          `json:"type"`
 		User         roomProfile     `json:"user"`
 		ExpiresAt    int64           `json:"expiresAt"`
@@ -246,8 +258,8 @@ func (w *dmWatch) run(ctx context.Context, s *passSession, origin string) {
 				fail()
 				return
 			}
-			if authenticate() != nil {
-				fail()
+			if err := authenticate(); err != nil {
+				emit(dmNotice{err: err, terminal: errors.Is(err, errLoginExpired)})
 				return
 			}
 			awaiting = true
@@ -267,19 +279,23 @@ func (w *dmWatch) run(ctx context.Context, s *passSession, origin string) {
 					}
 				}
 				timer.Reset(time.Until(time.UnixMilli(f.ExpiresAt).Add(-time.Minute)))
-				emit(dmNotice{ready: true, changed: true, mode: f.Mode})
+				emit(dmNotice{ready: true, changed: true, mode: f.Mode, expiresAt: f.ExpiresAt})
 				revision = max(revision, f.Revision)
 			case "dm:changed":
-				if f.Conversation == nil || f.Conversation.OwnerID != s.profile.ID || !dmID.MatchString(f.Conversation.ID) {
+				if f.Conversation == nil || f.Conversation.OwnerID != s.profile.ID || !dmID.MatchString(f.Conversation.ID) || !strings.HasPrefix(f.Conversation.Peer.ID, "sekai:") || f.Conversation.Peer.ID == s.profile.ID {
 					fail()
 					return
 				}
 				if f.Revision > revision {
 					revision = f.Revision
-					emit(dmNotice{changed: true})
+					emit(dmNotice{changed: true, conversation: f.Conversation, revision: f.Revision, silent: f.Silent})
 				}
 			case "dm:error":
-				fail()
+				if f.Code == "login_required" {
+					emit(dmNotice{err: errLoginExpired, terminal: true})
+				} else {
+					fail()
+				}
 				return
 			}
 		}

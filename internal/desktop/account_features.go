@@ -49,6 +49,7 @@ func (a *desktop) bindAccountFeatures(user serverUser) {
 	}
 	a.closeAccountFeatures()
 	a.pass = &passSession{server: server, oauth: a.oauth, profile: roomProfile{ID: user.ID, DisplayName: user.Name, Authenticated: true}}
+	a.ensureDM()
 }
 
 func (a *desktop) closeAccountFeatures() {

@@ -16,7 +16,7 @@ const roomChat = process.argv.includes('--room-chat');
 const rooms = process.argv.includes('--rooms') || roomChat;
 if (dm && rooms) throw new Error('Choose one integration suite: --dm or --rooms');
 if (!dm && !rooms) throw new Error('Choose --dm, --rooms or --room-chat');
-const testName = roomChat ? '^TestManagedChatMiniflare$' : rooms ? '^TestRoomsMiniflare$' : '^TestDMMiniflare$';
+const testName = roomChat ? '^TestManagedChatMiniflare$' : rooms ? '^TestRoomsMiniflare$' : '^Test(DM|Visibility)Miniflare$';
 const requireChat = createRequire(join(chat, 'package.json'));
 const requirePass = createRequire(join(pass, 'package.json'));
 const { Miniflare, convertV4MiniflareOptions } = requireChat('miniflare');

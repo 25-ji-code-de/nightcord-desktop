@@ -26,8 +26,18 @@ func (a *desktop) profileDialog(c *ui.Context) {
 							verifiedBadge(c, m.profile)
 						})
 						ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-							ui.Box(c).Size(7, 7).Radius(a.radius(4)).Background(a.colors.online)
-							status := "在线 · 在 # 作业"
+							dot := a.colors.online
+							if !a.memberOnline(m.id) {
+								dot = a.theme.TextMuted
+							}
+							ui.Box(c).Size(7, 7).Radius(a.radius(4)).Background(dot)
+							status := "在线 · 在 # " + a.roomName
+							if !a.memberOnline(m.id) {
+								status = "离线 · 在 # " + a.roomName
+							}
+							if len(a.members) > 0 && m.id == a.members[0].id && a.visibility.value == "hidden" {
+								status = "已从成员列表隐藏"
+							}
 							if m.id == "nako" {
 								status = "AI 助手 · 尚未连接"
 							}

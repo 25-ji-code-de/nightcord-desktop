@@ -2,6 +2,7 @@ package desktop
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
 	"sort"
@@ -24,18 +25,22 @@ type dmJob struct {
 	kind, id string
 }
 type dmState struct {
-	historyLoaded         bool
-	auth                  *passSession
-	origin                string
-	watch                 *dmWatch
-	job                   *dmJob
-	conversations         []dmConversation
-	selected              string
-	messages              []dmMessage
-	drafts                map[string]*dmDraft
-	mode, status, problem string
-	dirty, more, ready    bool
-	list                  ui.ListState
+	expiresAt                     int64
+	toast                         *dmToast
+	retryAt, refreshAt, toastTick time.Time
+	retryAttempt                  int
+	historyLoaded                 bool
+	auth                          *passSession
+	origin                        string
+	watch                         *dmWatch
+	job                           *dmJob
+	conversations                 []dmConversation
+	selected                      string
+	messages                      []dmMessage
+	drafts                        map[string]*dmDraft
+	mode, status, problem         string
+	dirty, more, ready            bool
+	list                          ui.ListState
 }
 
 func (a *desktop) closeDM() {
@@ -51,6 +56,9 @@ func (a *desktop) closeDM() {
 func (a *desktop) openDM() {
 	a.panel = "dm"
 	a.mentionPicker = false
+	a.ensureDM()
+}
+func (a *desktop) ensureDM() {
 	if a.pass == nil {
 		return
 	}
@@ -72,8 +80,10 @@ func (a *desktop) reconnectDM() {
 	if d.watch != nil {
 		d.watch.cancel()
 	}
+	d.retryAt = time.Time{}
 	d.watch = watchDM(d.auth, d.origin)
 	d.ready = false
+	d.historyLoaded = false
 	d.status = "正在连接私信…"
 	d.problem = ""
 	d.dirty = true
@@ -109,7 +119,8 @@ func (a *desktop) selectDM(id string) {
 	a.dm.list = ui.ListState{FollowEnd: true}
 	a.dmDo("history", id, "", nil)
 }
-func (a *desktop) createDM(peer member) {
+func (a *desktop) createDM(peer member) { a.createDMFrom(peer, a.roomName, "") }
+func (a *desktop) createDMFrom(peer member, room, sourceType string) {
 	a.openDM()
 	if a.pass == nil {
 		return
@@ -118,7 +129,7 @@ func (a *desktop) createDM(peer member) {
 		a.dm.problem = "请等待当前私信操作完成后重试"
 		return
 	}
-	a.dmDo("create", "", "", map[string]any{"peerId": peer.id, "sourceRoom": a.roomName})
+	a.dmDo("create", "", "", map[string]any{"peerId": peer.id, "sourceRoom": room, "sourceType": sourceType})
 }
 func (a *desktop) dmDo(kind, id, suffix string, body any) {
 	d := &a.dm
@@ -150,6 +161,9 @@ func (a *desktop) dmDo(kind, id, suffix string, body any) {
 			cursor := ""
 			for i := 0; i < 100; i++ {
 				r := request("GET", "/api/dm/conversations?cursor="+url.QueryEscape(cursor), nil)
+				for i := range r.Conversations {
+					r.Conversations[i].Revision = r.Revision
+				}
 				out.conversations = append(out.conversations, r.Conversations...)
 				if out.err != nil || r.Next == "" {
 					break
@@ -228,6 +242,10 @@ func (a *desktop) pollDM(c *ui.Context) {
 	if d.auth == nil {
 		return
 	}
+	if d.expiresAt > 0 && time.Now().UnixMilli() >= d.expiresAt {
+		a.receive(serverEvent{Type: "auth-error", Error: errLoginExpired.Error()})
+		return
+	}
 	if d.auth != a.pass {
 		a.closeDM()
 		return
@@ -241,14 +259,27 @@ func (a *desktop) pollDM(c *ui.Context) {
 					d.watch = nil
 					d.ready = false
 					d.status = e.err.Error()
+					if errors.Is(e.err, errLoginExpired) {
+						a.receive(serverEvent{Type: "auth-error", Error: e.err.Error()})
+						return
+					}
+					if !e.terminal {
+						d.retryAt = time.Now().Add(dmRetryDelay(d.retryAttempt))
+						d.retryAttempt++
+					}
 					goto noticesDone
 				}
 				if e.ready {
 					d.ready = true
+					d.expiresAt = e.expiresAt
+					d.retryAttempt = 0
 					d.mode = e.mode
 					d.status = "私信实时连接正常"
 				}
 				if e.changed {
+					if e.conversation != nil {
+						a.dmChanged(*e.conversation, e.revision, e.silent || !d.ready)
+					}
 					d.dirty = true
 				}
 			default:
@@ -257,6 +288,9 @@ func (a *desktop) pollDM(c *ui.Context) {
 		}
 	}
 noticesDone:
+	if d.watch == nil && !d.retryAt.IsZero() && !time.Now().Before(d.retryAt) {
+		a.reconnectDM()
+	}
 	if d.job != nil {
 		select {
 		case r := <-d.job.result:
@@ -265,30 +299,25 @@ noticesDone:
 			d.job = nil
 			if r.err != nil {
 				d.problem = r.err.Error()
+				if errors.Is(r.err, errLoginExpired) {
+					a.receive(serverEvent{Type: "auth-error", Error: r.err.Error()})
+					return
+				}
+				if job.kind == "refresh" {
+					d.dirty = true
+					d.refreshAt = time.Now().Add(2 * time.Second)
+				}
 				break
 			}
 			if job.kind == "refresh" {
-				d.conversations = r.conversations
+				for _, cv := range r.conversations {
+					a.dmChanged(cv, cv.Revision, true)
+				}
 			}
 			if cv := r.response.Conversation; cv != nil {
-				found := false
-				for i, old := range d.conversations {
-					if old.ID == cv.ID {
-						if cv.Version >= old.Version {
-							// History snapshots lack private inbox fields; retain these preferences.
-							if job.kind == "history" || job.kind == "older" || job.kind == "refresh" {
-								cv.Hidden, cv.ReadSeq, cv.Unread = old.Hidden, old.ReadSeq, old.Unread
-							}
-							d.conversations[i] = *cv
-						}
-						found = true
-						break
-					}
-				}
-				if !found {
-					d.conversations = append(d.conversations, *cv)
-				}
+				a.dmChanged(*cv, r.response.Revision, true)
 			}
+
 			if cv := a.dmSelected(); cv != nil && cv.Hidden {
 				a.clearAlertScope(a.alertScopeFor("dm", d.selected))
 				d.messages = nil
@@ -315,6 +344,9 @@ noticesDone:
 					d.historyLoaded = true
 					d.more = r.response.More
 				}
+				if job.kind == "refresh" && !r.response.More {
+					d.historyLoaded = true
+				}
 				if job.kind == "refresh" && r.response.More {
 					d.dirty = true
 				}
@@ -325,7 +357,7 @@ noticesDone:
 		default:
 		}
 	}
-	if d.dirty && d.job == nil && d.ready {
+	if d.dirty && d.job == nil && d.ready && !time.Now().Before(d.refreshAt) {
 		d.dirty = false
 		a.dmDo("refresh", d.selected, "", nil)
 	}

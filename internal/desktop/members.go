@@ -55,27 +55,8 @@ func (a *desktop) memberList(c *ui.Context) {
 		if !a.classicMembers {
 			a.memberHeading(c, "text", "文字聊天", len(a.members))
 		}
-		for _, m := range a.members {
-			height, size := float32(44), float32(32)
-			if a.classicMembers {
-				height, size = 40, 28
-			}
-			row := ui.ButtonBase(c.Key(m.id)).Label("成员 "+m.name).Height(height).Shrink(0).Padding(6, 8).Radius(a.radius(r)).Transition(hoverMotion(200)).OnClick(func() { a.profile = m; a.profileOpen = true })
-			if row.Hovered() {
-				row.Background(a.colors.canvas)
-			}
-			row.Children(func() {
-				ui.Row(c).Fill().Gap(8).AlignItems(ui.Center).Children(func() {
-					ui.Box(c).Size(size, size).Shrink(0).Children(func() {
-						a.profileAvatar(c, m, size)
-						ui.Box(c).Label("在线").Absolute().Right(-1).Bottom(-1).Size(10, 10).Radius(a.radius(5)).Border(1.5, a.colors.sidebar).Background(a.colors.online)
-					})
-					ui.Row(c).Grow(1).MinWidth(0).Gap(8).AlignItems(ui.Center).Children(func() {
-						ui.Text(c, m.name).FontSize(14).FontWeight(600).SingleLine().MinWidth(0)
-						verifiedBadge(c, m.profile)
-					})
-				})
-			})
+		for _, m := range a.visibleOnlineMembers() {
+			a.memberRow(c, m, r, true)
 		}
 		a.memberHeading(c, "speaker", "语音聊天", len(a.voiceState.Members))
 		for _, participant := range a.voiceState.Members {
@@ -92,7 +73,10 @@ func (a *desktop) memberList(c *ui.Context) {
 				ui.Icon(c, icons[mic]).Size(16, 16).TextColor(a.theme.TextMuted)
 			})
 		}
-		a.memberHeading(c, "offline", "离线", 0)
+		a.memberHeading(c, "offline", "离线", len(a.offlineRoomMembers()))
+		for _, m := range a.offlineRoomMembers() {
+			a.memberRow(c, m, r, false)
+		}
 	})
 }
 
@@ -108,5 +92,32 @@ func (a *desktop) memberHeading(c *ui.Context, icon, label string, count int) {
 			ui.Icon(c, icons[icon]).Size(16, 16)
 		}
 		ui.Text(c, label).FontSize(12).TextColor(a.theme.TextMuted)
+	})
+}
+
+func (a *desktop) memberRow(c *ui.Context, m member, r float32, online bool) {
+	height, size := float32(44), float32(32)
+	if a.classicMembers {
+		height, size = 40, 28
+	}
+	row := ui.ButtonBase(c.Key(m.id)).Label("成员 "+m.name).Height(height).Shrink(0).Padding(6, 8).Radius(a.radius(r)).Transition(hoverMotion(200)).OnClick(func() { a.profile = m; a.profileOpen = true })
+	if row.Hovered() {
+		row.Background(a.colors.canvas)
+	}
+	row.Children(func() {
+		ui.Row(c).Fill().Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Box(c).Size(size, size).Shrink(0).Children(func() {
+				a.profileAvatar(c, m, size)
+				status, color := "在线", a.colors.online
+				if !online {
+					status, color = "离线", a.theme.TextMuted
+				}
+				ui.Box(c).Label(status).Absolute().Right(-1).Bottom(-1).Size(10, 10).Radius(a.radius(5)).Border(1.5, a.colors.sidebar).Background(color)
+			})
+			ui.Row(c).Grow(1).MinWidth(0).Gap(8).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, m.name).FontSize(14).FontWeight(600).SingleLine().MinWidth(0)
+				verifiedBadge(c, m.profile)
+			})
+		})
 	})
 }

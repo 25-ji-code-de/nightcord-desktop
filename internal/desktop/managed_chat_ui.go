@@ -11,6 +11,8 @@ import (
 )
 
 type managedChatState struct {
+	presenceChanges         map[string]presenceChange
+	presenceRecent          []string
 	auth                    *passSession
 	origin                  string
 	room                    managedRoom
@@ -76,6 +78,8 @@ func (a *desktop) reconnectManagedChat() {
 	d.ready = false
 	d.messages = nil
 	d.online = nil
+	d.presenceChanges = nil
+	d.presenceRecent = nil
 	d.more = false
 	d.pending = ""
 	d.historyRequest = ""
@@ -178,6 +182,8 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 				d.ready = false
 				d.messages = nil
 				d.online = nil
+				d.presenceChanges = nil
+				d.presenceRecent = nil
 				d.pending = ""
 				d.historyRequest = ""
 				d.epoch++
@@ -197,13 +203,13 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 				d.status = "用户房已连接"
 				d.mode = e.mode
 				d.room = a.acceptRoomMetadata(*f.Room)
-				d.online = f.Online
+				a.observeManagedPresence(f.Online, e.initial)
 				if e.initial {
 					d.more = f.More
 					a.mergeManaged(f.Messages)
 				}
 			case "presence":
-				d.online = f.Online
+				a.observeManagedPresence(f.Online, !d.ready)
 			case "changed":
 				if f.Room != nil {
 					d.room = a.acceptRoomMetadata(*f.Room)
@@ -288,7 +294,7 @@ func (a *desktop) managedChatPanel(c *ui.Context) {
 				if m.Kind == "sticker" {
 					ui.Text(c, "[贴纸] "+m.Text).Wrap()
 				} else {
-					ui.Text(c, m.Text).Label(fmt.Sprintf("用户房正文 %d", m.Seq)).Wrap().Selectable().FontSize(15)
+					ui.Text(c, managedDisplayText(m.Text)).Label(fmt.Sprintf("用户房正文 %d", m.Seq)).Wrap().Selectable().FontSize(15)
 				}
 			})
 		}).Grow(1).MinHeight(0)
@@ -321,4 +327,17 @@ func (a *desktop) managedChatPanel(c *ui.Context) {
 			}
 		})
 	})
+}
+
+// Resolve identity tokens for display without rendering public-room resources.
+func managedDisplayText(text string) string {
+	var out strings.Builder
+	for _, part := range sekaiParts(text) {
+		if part.kind == "mention" {
+			out.WriteString(mentionDisplay(part))
+		} else {
+			out.WriteString(part.raw)
+		}
+	}
+	return out.String()
 }

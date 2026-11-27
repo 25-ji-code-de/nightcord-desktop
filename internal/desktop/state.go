@@ -31,6 +31,8 @@ type completionState struct {
 }
 
 type desktop struct {
+	visibility                                                     visibilityState
+	knownMembers                                                   []member
 	settingsPage                                                   string
 	settingsScroll                                                 ui.ScrollState
 	settingsTabs                                                   [4]ui.Handle

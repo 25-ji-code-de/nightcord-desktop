@@ -38,8 +38,16 @@ drained:
 	width, _ := c.Size()
 	a.mobile = width <= 768
 	c.SetTheme(a.theme)
-	if a.panel != "chat" && !a.settingsOpen && !a.profileOpen && !a.voiceOpen && !a.loginOpen && !a.drawerOpen && !a.imageOpen {
-		c.OnShortcut(0, ui.KeyEscape, func() { a.goChat(false) })
+	if (a.panel != "chat" || a.dm.toast != nil || a.alerts.notice != nil) && !a.settingsOpen && !a.profileOpen && !a.voiceOpen && !a.loginOpen && !a.drawerOpen && !a.imageOpen {
+		c.OnShortcut(0, ui.KeyEscape, func() {
+			if a.dm.toast != nil {
+				a.dm.toast = nil
+			} else if a.alerts.notice != nil {
+				a.alerts.notice = nil
+			} else {
+				a.goChat(false)
+			}
+		})
 	}
 	c.OnShortcut(ui.Cmd, ui.KeyK, func() { a.panel = "search"; a.mentionPicker = false; a.searchInput.Focus(c) })
 	ui.Row(c).Fill().Background(a.colors.canvas).Children(func() {
@@ -75,6 +83,7 @@ drained:
 		})
 	}
 	a.notificationOverlay(c)
+	a.dmNotification(c)
 	a.settingsPanel(c)
 	a.profileDialog(c)
 	a.voiceDialog(c)
@@ -98,6 +107,9 @@ func (a *desktop) navigation(c *ui.Context) {
 				label = "展开成员列表"
 			}
 			b := a.navigationButton(c, item.icon, label, false)
+			if item.panel == "dm" && a.dmUnread() > 0 {
+				b.Tooltip(fmt.Sprintf("私信 · %d 条未读", a.dmUnread()))
+			}
 			b.OnClick(func() {
 				if a.mobile && item.panel != "mentions" && item.panel != "members" {
 					a.drawerOpen = false
@@ -155,9 +167,13 @@ func (a *desktop) navigationButton(c *ui.Context, icon, label string, disabled b
 			ui.Box(c.Key("marker")).Absolute().Left(-6).Top(12).Size(3, 20).Radius(a.radius(2)).Background(a.theme.Accent)
 		}
 		ui.Icon(c, icons[icon]).Size(28, 28)
-		if icon == "envelope" && a.unreadCount() > 0 {
-			ui.Box(c).Absolute().Top(0).Right(-2).MinWidth(22).Height(16).Padding(0, 3).Radius(a.radius(8)).Background(a.theme.Accent).Center().Label("未读角标").Children(func() {
-				ui.Textf(c, "%d", a.unreadCount()).FontSize(11).FontWeight(600).TextColor(a.theme.AccentText)
+		count, badge := a.unreadCount(), "未读角标"
+		if icon == "plane" {
+			count, badge = a.dmUnread(), "私信未读角标"
+		}
+		if (icon == "envelope" || icon == "plane") && count > 0 {
+			ui.Box(c).Absolute().Top(0).Right(-2).MinWidth(22).Height(16).Padding(0, 3).Radius(a.radius(8)).Background(a.theme.Accent).Center().Label(badge).Children(func() {
+				ui.Textf(c, "%d", count).FontSize(11).FontWeight(600).TextColor(a.theme.AccentText)
 			})
 		}
 	})

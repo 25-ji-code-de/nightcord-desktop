@@ -243,11 +243,19 @@ func TestRoomsMiniflare(t *testing.T) {
 	if _, err := roomsRequest(context.Background(), other, "https://nightcord.de5.net", "GET", managedPath(id, ""), nil); err == nil {
 		t.Fatal("private metadata disclosed")
 	}
-	invitation := roomsCall(t, a, "POST", managedPath(id, "/invites"), map[string]int{"maxUses": 1, "expiresIn": 86400})
+	invitation := roomsCall(t, a, "POST", managedPath(id, "/invites"), map[string]int{"maxUses": 3, "expiresIn": 7200})
 	if !roomSecret.MatchString(invitation.Secret) {
 		t.Fatal("secret")
 	}
-	roomsCall(t, other, "POST", managedPath(id, "/invites/preview"), map[string]string{"secret": invitation.Secret})
+	linkID, linkSecret, err := parseRoomInvite(roomInviteLink(id, invitation.Secret))
+	if err != nil || linkID != id {
+		t.Fatal("generated link cannot be imported")
+	}
+	roomsCall(t, other, "POST", managedPath(linkID, "/invites/preview"), map[string]string{"secret": linkSecret})
+	beforeAccept := roomsCall(t, a, "GET", managedPath(id, "/invites"), nil)
+	if len(beforeAccept.Invites) != 1 || beforeAccept.Invites[0].Uses != 0 || beforeAccept.Invites[0].MaxUses != 3 || beforeAccept.Invites[0].ExpiresAt > time.Now().Add(2*time.Hour+time.Minute).UnixMilli() {
+		t.Fatal("preview consumed invitation or ignored parameters")
+	}
 	accepted := roomsCall(t, other, "POST", managedPath(id, "/invites/accept"), map[string]string{"secret": invitation.Secret})
 	if accepted.Role != "member" {
 		t.Fatal("invite acceptance")

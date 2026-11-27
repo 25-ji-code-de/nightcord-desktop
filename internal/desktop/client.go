@@ -25,22 +25,24 @@ type serverUser struct {
 	IsMobile      bool   `json:"isMobile"`
 }
 type serverEvent struct {
-	Type      string         `json:"type"`
-	Users     []serverUser   `json:"users"`
-	User      serverUser     `json:"user"`
-	Name      string         `json:"name"`
-	Message   string         `json:"message"`
-	Timestamp int64          `json:"timestamp"`
-	Joined    string         `json:"joined"`
-	Quit      string         `json:"quit"`
-	UserID    string         `json:"userId"`
-	Ready     bool           `json:"ready"`
-	Error     string         `json:"error"`
-	Code      string         `json:"code"`
-	Cookies   []*http.Cookie `json:"-"`
-	RequestID string         `json:"requestId"`
-	Ticket    string         `json:"ticket"`
-	Snapshot  *voiceSnapshot `json:"snapshot,omitempty"`
+	Visibility string         `json:"visibility"`
+	Silent     bool           `json:"silent"`
+	Type       string         `json:"type"`
+	Users      []serverUser   `json:"users"`
+	User       serverUser     `json:"user"`
+	Name       string         `json:"name"`
+	Message    string         `json:"message"`
+	Timestamp  int64          `json:"timestamp"`
+	Joined     string         `json:"joined"`
+	Quit       string         `json:"quit"`
+	UserID     string         `json:"userId"`
+	Ready      bool           `json:"ready"`
+	Error      string         `json:"error"`
+	Code       string         `json:"code"`
+	Cookies    []*http.Cookie `json:"-"`
+	RequestID  string         `json:"requestId"`
+	Ticket     string         `json:"ticket"`
+	Snapshot   *voiceSnapshot `json:"snapshot,omitempty"`
 }
 type chatClient struct {
 	base, origin, name, room, token string

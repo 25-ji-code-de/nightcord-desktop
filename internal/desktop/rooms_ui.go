@@ -26,6 +26,7 @@ type roomsJob struct {
 	action, id, secret string
 }
 type roomsState struct {
+	inviteHours, inviteUses                            string
 	scroll                                             ui.ScrollState
 	confirm                                            *roomConfirmation
 	versions                                           map[string]managedRoom
@@ -376,7 +377,7 @@ func (a *desktop) roomsPanel(c *ui.Context) {
 				ui.Text(c, room.ID).FontSize(12).Selectable()
 				ui.Row(c).Gap(8).Wrap().Children(func() {
 					ui.Button(c, "复制房间 ID").OnClick(func() { c.Services().WriteClipboard(room.ID) })
-					ui.Text(c, map[string]string{"owner": "房主", "member": "成员", "": "尚未加入"}[r.role]+" · "+room.Status).FontSize(12)
+					ui.Text(c, map[string]string{"owner": "房主", "member": "成员", "": "尚未加入"}[r.role]+" · "+map[string]string{"active": "开放中", "archived": "已归档"}[room.Status]).FontSize(12)
 					ui.Button(c, "重新读取资料").Disabled(busy).OnClick(func() { r.generatedSecret = ""; a.roomsDo("get", room.ID, nil) })
 				})
 				if r.screen == "preview" {
@@ -399,13 +400,16 @@ func (a *desktop) roomsPanel(c *ui.Context) {
 				})
 				if r.screen == "members" {
 					for _, m := range r.members {
-						ui.Text(c, m.DisplayName+" · "+m.Status).FontSize(14)
+						ui.Text(c, m.DisplayName+" · "+a.managedMemberStatus(m)).FontSize(14)
 						ui.Text(c, m.ID).FontSize(11).Selectable()
 						a.roomMemberActions(c, m, busy)
 					}
 					return
 				}
 				if r.screen == "invites" {
+					if r.role == "owner" {
+						a.roomInviteControls(c, !write || room.Status != "active")
+					}
 					if len(r.invites) == 0 {
 						a.muted(c, "暂无有效邀请。")
 					}
@@ -426,11 +430,7 @@ func (a *desktop) roomsPanel(c *ui.Context) {
 						}
 						a.roomsDo("update", room.ID, r.form)
 					})
-					ui.Button(c, "生成一次邀请（24 小时）").Disabled(!write || room.Status != "active").OnClick(func() { a.roomsDo("invite", room.ID, map[string]int{"maxUses": 1, "expiresIn": 86400}) })
-					if r.generatedSecret != "" {
-						ui.Text(c, "邀请密钥仅此时可复制。请仅分享给希望加入的人。").FontSize(12).Wrap()
-						ui.Button(c, "复制房间邀请").OnClick(func() { c.Services().WriteClipboard(room.ID + " " + r.generatedSecret) })
-					}
+					a.roomInviteControls(c, !write || room.Status != "active")
 				}
 			default:
 				ui.Row(c).Gap(8).Children(func() {
@@ -445,21 +445,23 @@ func (a *desktop) roomsPanel(c *ui.Context) {
 					})
 				})
 				ui.Text(c, "房间 ID 或邀请").FontSize(14).Bold()
-				ui.TextInput(c, &r.joinID).Label("用户房 ID 或邀请").Placeholder("r_… 或 r_… 邀请密钥").FillWidth().Disabled(busy)
+				ui.TextInput(c, &r.joinID).Label("用户房 ID 或邀请").Placeholder("房间 ID 或 https://nightcord.de5.net/…").FillWidth().Disabled(busy)
 				ui.Row(c).Gap(8).Children(func() {
 					ui.Button(c, "查看 / 预览邀请").Disabled(busy).OnClick(func() {
-						parts := strings.Fields(r.joinID)
-						if len(parts) < 1 || len(parts) > 2 {
-							r.problem = "请输入房间 ID，或房间 ID 加邀请密钥"
+						id, secret, err := parseRoomInvite(r.joinID)
+						if err != nil {
+							r.problem = err.Error()
 							return
 						}
-						r.joinSecret = ""
-						if len(parts) == 2 {
-							r.joinSecret = parts[1]
-							a.roomsDo("preview", parts[0], nil)
+						r.joinSecret = secret
+						// Discard the pasted secret once parsed; keep it only for this preview.
+						r.joinID = id
+						if secret != "" {
+							a.roomsDo("preview", id, nil)
 						} else {
-							a.roomsDo("get", parts[0], nil)
+							a.roomsDo("get", id, nil)
 						}
+
 					})
 				})
 				for _, section := range []struct {

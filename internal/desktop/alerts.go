@@ -356,6 +356,7 @@ func (a *desktop) queuePresence(id, name string, online bool) {
 	a.alerts.transitions[id] = presenceChange{Name: name, Online: online, Due: time.Now().Add(delay)}
 }
 func (a *desktop) pollAlerts(c *ui.Context) {
+	a.pollManagedPresence(c)
 	for id, change := range a.alerts.transitions {
 		if time.Now().Before(change.Due) {
 			c.After(100 * time.Millisecond)

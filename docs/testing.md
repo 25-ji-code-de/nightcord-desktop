@@ -65,7 +65,7 @@ python scripts/compare-screenshots.py
 已安装依赖的 Nightcord backend 与 SEKAI Pass checkout 可启动本地真实 Worker 测试。脚本只执行 dry-run 编译、临时数据库和 loopback 请求：
 
 ```sh
-node scripts/account-backend-smoke.mjs ../nightcord-work/backend /path/to/sekai-pass --dm
+node scripts/account-backend-smoke.mjs ../nightcord-work/backend /path/to/sekai-pass --dm # 含显示状态多连接同步
 node scripts/account-backend-smoke.mjs ../nightcord-work/backend /path/to/sekai-pass --rooms
 node scripts/account-backend-smoke.mjs ../nightcord-work/backend /path/to/sekai-pass --room-chat
 ```
