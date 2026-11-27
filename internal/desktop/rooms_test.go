@@ -275,4 +275,35 @@ func TestRoomsMiniflare(t *testing.T) {
 	if len(roomsCall(t, b, "GET", "/api/me/rooms", nil).Rooms) != 0 {
 		t.Fatal("member directory stale")
 	}
+	// Complete the web room-management operations against the actual Worker.
+	time.Sleep(5100 * time.Millisecond)
+	roomsCall(t, a, "POST", managedPath(id, "/members/"+other.profile.ID+"/ban"), map[string]any{})
+	if _, err := roomsRequest(context.Background(), other, accountOrigin, "GET", managedPath(id, ""), nil); err == nil {
+		t.Fatal("banned member retained access")
+	}
+	time.Sleep(5100 * time.Millisecond)
+	roomsCall(t, a, "POST", managedPath(id, "/members/"+other.profile.ID+"/unban"), map[string]any{})
+	if _, err := roomsRequest(context.Background(), other, accountOrigin, "GET", managedPath(id, ""), nil); err == nil {
+		t.Fatal("unban silently restored membership")
+	}
+	time.Sleep(5100 * time.Millisecond)
+	fresh := roomsCall(t, a, "POST", managedPath(id, "/invites"), map[string]int{"maxUses": 1, "expiresIn": 86400})
+	roomsCall(t, other, "POST", managedPath(id, "/invites/accept"), map[string]string{"secret": fresh.Secret})
+	time.Sleep(5100 * time.Millisecond)
+	transferred := roomsCall(t, a, "POST", managedPath(id, "/transfer"), map[string]string{"accountId": other.profile.ID})
+	if transferred.Role != "member" || transferred.Room.OwnerID != other.profile.ID {
+		t.Fatal("transfer ownership")
+	}
+	time.Sleep(5100 * time.Millisecond)
+	if _, err := roomsRequest(context.Background(), a, accountOrigin, "POST", managedPath(id, "/archive"), map[string]any{}); err == nil {
+		t.Fatal("former owner archived room")
+	} else if failure, ok := err.(*roomsError); !ok || failure.Code != "owner_required" {
+		t.Fatal("expected permission denial", err)
+	}
+	roomsCall(t, other, "POST", managedPath(id, "/members/"+a.profile.ID+"/remove"), map[string]any{})
+	archived := roomsCall(t, other, "POST", managedPath(id, "/archive"), map[string]any{})
+	if archived.Room.Status != "archived" {
+		t.Fatal("archive did not persist")
+	}
+
 }

@@ -19,6 +19,7 @@ Native Windows client for Nightcord, built with Go and MyGo.
 
 支持 Windows x64。发布后可从 [Releases](https://github.com/25-ji-code-de/nightcord-desktop/releases) 获取便携包；解压后运行 `nightcord-desktop.exe`，将 `opus.dll` 保留在同一目录。内置登录和网页浏览需要 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
 
+- 设置包含外观、声音与免打扰、消息提醒、成员动态分类；支持原版提示音、应用内提醒及公共房成员关注。
 - 主聊天和工具界面使用 Go 原生控件，窗口右上角圆点控制最小化、最大化和关闭。
 - 登录后从纸飞机入口查看私信，从成员资料卡发起申请；“用户房”入口支持创建、加入、邀请管理和独立聊天。详见[私信与用户房](docs/account-features.md)。
 - 支持访客和 SEKAI Pass。授权采用 PKCE 与应用协议回调，不监听固定 TCP 端口；凭据由 Windows DPAPI 加密保存并在启动时恢复。

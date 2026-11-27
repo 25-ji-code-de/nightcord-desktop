@@ -52,6 +52,7 @@ func (a *desktop) bindAccountFeatures(user serverUser) {
 }
 
 func (a *desktop) closeAccountFeatures() {
+	a.resetAlertFeedback()
 	a.closeDM()
 	a.closeRooms()
 	a.pass = nil

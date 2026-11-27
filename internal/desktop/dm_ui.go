@@ -24,6 +24,7 @@ type dmJob struct {
 	kind, id string
 }
 type dmState struct {
+	historyLoaded         bool
 	auth                  *passSession
 	origin                string
 	watch                 *dmWatch
@@ -38,6 +39,7 @@ type dmState struct {
 }
 
 func (a *desktop) closeDM() {
+	a.clearAlertScope(a.alertScopeFor("dm", a.dm.selected))
 	if a.dm.watch != nil {
 		a.dm.watch.cancel()
 	}
@@ -100,6 +102,7 @@ func (a *desktop) selectDM(id string) {
 		return
 	}
 	a.dm.selected = id
+	a.dm.historyLoaded = false
 	a.dm.messages = nil
 	a.dm.more = false
 	a.dm.problem = ""
@@ -287,6 +290,7 @@ noticesDone:
 				}
 			}
 			if cv := a.dmSelected(); cv != nil && cv.Hidden {
+				a.clearAlertScope(a.alertScopeFor("dm", d.selected))
 				d.messages = nil
 				d.more = false
 			}
@@ -299,12 +303,16 @@ noticesDone:
 				break
 			}
 			if cv := a.dmSelected(); job.id == d.selected && cv != nil && !cv.Hidden {
+				if job.kind == "refresh" && d.historyLoaded {
+					a.directMessageAlerts(r.response.Messages)
+				}
 				a.mergeDM(r.response.Messages)
 				if r.response.Message != nil {
 					a.mergeDM([]dmMessage{*r.response.Message})
 					d.list.ScrollToEnd()
 				}
 				if job.kind == "history" || job.kind == "older" {
+					d.historyLoaded = true
 					d.more = r.response.More
 				}
 				if job.kind == "refresh" && r.response.More {

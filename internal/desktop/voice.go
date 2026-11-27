@@ -19,6 +19,13 @@ func (a *desktop) joinVoice() {
 	client = newVoiceClient(a.client, func(update voiceUpdate) {
 		a.post(func() {
 			if a.voice == client {
+				if a.voiceJoined != update.Joined {
+					if update.Joined {
+						a.entryEffect("join")
+					} else {
+						a.entryEffect("quit")
+					}
+				}
 				a.voiceState = update
 				a.voiceJoined = update.Joined
 				a.voiceMuted = !update.Microphone
@@ -33,6 +40,9 @@ func (a *desktop) leaveVoice() {
 	if a.voice != nil {
 		a.voice.close()
 		a.voice = nil
+	}
+	if a.voiceJoined {
+		a.entryEffect("quit")
 	}
 	a.voiceJoined = false
 	a.voiceMuted = true

@@ -255,7 +255,11 @@ func TestPanelLayouts(t *testing.T) {
 					wantWidth = float32(size[0])
 				}
 				if panel.key == "settings" {
-					if !ok || r.W != min(float32(640), float32(size[0]-32)) || r.X < 0 || r.Y < 0 || r.Y+r.H > float32(size[1]) {
+					expected := min(float32(640), float32(size[0]-32))
+					if size[0] >= 769 {
+						expected = min(float32(900), float32(size[0]-48))
+					}
+					if !ok || r.W != expected || r.X < 0 || r.Y < 0 || r.Y+r.H > float32(size[1]) {
 						t.Fatalf("modal bounds: %+v", r)
 					}
 					click(t, tt, "关闭设置")

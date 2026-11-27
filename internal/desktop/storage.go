@@ -36,13 +36,14 @@ type savedGuest struct {
 	Cookies  []*http.Cookie `json:"cookies"`
 }
 type savedState struct {
-	Version        int                   `json:"version"`
-	Palette        string                `json:"palette"`
-	Rounded        bool                  `json:"rounded"`
-	ClassicMembers bool                  `json:"classic_members"`
-	IOSLayout      bool                  `json:"ios_layout"`
-	Scopes         map[string]savedScope `json:"scopes"`
-	Guests         map[string]savedGuest `json:"guests"`
+	Alerts         map[string]*alertPreferences `json:"alerts,omitempty"`
+	Version        int                          `json:"version"`
+	Palette        string                       `json:"palette"`
+	Rounded        bool                         `json:"rounded"`
+	ClassicMembers bool                         `json:"classic_members"`
+	IOSLayout      bool                         `json:"ios_layout"`
+	Scopes         map[string]savedScope        `json:"scopes"`
+	Guests         map[string]savedGuest        `json:"guests"`
 	// Version 1 data belongs to the archive's offline fixture only.
 	Tasks        []task       `json:"tasks,omitempty"`
 	ReadMessages map[int]bool `json:"read_messages,omitempty"`
@@ -101,6 +102,7 @@ func (a *desktop) loadState(path string) error {
 	} else if guest := a.guestSessions[a.serverURL]; guest.Nickname != "" {
 		a.nickname = guest.Nickname
 	}
+	a.alertPreferences = saved.Alerts
 	a.storagePath = path
 	a.applyAppearance()
 	return nil
@@ -197,7 +199,7 @@ func (a *desktop) persist() {
 	if key != "" {
 		a.scopes[key] = a.snapshotScope()
 	}
-	saved := savedState{Version: 2, Palette: a.paletteName, Rounded: a.rounded, ClassicMembers: a.classicMembers, IOSLayout: a.iosLayout, Scopes: a.scopes, Guests: a.guestSessions}
+	saved := savedState{Alerts: a.alertPreferences, Version: 2, Palette: a.paletteName, Rounded: a.rounded, ClassicMembers: a.classicMembers, IOSLayout: a.iosLayout, Scopes: a.scopes, Guests: a.guestSessions}
 	data, err := json.MarshalIndent(saved, "", "  ")
 	if err == nil {
 		err = atomicSave(a.storagePath, data)

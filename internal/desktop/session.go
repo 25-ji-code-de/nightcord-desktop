@@ -21,6 +21,7 @@ func (a *desktop) post(fn func()) {
 }
 func (a *desktop) shutdown() {
 	a.stopOnce.Do(func() {
+		a.resetAlertFeedback()
 		a.cancelOAuth()
 		a.closeAccountFeatures()
 		if a.browser != nil {
@@ -41,6 +42,7 @@ func (a *desktop) shutdown() {
 	})
 }
 func (a *desktop) connect() {
+	a.resetAlertFeedback()
 	if a.connecting {
 		return
 	}
@@ -117,6 +119,7 @@ func (a *desktop) receive(e serverEvent) {
 		return
 	}
 	if e.Type == "connection-error" {
+		a.resetAlertFeedback()
 		a.connected = false
 		a.connecting = false
 		a.sending = false
@@ -166,6 +169,10 @@ func (a *desktop) receive(e serverEvent) {
 		a.members = members
 	}
 	if e.Ready {
+		if !a.connected {
+			a.observePresence(true)
+			a.entryEffect("enter")
+		}
 		a.connected = true
 		a.connecting = false
 		a.connectionError = ""
@@ -192,6 +199,9 @@ func (a *desktop) receive(e serverEvent) {
 				a.members = append(a.members[:i], a.members[i+1:]...)
 			}
 		}
+	}
+	if a.connected {
+		a.observePresence(false)
 	}
 	if e.Message != "" && e.Timestamp > 0 {
 		acknowledged := a.connected && a.sending && len(a.members) > 0 && e.User.ID == a.members[0].id && e.Message == a.pendingMessage
@@ -235,6 +245,10 @@ func (a *desktop) receive(e serverEvent) {
 		when := time.UnixMilli(e.Timestamp)
 		mentions, everyone := a.messageMentions(e.Message)
 		a.messages = append(a.messages, message{id: int(e.Timestamp), author: author, when: when.Format("15:04:05"), date: when.Format("2006-01-02"), body: body, mentions: mentions, everyone: everyone})
+		if a.connected {
+			m := a.messages[len(a.messages)-1]
+			a.deliverAlert(a.alertScopeFor("chat", a.roomName), "chat", m.id, m.author.name, m.body, a.messageAlertReasons(m))
+		}
 		if a.list.AtEnd() {
 			a.list.ScrollToEnd()
 		}

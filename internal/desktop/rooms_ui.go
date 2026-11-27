@@ -26,6 +26,9 @@ type roomsJob struct {
 	action, id, secret string
 }
 type roomsState struct {
+	scroll                                             ui.ScrollState
+	confirm                                            *roomConfirmation
+	versions                                           map[string]managedRoom
 	auth                                               *passSession
 	origin                                             string
 	config                                             roomsResponse
@@ -82,6 +85,9 @@ func (a *desktop) roomsDo(action, id string, body any) {
 			return
 		}
 		body = map[string]string{"secret": job.secret}
+	}
+	if action == "get" || action == "list" {
+		r.confirm = nil
 	}
 	r.job = job
 	r.problem = ""
@@ -172,6 +178,7 @@ func (a *desktop) pollRooms(c *ui.Context) {
 					a.closeManagedChat()
 				}
 				r.current = nil
+				r.confirm = nil
 				r.role = ""
 				r.members = nil
 				r.invites = nil
@@ -221,8 +228,17 @@ func (a *desktop) pollRooms(c *ui.Context) {
 			r.screen = "detail"
 		}
 		if result.response.Room != nil {
-			r.current = result.response.Room
-			r.role = result.response.Role
+			room := a.acceptRoomMetadata(*result.response.Room)
+			r.current = &room
+			if result.response.Room.Revision >= room.Revision {
+				r.role = result.response.Role
+			}
+			if r.role != "" && r.auth != nil {
+				r.role = "member"
+				if room.OwnerID == r.auth.profile.ID {
+					r.role = "owner"
+				}
+			}
 			r.form = roomSettings{Name: r.current.Name, Description: r.current.Description, Discoverability: r.current.Discoverability, JoinPolicy: r.current.JoinPolicy}
 		}
 		if job.action != "list" && job.action != "members" {
@@ -244,6 +260,15 @@ func (a *desktop) pollRooms(c *ui.Context) {
 		if job.action == "invite" && result.response.Secret != "" {
 			r.generatedSecret = result.response.Secret
 			r.screen = "detail"
+		}
+		if memberMutation(job.action) {
+			r.generatedSecret = ""
+			r.invites = nil
+			a.roomsDo("members", job.id, nil)
+		}
+		if job.action == "archive" {
+			r.generatedSecret = ""
+			r.invites = nil
 		}
 		if strings.HasSuffix(job.action, "/revoke") {
 			r.generatedSecret = ""
@@ -285,7 +310,7 @@ func (a *desktop) roomsPanel(c *ui.Context) {
 	r := &a.rooms
 	ui.Column(c.Key(fmt.Sprintf("rooms-%d", a.roomsEpoch))).Label("用户房管理").Grow(1).MinWidth(0).FillHeight().Children(func() {
 		a.accountPanelHeader(c, "用户房", "返回聊天", func() { a.goChat(false) })
-		ui.Scroll(c).Grow(1).MinHeight(0).Padding(20).Gap(12).Children(func() {
+		ui.Scroll(c).TrackScroll(&r.scroll).Grow(1).MinHeight(0).Padding(20).Gap(12).Children(func() {
 			if a.pass == nil {
 				a.empty(c, "登录后管理用户房", "使用 SEKAI Pass 创建房间或加入已有房间。")
 				ui.Button(c, "登录 SEKAI Pass").OnClick(a.openConnection)
@@ -327,6 +352,7 @@ func (a *desktop) roomsPanel(c *ui.Context) {
 					a.roomsDo("list", "", nil)
 				})
 			}
+			a.roomActionConfirmation(c)
 			switch r.screen {
 			case "create":
 				ui.Text(c, "创建用户房").FontSize(20).Bold()
@@ -375,6 +401,7 @@ func (a *desktop) roomsPanel(c *ui.Context) {
 					for _, m := range r.members {
 						ui.Text(c, m.DisplayName+" · "+m.Status).FontSize(14)
 						ui.Text(c, m.ID).FontSize(11).Selectable()
+						a.roomMemberActions(c, m, busy)
 					}
 					return
 				}
@@ -389,6 +416,7 @@ func (a *desktop) roomsPanel(c *ui.Context) {
 					return
 				}
 				if r.role == "owner" {
+					ui.Button(c, "归档房间").Disabled(busy || room.Status != "active").OnClick(func() { a.askRoomAction("archive", "", room.Name, "归档房间") })
 					ui.Divider(c)
 					a.roomsSettings(c, !write || room.Status != "active")
 					ui.PrimaryButton(c, "保存房间资料").Disabled(!write || room.Status != "active").OnClick(func() {

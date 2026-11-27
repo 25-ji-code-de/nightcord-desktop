@@ -26,7 +26,7 @@ def copy_asset(source, destination):
 
 for name in ['nightcord-desktop.exe', 'opus.dll']:
     copy_asset(root / 'build' / name, dist / name)
-for name in ['README.md', 'LICENSE', 'NOTICE', 'THIRD_PARTY.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CODE_OF_CONDUCT.md']:
+for name in ['README.md', 'PROGRESS.md', 'LICENSE', 'NOTICE', 'THIRD_PARTY.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CODE_OF_CONDUCT.md']:
     copy_asset(root / name, dist / name)
 shutil.copytree(root / 'docs', dist / 'docs')
 for path in (root / 'licenses').iterdir():

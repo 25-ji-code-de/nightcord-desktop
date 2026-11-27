@@ -46,7 +46,7 @@ func (a *desktop) profileDialog(c *ui.Context) {
 				}
 				ui.Text(c, bio).FontSize(14).LineHeight(1.6)
 				a.muted(c, "Nightcord · # 作业")
-				ui.Row(c).Gap(8).Children(func() {
+				ui.Row(c).Gap(8).Wrap().Children(func() {
 					if m.id == a.members[0].id {
 						ui.Button(c, "外观设置").OnClick(func() { a.profileOpen = false; a.settingsOpen = true })
 						if m.profile.Authenticated || a.oauth != nil {
@@ -59,6 +59,7 @@ func (a *desktop) profileDialog(c *ui.Context) {
 						}
 					} else {
 						ui.PrimaryButton(c, "提及成员").Label("资料卡提及").OnClick(func() { a.profileOpen = false; a.insertMention(m, c) })
+						a.followMember(c, m)
 						ui.Button(c, "发送私信").Disabled(a.pass == nil || !m.profile.Authenticated).OnClick(func() { a.profileOpen = false; a.createDM(m) })
 					}
 				})

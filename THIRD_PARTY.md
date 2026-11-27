@@ -22,3 +22,5 @@
 - `assets/application/nightcord.png` 原样取自 Nightcord 的 `icons/icon-512.png`，AGPL-3.0-only；ICO 由原图缩放生成，资源编译后嵌入 Windows EXE。来源哈希与重建步骤见该目录 README。
 
 资源路径相对于 `internal/desktop/`。`scripts/release.ps1` / `scripts/package.py` 同时打包应用源代码、脚本、所需资源及 Opus 源码。WebView2 Runtime 由系统提供，不随应用分发。
+
+- 本地提示音来自网页版 `c3fc4a3`：五种原创消息／成员动态旋律及原有进房／语音进出音效，转换为 48 kHz 双声道 PCM。来源、哈希与重建方法见 [提示音资源](internal/desktop/assets/sounds/README.md)。新增四个设置分类图标来自历史原生版 `9a9b82f`，沿用 Nightcord / Lucide 来源许可。

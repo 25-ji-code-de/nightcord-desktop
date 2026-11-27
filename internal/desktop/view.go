@@ -31,6 +31,7 @@ drained:
 	a.pollDM(c)
 	a.pollRooms(c)
 	a.pollManagedChat(c)
+	a.pollAlerts(c)
 	if c.Preferences().ReduceMotion {
 		c.DisableAnimations()
 	}
@@ -73,6 +74,7 @@ drained:
 			panel.Absolute().Left(0).Top(0).Bottom(0).Width(min(float32(336), width-24)).Transition(ui.ElementTransition{Duration: 220 * time.Millisecond, ExitDuration: 220 * time.Millisecond, Enter: &ui.Motion{X: -336, Opacity: 1}, Exit: &ui.Motion{X: -336, Opacity: 1}}).Children(func() { ui.Row(c).Fill().Children(func() { a.navigation(c); a.memberPanel(c) }) })
 		})
 	}
+	a.notificationOverlay(c)
 	a.settingsPanel(c)
 	a.profileDialog(c)
 	a.voiceDialog(c)

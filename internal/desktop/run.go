@@ -103,6 +103,8 @@ func Run() {
 			Content:         ui.View(a.view),
 		})
 		a.window = window
+		window.OnFocus(func() { a.post(func() { a.windowAway = false }) })
+		window.OnBlur(func() { a.post(func() { a.windowAway = true }) })
 		if err := window.SetIcon(applicationIcon); err != nil {
 			log.Printf("set application icon: %v", err)
 		}

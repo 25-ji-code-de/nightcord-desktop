@@ -31,6 +31,15 @@ type completionState struct {
 }
 
 type desktop struct {
+	settingsPage                                                   string
+	settingsScroll                                                 ui.ScrollState
+	settingsTabs                                                   [4]ui.Handle
+	settingsClose                                                  ui.Handle
+	settingsWasOpen, settingsWide, settingsFocus, settingsFocusTab bool
+	alertPreferences                                               map[string]*alertPreferences
+	alerts                                                         alertState
+	windowAway                                                     bool
+
 	pass                                                        *passSession
 	dm                                                          dmState
 	rooms                                                       roomsState
@@ -324,23 +333,7 @@ func (a *desktop) jumpTo(id int) {
 	}
 }
 
-func (a *desktop) isMention(m message) bool {
-	if len(a.members) == 0 {
-		return false
-	}
-	if m.author.id == a.members[0].id {
-		return false
-	}
-	if m.everyone {
-		return true
-	}
-	for _, id := range m.mentions {
-		if id == a.members[0].id {
-			return true
-		}
-	}
-	return false
-}
+func (a *desktop) isMention(m message) bool { return len(a.messageAlertReasons(m)) > 1 }
 
 func (a *desktop) unreadCount() int {
 	n := 0

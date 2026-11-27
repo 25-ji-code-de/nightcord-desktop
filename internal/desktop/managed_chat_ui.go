@@ -29,6 +29,7 @@ type managedChatState struct {
 }
 
 func (a *desktop) closeManagedChat() {
+	a.clearAlertScope(a.alertScopeFor("room-chat", a.managedChat.room.ID))
 	if a.managedChat.conn != nil {
 		a.managedChat.conn.cancel()
 	}
@@ -171,6 +172,7 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 		select {
 		case e := <-d.conn.events:
 			if e.err != nil {
+				a.clearAlertScope(a.alertScopeFor("room-chat", d.room.ID))
 				d.conn.cancel()
 				d.conn = nil
 				d.ready = false
@@ -194,7 +196,7 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 				d.ready = true
 				d.status = "用户房已连接"
 				d.mode = e.mode
-				d.room = *f.Room
+				d.room = a.acceptRoomMetadata(*f.Room)
 				d.online = f.Online
 				if e.initial {
 					d.more = f.More
@@ -204,9 +206,12 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 				d.online = f.Online
 			case "changed":
 				if f.Room != nil {
-					d.room = *f.Room
+					d.room = a.acceptRoomMetadata(*f.Room)
 				}
 			case "message", "ack":
+				if f.Type == "message" && d.ready {
+					a.managedMessageAlert(*f.Message)
+				}
 				a.mergeManaged([]managedMessage{*f.Message})
 			case "history":
 				if f.RequestID == d.historyRequest {

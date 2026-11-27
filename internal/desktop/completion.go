@@ -215,6 +215,7 @@ func (a *desktop) mentionAt(body string, i int) (member, int) {
 }
 
 func (a *desktop) messageMentions(body string) ([]string, bool) {
+	body = alertLiterals.ReplaceAllString(body, "")
 	var ids []string
 	everyone := false
 	seen := map[string]bool{}

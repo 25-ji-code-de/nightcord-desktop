@@ -1,0 +1,42 @@
+{
+  "message": {
+    "source": "se_notify_message.mp3",
+    "source_sha256": "9eb2292d00aaa2196bf9cb392054872dd58d390d975e584f0b1d6c9b834ce729",
+    "pcm_sha256": "63dc9c21cc243f0fef8794b427b27591ce541e47d980570a5b72bee6380b69ba"
+  },
+  "mention": {
+    "source": "se_notify_mention.mp3",
+    "source_sha256": "9952f9172cfb17d6eeb51981318ec423d322ac242bf9ede322c4c2b015ca2837",
+    "pcm_sha256": "6a599eed25e78094806562c1116ea6e717d7b820fc8cdcef140c2494ef6b9a8d"
+  },
+  "reply": {
+    "source": "se_notify_reply.mp3",
+    "source_sha256": "5f69786aedf880e3b3dc9a42df97e9f7fc27de0c62def2c718d37054ea4282ba",
+    "pcm_sha256": "6ac41f34a1f35d411822d76f3e1b92fe7288e1af3e7e4b5f192fb06fe1309bb8"
+  },
+  "online": {
+    "source": "se_notify_online.mp3",
+    "source_sha256": "d8b96b983ec508251f4328c1d228b41338c4405f7e992ce72e8a0c9c7aabaf0a",
+    "pcm_sha256": "bd4e36edf08456b8003b0316e98c02845afe3c6fe176cfff7a256b496a4de140"
+  },
+  "offline": {
+    "source": "se_notify_offline.mp3",
+    "source_sha256": "01654f7084f90cdf61c18a7e969868b0e209efeef139ffcdd6ef7a1877529d12",
+    "pcm_sha256": "88cbbfd4b21490fafcbc40ce38a604d19f10d24d981652c13492930d220af11e"
+  },
+  "enter": {
+    "source": "se_nightcord_enter.mp3",
+    "source_sha256": "91933c1715f52a54b4e1d4352230e213265f87ace5e2922d58aac8a1cf2f33e2",
+    "pcm_sha256": "fe69cbf1980d41d716885cb66ae672699ef06500ec0f4708adc67a96739e9689"
+  },
+  "join": {
+    "source": "se_cord.mp3",
+    "source_sha256": "adff64a7fd2d0a99c8f82529dada45d8312ade7d9881a94fe619e5fc8f1a08f5",
+    "pcm_sha256": "65bca45de6d47398e2460fd0222872769b325e4673fb653dbe36d4e80504123b"
+  },
+  "quit": {
+    "source": "se_dcord.mp3",
+    "source_sha256": "3a372df335dbbdc88d217e8016de54b37e4e90861477e53efb8ee5410cca2109",
+    "pcm_sha256": "7bee73eada6e5d8e812b7bca686afedd69bcf5decc75b582baa1a1b8f6099b9e"
+  }
+}
