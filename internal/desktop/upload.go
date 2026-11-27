@@ -45,12 +45,37 @@ func jsonPost(ctx context.Context, client *http.Client, endpoint, token string, 
 	}
 	return json.NewDecoder(io.LimitReader(res.Body, 4<<20)).Decode(out)
 }
-func uploadAttachment(path, kind, token string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
-	defer cancel()
-	return uploadFile(ctx, &http.Client{Timeout: 15 * time.Minute}, "https://storage.nightcord.de5.net", path, kind, token)
-}
 func uploadFile(ctx context.Context, client *http.Client, base, path, kind, token string) (string, error) {
+	return uploadFileProgress(ctx, client, base, path, kind, token, nil)
+}
+
+type uploadProgress struct {
+	stage       string
+	sent, total int64
+}
+
+type uploadCounter struct {
+	target      io.Writer
+	ctx         context.Context
+	sent, total int64
+	report      func(uploadProgress)
+	last        time.Time
+}
+
+func (w *uploadCounter) Write(p []byte) (int, error) {
+	if err := w.ctx.Err(); err != nil {
+		return 0, err
+	}
+	n, err := w.target.Write(p)
+	w.sent += int64(n)
+	if w.report != nil && (time.Since(w.last) >= 100*time.Millisecond || w.sent == w.total) {
+		w.report(uploadProgress{stage: "transfer", sent: w.sent, total: w.total})
+		w.last = time.Now()
+	}
+	return n, err
+}
+
+func uploadFileProgress(ctx context.Context, client *http.Client, base, path, kind, token string, report func(uploadProgress)) (string, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return "", err
@@ -68,6 +93,9 @@ func uploadFile(ctx context.Context, client *http.Client, base, path, kind, toke
 	}
 	if info.Size() > 800<<20 {
 		return "", errors.New("单次上传最大 800 MiB")
+	}
+	if report != nil {
+		report(uploadProgress{stage: "prepare", total: info.Size()})
 	}
 	mediaType := mime.TypeByExtension(filepath.Ext(path))
 	if mediaType == "" {
@@ -100,8 +128,11 @@ func uploadFile(ctx context.Context, client *http.Client, base, path, kind, toke
 		return "", err
 	}
 	endpoint, err := url.Parse(init.Upload.URL)
-	if err != nil || endpoint.Scheme != "https" {
+	if err != nil || endpoint.Scheme != "https" || endpoint.Host == "" || endpoint.User != nil {
 		return "", errors.New("上传服务返回了无效地址")
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
 	}
 	reader, writer := io.Pipe()
 	form := multipart.NewWriter(writer)
@@ -117,7 +148,7 @@ func uploadFile(ctx context.Context, client *http.Client, base, path, kind, toke
 		}
 		part, err := form.CreateFormFile("file", info.Name())
 		if err == nil {
-			_, err = io.Copy(part, f)
+			_, err = io.Copy(&uploadCounter{target: part, ctx: ctx, total: info.Size(), report: report}, f)
 		}
 		if err == nil {
 			err = form.Close()
@@ -144,6 +175,12 @@ func uploadFile(ctx context.Context, client *http.Client, base, path, kind, toke
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
 		return "", fmt.Errorf("上传失败（%d）", res.StatusCode)
 	}
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	if report != nil {
+		report(uploadProgress{stage: "finalize", sent: info.Size(), total: info.Size()})
+	}
 	var result struct {
 		UUID string `json:"uuid"`
 	}
@@ -152,6 +189,12 @@ func uploadFile(ctx context.Context, client *http.Client, base, path, kind, toke
 	}
 	if !uuidPattern.MatchString(result.UUID) {
 		return "", errors.New("资源 ID 无效")
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	if report != nil {
+		report(uploadProgress{stage: "done", sent: info.Size(), total: info.Size()})
 	}
 	if storageKind == "image" {
 		return "<$SEKAI:Image:" + dimensions + ":" + result.UUID + ">", nil

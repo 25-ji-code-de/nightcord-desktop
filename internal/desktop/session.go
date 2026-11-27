@@ -21,6 +21,7 @@ func (a *desktop) post(fn func()) {
 }
 func (a *desktop) shutdown() {
 	a.stopOnce.Do(func() {
+		a.clearUpload()
 		a.resetAlertFeedback()
 		a.cancelOAuth()
 		a.closeAccountFeatures()

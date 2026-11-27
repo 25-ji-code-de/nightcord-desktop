@@ -82,3 +82,11 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/conversation-media" go test ./internal/desktop -
 会话与媒体回归覆盖 Unicode／光标范围、候选键盘与鼠标操作、回复保留、账号隔离、历史插入后的滚动锚点、分组复制、图片失败重试、自然比例校正，以及缩放／滚轮／捏合／拖动／键盘／Escape。图片测试通过 loopback HTTP 服务返回 PNG，不依赖生产图片上传；可选截图路径请使用绝对路径。
 
 用户房提及回归使用本地分页成员接口，验证同名账号、在线排序、排除封禁／自己、旧请求取消、读取失败与 Enter 等待行为。引用定位测试分别覆盖 HTTP 私信和用户房 WS 事件，验证连续历史页、停止条件、取消后的响应、返回阅读位置和查找期间暂停已读。真实 `--room-chat` 联调另验证正式成员读取、身份提及消息保存及历史回读。
+
+## 上传与媒体任务回归
+
+```sh
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/upload-media" go test ./internal/desktop -run 'TestUpload|TestViewerOriginalPixels|TestFileCardMetadataAndCopy' -count=1
+```
+
+本地 TLS 服务覆盖上传初始化、签名传输、保存确认三个阶段，验证传输计数、取消与管道退出、失败重试、Unicode 选区插入、期间编辑草稿、256 字符限制和身份切换后的迟到响应。测试不上传生产文件。大图夹具验证 3200 像素原尺寸解码、旋转／复位与平移，文件卡片验证 360px 下长文件名和链接复制。

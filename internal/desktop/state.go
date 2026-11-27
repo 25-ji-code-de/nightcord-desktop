@@ -113,7 +113,7 @@ type desktop struct {
 	iosLayout                                                   bool
 	formatOpen, attachmentOpen                                  bool
 	format                                                      formatEditor
-	uploading                                                   bool
+	upload                                                      *attachmentUpload
 	profile                                                     member
 	voiceOpen, voiceJoined, voiceMuted, voiceSpeaking           bool
 	draft                                                       string

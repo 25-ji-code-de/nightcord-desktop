@@ -363,36 +363,7 @@ func (a *desktop) messageBlock(c *ui.Context, p sekaiPart, key string) {
 	case "embed":
 		a.embedCard(c, p)
 	case "files":
-		source := safeResource(p.text, "files")
-		if source == "" {
-			ui.Text(c, p.raw)
-			return
-		}
-		title := p.desc["name"]
-		if title == "" {
-			title = source
-		}
-		ui.Column(c).MaxWidth(400).FillWidth().Padding(12).Gap(6).Radius(a.radius(8)).Background(alpha(a.colors.navigation, .4)).Border(1, alpha(a.theme.Text, .1)).Children(func() {
-			a.webLink(c, title, source).FontSize(14).FontWeight(600).TextColor(a.theme.Accent)
-			if p.desc["desc"] != "" {
-				ui.Text(c, p.desc["desc"]).FontSize(12).TextColor(a.theme.TextMuted)
-			}
-			info := p.desc["type"]
-			if size := p.desc["size"]; size != "" {
-				label := size + " kB"
-				if n, err := strconv.ParseFloat(size, 64); err == nil && n >= 1024 {
-					label = fmt.Sprintf("%.1f MB", n/1024)
-				}
-				if info != "" {
-					info += " · "
-				}
-				info += label
-			}
-			if info != "" {
-				ui.Text(c, info).FontSize(11).TextColor(a.theme.TextMuted)
-			}
-			a.webLink(c, "打开", source).FontSize(12)
-		})
+		a.fileCard(c, p)
 	case "code":
 		a.codeBlock(c, p, key)
 	}
