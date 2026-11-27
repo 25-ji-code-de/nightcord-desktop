@@ -13,6 +13,7 @@ names += [f'navigation-{classic}-{width}' for width in [320, 360, 760, 1200] for
 names += [f'activity-{width}' for width in [320, 360, 760, 1200]]
 names += [f'voice-{state}-{width}' for state in ['idle', 'busy', 'listening', 'microphone', 'error', 'panel', 'speaking'] for width in [320, 360, 760, 1200]]
 names += [f'tools-{panel}-{width}' for panel in ['search', 'inbox', 'help', 'focus', 'filters'] for width in [320, 360, 760, 1200]]
+names += [f'tools-page-{state}-{panel}-{width}' for state in ['end','more'] for panel in ['search','inbox'] for width in [360,1200]]
 names += ['chat-360'] + [f'chat-hover-{width}' for width in [360, 760, 1200]]
 names += [f'{panel}-{state}-{width}' for width in [1200,900,760] for panel,states in [('search',['filters','author','empty']),('help',['search','disclaimer','legal']),('settings',['indigo','square'])] for state in states]
 names += [f'tasks-{state}-{width}' for width in [1200, 900, 760] for state in ['empty', 'filled', 'printed', 'clock', 'red']]

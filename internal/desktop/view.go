@@ -43,6 +43,7 @@ drained:
 	width, _ := c.Size()
 	a.mobile = width <= 768
 	a.syncActivity()
+	a.syncToolResults()
 	if a.profileWasOpen && !a.profileOpen {
 		a.profileRestore = true
 	}
@@ -226,8 +227,9 @@ func (a *desktop) navigationButton(c *ui.Context, icon, label string, disabled b
 			count, badge = a.dmUnread(), "私信未读角标"
 		}
 		if (icon == "envelope" || icon == "plane") && count > 0 {
+			b.Tooltip(fmt.Sprintf("%s · %d 条未读", label, count))
 			ui.Box(c).Absolute().Top(0).Right(-2).MinWidth(22).Height(16).Padding(0, 3).Radius(a.radius(8)).Background(a.theme.Accent).Center().Label(badge).Children(func() {
-				ui.Textf(c, "%d", count).FontSize(11).FontWeight(600).TextColor(a.theme.AccentText)
+				ui.Text(c, navigationUnreadLabel(count)).FontSize(11).FontWeight(600).TextColor(a.theme.AccentText)
 			})
 		}
 	})
@@ -380,4 +382,11 @@ func (a *desktop) avatarText(c *ui.Context, m member, size, fontSize float32) {
 	ui.Box(c).Size(size, size).Shrink(0).Radius(a.radius(size / 2)).Background(m.color).Center().Children(func() {
 		ui.Text(c, m.initial).FontSize(fontSize).FontWeight(600).TextColor(ui.Hex("#FFFFFF"))
 	})
+}
+
+func navigationUnreadLabel(count int) string {
+	if count > 99 {
+		return "99+"
+	}
+	return fmt.Sprint(count)
 }

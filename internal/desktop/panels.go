@@ -75,12 +75,7 @@ func (a *desktop) searchPanel(c *ui.Context) {
 			return
 		}
 		ui.Textf(c, "%d 条结果 · 最新消息在前", len(results)).Label(fmt.Sprintf("%d 条结果", len(results))).FontSize(12).TextColor(a.theme.TextMuted).Margin(0, 0, 12, 0)
-		if len(results) == 0 {
-			a.toolEmpty(c, "没有找到匹配消息，试试其他关键词或筛选条件。")
-		}
-		for i := len(results) - 1; i >= 0; i-- {
-			a.resultCard(c, results[i], false)
-		}
+		a.renderToolResults(c, results, false, "没有找到匹配消息，试试其他关键词或筛选条件。")
 	})
 }
 
@@ -99,14 +94,17 @@ func (a *desktop) resultCard(c *ui.Context, m message, inbox bool) {
 				a.persist()
 			}
 			a.jumpTo(m.id)
+			a.toolJumpFocusID = m.id
 		}).Transition(hoverMotion(120))
 		if b.Hovered() {
 			b.Background(ui.RGBA(255, 255, 255, .035))
 		}
-		if inbox && a.inboxFocusPending && a.inboxFocusID == m.id {
+		if a.toolResults.focusID == m.id || inbox && a.inboxFocusPending && a.inboxFocusID == m.id {
 			b.Focus()
+			a.toolResults.focusID = 0
 			a.inboxFocusPending = false
 		}
+		a.trackToolResultFocus(b, m.id)
 		b.Children(func() {
 			ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Start).Children(func() {
 				a.avatarText(c, m.author, 34, 14)
@@ -129,7 +127,7 @@ func (a *desktop) resultCard(c *ui.Context, m message, inbox bool) {
 					})
 
 					ui.Column(c).Label(fmt.Sprintf("结果正文 %d", m.id)).Children(func() {
-						ui.Text(c, strings.TrimSpace(readableMessage(m.body))).FontSize(14).LineHeight(1.65).MaxLines(3)
+						ui.Text(c, toolMessagePreview(m.body)).FontSize(14).LineHeight(1.65).MaxLines(3)
 					})
 				})
 			})
@@ -140,13 +138,14 @@ func (a *desktop) resultCard(c *ui.Context, m message, inbox bool) {
 				label = "标为未读"
 			}
 			// The web button is inline and its baseline adds 6.5 px to the row.
-			a.toolButton(c, label).Label(fmt.Sprintf("已读 %d", m.id)).Height(a.mobileSize(28, 40)).FontSize(11).Margin(-1.5, 0, 8, 48).AlignSelf(ui.Start).OnClick(func() {
+			read := a.toolButton(c, label).Label(fmt.Sprintf("已读 %d", m.id)).Height(a.mobileSize(28, 40)).FontSize(11).Margin(-1.5, 0, 8, 48).AlignSelf(ui.Start).OnClick(func() {
 				a.readMessages[m.id] = !a.readMessages[m.id]
 				a.persist()
 				if a.unreadOnly {
 					a.focusNextInbox(m.id)
 				}
 			})
+			a.trackToolResultFocus(read, m.id)
 		}
 	})
 }
@@ -182,26 +181,17 @@ func (a *desktop) inboxPanel(c *ui.Context) {
 			}
 		}
 		ui.Textf(c, "%d 条未读 · %d 条提醒", a.unreadCount(), total).FontSize(12).TextColor(a.theme.TextMuted).Margin(20, 0, 12, 0)
-		n := 0
-		for i := len(a.messages) - 1; i >= 0; i-- {
-			m := a.messages[i]
-			if !a.inboxMatches(m) {
-				continue
+		var results []message
+		for _, m := range a.messages {
+			if a.inboxMatches(m) {
+				results = append(results, m)
 			}
-			a.resultCard(c, m, true)
-			n++
 		}
-		if n == 0 {
-			if a.inboxFocusPending {
-				a.inboxFilterHandle.Focus(c)
-				a.inboxFocusPending = false
-			}
-			text := "没有符合条件的回复或提及。"
-			if a.unreadOnly {
-				text = "没有未读提醒。"
-			}
-			a.toolEmpty(c, text)
+		empty := "没有符合条件的回复或提及。"
+		if a.unreadOnly {
+			empty = "没有未读提醒。"
 		}
+		a.renderToolResults(c, results, true, empty)
 	})
 }
 

@@ -90,6 +90,14 @@ python scripts/compare-screenshots.py --root .qa/tools
 
 测试通过真实 Tab／Enter 操作筛选、帮助折叠和搜索结果，检查 Escape 返回后保留草稿与输入焦点，并覆盖减少动画。宽窗口收件箱筛选同行排列，窄窗口自动换行保证可达；网页版同宽度部分筛选溢出，因此保留这项适配差异。帮助文案按桌面端当前功能调整，含用户房条目，不以与网页文字完全相同作为验收条件。
 
+分页专项使用 105 条本地消息，验证 50／100／105 条边界、加载按钮消失、筛选／房间／身份切换重置、刷新保留展开数量，以及新消息挤出焦点行后的恢复。通过 Tab 滚动到加载按钮，Enter 加载后核对新增第一条及其可视位置；搜索跳转不清除未读，收件箱跳转标为已读，返回原消息后焦点落在消息行，继续 Tab 进入该消息的操作。未读筛选移除末行会定位补入的下一条，空结果继续恢复到筛选入口。
+
+```sh
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/tools/native" go test ./internal/desktop -run 'TestToolPagination|TestToolPageChanges|TestToolBoundary|TestToolMessagePreview' -count=1
+```
+
+`capture-tools.mjs` 另生成 360／1200px 的 `tools-page-*` 截图，并记录网页加载数量及实际焦点文本。预览测试覆盖嵌套 Markdown、引用、中文／emoji、格式与提及组合、base64、附件名称、未知标记和代码。预览与搜索匹配共用转换，但不改写消息正文或复制文本；只含回复标记时回退到可读占位。附件和代码继续采用桌面端已有摘要，避免网页的原始标记回退。
+
 第 16 轮重新测量了公共消息：Linux 原生作者行 15px 拉丁／CJK 高度为 18／23px，Chromium 为 17／21px；14px 时分别为 17.5／22px 与 16／20px。差异来自 Pango hinted ascent／descent 向上取整及字体后备，四条夹具消息累计约 6–7px；正文 1.6 倍行高已基本一致。当前保留自然字体高度，不用针对 Linux 的固定裁切或负边距影响 Windows／不同字体的内容。Windows DirectWrite、认证徽标基线与 DPI 对照仍待完成。
 
 语音标题栏与面板使用离线状态夹具，覆盖 320／360／760／1200px、长房间名称、接通中／仅收听／开麦／错误、原生窗口按钮和矮窗口滚动。网页脚本调用真实 `VoiceUI`，拦截外网，不调用媒体设备：

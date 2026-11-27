@@ -32,3 +32,5 @@
 - 语音活动的 0.02 阈值对照 `voice-manager.js` 的 `sampleActivity`；原生端使用实际 PCM 均方根检测。语音头像哈希与大写规则对照 `voice-ui.js` 的 `memberAvatar`，颜色与 12px 标签、1.5 倍行高来自 `vendor/sekai-design/contract.css` 与 `primitives.css`，许可同上。Unicode 大写复用项目已有 `golang.org/x/text`，未新增依赖。
 
 - 离线头像的 50% 灰度与 45% 透明度对照网页版 `c3fc4a3` 的 `css/app-shell/layout.css`，颜色矩阵通过已有 MyGo `ui/shader` 实现；未新增依赖或位图资源。工具页排版、焦点框与帮助条目对照 `css/sidebar-tools.css`、`css/notifications.css`、`js/sidebar/messages.js`、`helpers.js` 和 `help.js`；帮助文字按桌面端现有功能改写，沿用 Nightcord 的 AGPL-3.0-only 声明。
+
+- 搜索／收件箱的 50 条分页与加载后焦点对照网页版 `c3fc4a3` 的 `js/sidebar/messages.js`、`helpers.js`；预览格式清理对照 `js/ui/replies.js`，未读 99+ 角标对照导航与 `js/ui/direct-messages.js`，AGPL-3.0-only。桌面端保留可读附件／代码摘要，并在分页边界采用相邻行恢复焦点。

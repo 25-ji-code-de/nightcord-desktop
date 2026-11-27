@@ -42,7 +42,11 @@ func (a *desktop) messageRow(c *ui.Context, m message) {
 	if width <= 480 {
 		avatarSize, avatarFont, nameSize, timeSize, headerGap = 32, 14, 14, 11, 6
 	}
-	row := ui.Row(c.Key(m.id)).Label(fmt.Sprintf("消息 %d", m.id)).Padding(8, pad).Gap(12).AlignItems(ui.Start).Transition(hoverMotion(100))
+	row := ui.Row(c.Key(m.id)).Label(fmt.Sprintf("消息 %d", m.id)).TabStop(false).Padding(8, pad).Gap(12).AlignItems(ui.Start).Transition(hoverMotion(100))
+	if a.toolJumpFocusID == m.id && a.panel == "chat" {
+		row.Focus(ui.FocusOptions{PreventScroll: true})
+		a.toolJumpFocusID = 0
+	}
 	row.ContextMenu(func(menu *ui.Menu) {
 		if menu.Item("回复").Chosen() {
 			a.replyTo(m, c)

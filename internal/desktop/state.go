@@ -151,6 +151,8 @@ type desktop struct {
 	searchInput                                                 ui.Handle
 	unreadOnly                                                  bool
 	inboxKind                                                   string
+	toolResults                                                 toolResultsState
+	toolJumpFocusID                                             int
 	inboxFocusID                                                int
 	inboxFocusPending                                           bool
 	inboxFilterHandle, taskOpenHandle                           ui.Handle
@@ -401,7 +403,7 @@ func (a *desktop) searchResults() []message {
 	q := strings.ToLower(strings.TrimSpace(a.searchQuery))
 	author := strings.ToLower(strings.TrimSpace(a.searchSender))
 	for _, m := range a.messages {
-		if !strings.Contains(strings.ToLower(m.body+"\n"+readableMessage(m.body)), q) {
+		if q != "" && !strings.Contains(strings.ToLower(m.body), q) && !strings.Contains(strings.ToLower(toolMessagePreview(m.body)), q) {
 			continue
 		}
 		if !strings.Contains(strings.ToLower(m.author.name+"\n"+m.author.id), author) {

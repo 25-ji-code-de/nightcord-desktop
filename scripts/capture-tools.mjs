@@ -57,6 +57,24 @@ try {
   await page.screenshot({path:resolve(out,`tools-focus-${width}.png`)});
   await page.keyboard.press('Enter');
   await page.screenshot({path:resolve(out,`tools-filters-${width}.png`)});
+  if ([360,1200].includes(width)) {
+   await page.evaluate(()=>{
+    features.close(); ui.messages=[]; ui.messageIndex.clear(); ui.messageMeta.clear(); ui.elements.chatlog.replaceChildren();
+    for(let i=1;i<=105;i++) ui.eventBus.emit('message:received',{name:'雪',user:{id:'yuki',displayName:'雪',authenticated:false},message:`@K **作品 ${String(i).padStart(3,'0')}** 完成`,timestamp:new Date('2026-11-18T20:00:00+08:00').getTime()+i*1000});
+    document.querySelectorAll('.mention-notice').forEach(el=>el.remove());
+   });
+   for (const panel of ['search','inbox']) {
+    await page.evaluate(panel=>{features.close();features.open(panel)},panel);
+    await page.keyboard.press('Tab');
+    await page.evaluate(()=>features.more.focus());
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await page.screenshot({path:resolve(out,`tools-page-end-${panel}-${width}.png`)});
+    await page.keyboard.press('Enter');
+    await page.screenshot({path:resolve(out,`tools-page-more-${panel}-${width}.png`)});
+    metrics.push(await page.evaluate(({width,panel})=>({width,panel,loaded:features.list.children.length,focused:document.activeElement?.textContent}),{width,panel}));
+   }
+  }
   await page.close();
  }
  await writeFile(resolve(out,'tools-metrics.json'),JSON.stringify(metrics,null,2));
