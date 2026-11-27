@@ -388,6 +388,7 @@ func (a *desktop) logoutOAuth() {
 	if a.authBusy {
 		return
 	}
+	a.activity = roomActivity{}
 	a.cancelOAuth()
 	a.closeAccountFeatures()
 	session := a.oauth

@@ -12,12 +12,12 @@ func (a *desktop) panelFrame(c *ui.Context, key, title, icon string, body func()
 		ui.Row(c).Label("工具标题栏").DragWindow().Height(48).Shrink(0).Padding(0, a.mobileSize(24, 12)).Gap(a.mobileSize(10, 8)).AlignItems(ui.Center).
 			Background(a.colors.header).BorderWidth(0, 0, 1, 0).BorderColor(a.colors.navigation).Children(func() {
 			if a.mobile {
-				a.iconButton(c, "drawer-toggle", "menu", "切换成员列表", 36, 20).Height(44).Margin(0, 0, 0, -4).OnClick(func() { a.drawerOpen = true })
+				a.iconButton(c, "drawer-toggle", "menu", "切换成员列表", 36, 20).Bind(&a.drawerToggle).Height(44).Margin(0, 0, 0, -4).OnClick(func() { a.drawerOpen = true })
 			} else {
 				ui.Icon(c, icons[icon]).Size(19, 19).TextColor(a.colors.icon)
 			}
 			ui.Text(c, title).FontSize(16).LineHeight(1.4).FontWeight(600)
-			ui.Text(c, "作业").FontSize(12).TextColor(a.theme.TextMuted).Padding(0, 0, 0, 12).BorderWidth(0, 0, 0, 1).BorderColor(ui.RGBA(255, 255, 255, .18))
+			ui.Text(c, a.publicRoomName()).SingleLine().MinWidth(0).FontSize(12).TextColor(a.theme.TextMuted).Padding(0, 0, 0, 12).BorderWidth(0, 0, 0, 1).BorderColor(ui.RGBA(255, 255, 255, .18))
 			ui.Spacer(c)
 			ui.Button(c, "返回聊天").Height(a.mobileSize(36, 44)).Padding(4, 0, 4, 12).FontSize(12).Border(0, ui.Transparent).Background(ui.Transparent).TextColor(a.theme.TextMuted).OnClick(func() { a.goChat(false); a.composer.Focus(c) })
 			if a.window != nil {

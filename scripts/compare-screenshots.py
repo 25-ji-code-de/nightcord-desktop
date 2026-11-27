@@ -9,6 +9,8 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1] / '.qa', help='Capture directory containing web/ and native/')
 root = parser.parse_args().root.resolve()
 names = [f'{panel}-{width}' for panel in ['chat','settings','search','inbox','help'] for width in [1200,900,760]]
+names += [f'navigation-{classic}-{width}' for width in [320, 360, 760, 1200] for classic in ['true', 'false']]
+names += [f'activity-{width}' for width in [320, 360, 760, 1200]]
 names += ['chat-360'] + [f'chat-hover-{width}' for width in [360, 760, 1200]]
 names += [f'{panel}-{state}-{width}' for width in [1200,900,760] for panel,states in [('search',['filters','author','empty']),('help',['search','disclaimer','legal']),('settings',['indigo','square'])] for state in states]
 names += [f'tasks-{state}-{width}' for width in [1200, 900, 760] for state in ['empty', 'filled', 'printed', 'clock', 'red']]

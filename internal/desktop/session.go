@@ -53,6 +53,7 @@ func (a *desktop) shutdown() {
 	})
 }
 func (a *desktop) connect() {
+	a.activity = roomActivity{}
 	a.resetAlertFeedback()
 	if a.connecting {
 		return
@@ -156,6 +157,7 @@ func (a *desktop) receive(e serverEvent) {
 		a.sending = false
 		a.connectionError = e.Error
 		if e.Type == "auth-error" {
+			a.activity = roomActivity{}
 			a.closeAccountFeatures()
 			a.connected = false
 			a.connecting = false
@@ -197,6 +199,9 @@ func (a *desktop) receive(e serverEvent) {
 	if e.Ready {
 		if !a.connected {
 			a.observePresence(true)
+			a.addActivity("提示: 聊天记录会被保存。账号标记表示通过 SEKAI Pass 验证；访客昵称不代表经过验证的账号身份。", "system", "welcome:0")
+			a.addActivity("提示: 点击头像或成员可查看其身份和个性签名；点击你的昵称可管理登录和资料。", "system", "welcome:1")
+			a.addActivity("欢迎来到聊天室: "+a.publicRoomName(), "system", "welcome:2")
 			a.entryEffect("enter")
 		}
 		a.connected = true
@@ -205,6 +210,7 @@ func (a *desktop) receive(e serverEvent) {
 		a.list.ScrollToEnd()
 		a.persist()
 	}
+
 	if e.Joined != "" || e.Type == "profile" {
 		m := memberFor(e.User)
 		found := false

@@ -41,6 +41,15 @@ drained:
 	}
 	width, _ := c.Size()
 	a.mobile = width <= 768
+	a.syncActivity()
+	if a.profileWasOpen && !a.profileOpen {
+		a.profileRestore = true
+	}
+	a.profileWasOpen = a.profileOpen
+	if a.navigationMounted && a.mobile != a.navigationWasMobile {
+		a.drawerOpen = false
+	}
+	a.navigationWasMobile, a.navigationMounted = a.mobile, true
 	c.SetTheme(a.theme)
 	if (a.panel != "chat" || a.dm.toast != nil || a.alerts.notice != nil) && !a.settingsOpen && !a.profileOpen && !a.voiceOpen && !a.loginOpen && !a.drawerOpen && !a.imageOpen && !a.privatePicker.open {
 		c.OnShortcut(0, ui.KeyEscape, func() {
@@ -84,6 +93,8 @@ drained:
 			a.inboxPanel(c)
 		case "tasks":
 			a.tasksPanel(c)
+		case "activity":
+			a.activityPanel(c)
 		case "help":
 			a.helpPanel(c)
 		}
@@ -91,7 +102,7 @@ drained:
 	if a.mobile {
 		a.dialog(c, "navigation-drawer", &a.drawerOpen, func(backdrop, panel ui.Element) {
 			backdrop.Background(ui.RGBA(15, 12, 23, .55))
-			panel.OnShortcut(0, ui.KeyEscape, func() { a.drawerOpen = false })
+			panel.OnShortcut(0, ui.KeyEscape, func() { a.drawerOpen = false; a.drawerToggle.Focus(c) })
 			panel.Absolute().Left(0).Top(0).Bottom(0).Width(min(float32(336), width-24)).Transition(ui.ElementTransition{Duration: 220 * time.Millisecond, ExitDuration: 220 * time.Millisecond, Enter: &ui.Motion{X: -336, Opacity: 1}, Exit: &ui.Motion{X: -336, Opacity: 1}}).Children(func() { ui.Row(c).Fill().Children(func() { a.navigation(c); a.memberPanel(c) }) })
 		})
 	}
@@ -103,6 +114,10 @@ drained:
 	a.loginDialog(c)
 	a.imageDialog(c)
 	a.privateMediaDialog(c)
+	// A removed/hidden opener must not steal focus on a later visit.
+	if a.profileRestore {
+		a.profileReturn, a.profileRestore = "", false
+	}
 	if a.draft != a.persistedDraft {
 		a.persist()
 	}
@@ -110,53 +125,66 @@ drained:
 
 func (a *desktop) navigation(c *ui.Context) {
 	ui.Column(c.Key("navigation")).Label("主导航").Width(navigationWidth).FillHeight().Shrink(0).
-		Background(a.colors.navigation).Padding(2, 6, 8, 6).Gap(6).Children(func() {
-		for _, item := range []struct{ icon, label, panel string }{
-			{"house", "聊天", "chat"}, {"channel", "用户房", "rooms"}, {"search", "搜索", "search"}, {"plane", "私信", "dm"},
-			{"at", "提及成员", "mentions"}, {"envelope", "收件箱", "inbox"},
-			{"chevrons", "收起成员列表", "members"}, {"check", "任务", "tasks"}, {"help", "帮助", "help"}, {"gear", "设置", "settings"},
-		} {
-			label := item.label
-			if item.panel == "members" && !a.showMembers {
-				label = "展开成员列表"
-			}
-			b := a.navigationButton(c, item.icon, label, false)
-			if item.panel == "dm" && a.dmUnread() > 0 {
-				b.Tooltip(fmt.Sprintf("私信 · %d 条未读", a.dmUnread()))
-			}
-			b.OnClick(func() {
-				if a.mobile && item.panel != "mentions" && item.panel != "members" {
-					a.drawerOpen = false
-				}
-				switch item.panel {
-				case "chat":
-					a.goChat(true)
-				case "dm":
-					a.openDM()
-				case "rooms":
-					a.openRooms()
-				case "members":
-					if a.mobile {
-						a.drawerOpen = false
-					} else {
-						a.showMembers = !a.showMembers
+		Background(a.colors.navigation).Children(func() {
+		_, height := c.Size()
+		gap := float32(6)
+		if height <= 470 {
+			gap = 2
+		}
+		ui.Scroll(c.Key("navigation-scroll")).Fill().Padding(2, 6, 8, 6).Children(func() {
+			ui.Column(c).Gap(gap).Children(func() {
+				for _, item := range []struct{ icon, label, panel string }{
+					{"house", "聊天", "chat"}, {"channel", "用户房", "rooms"}, {"search", "搜索", "search"}, {"plane", "私信", "dm"},
+					{"at", "提及成员", "mentions"}, {"envelope", "收件箱", "inbox"},
+					{"chevrons", "收起成员列表", "members"}, {"check", "任务", "tasks"}, {"help", "帮助", "help"}, {"gear", "设置", "settings"},
+				} {
+					if item.panel == "rooms" && (a.mobile || a.showMembers && a.panel != "dm" && a.panel != "rooms" && a.panel != "room-chat") {
+						continue
 					}
-				case "mentions":
-					a.mentionPicker = !a.mentionPicker
-					a.showMembers = true
-					if a.mentionPicker {
-						a.mentionQuery = ""
-						a.completion = completionState{}
-						a.mentionInput.Focus(c)
+					label := item.label
+					if item.panel == "members" && !a.showMembers {
+						label = "展开成员列表"
 					}
-				case "settings":
-					a.settingsOpen = true
-				default:
-					a.panel = item.panel
-					a.mentionPicker = false
+					b := a.navigationButton(c, item.icon, label, false)
+					if item.panel == "dm" && a.dmUnread() > 0 {
+						b.Tooltip(fmt.Sprintf("私信 · %d 条未读", a.dmUnread()))
+					}
+					b.OnClick(func() {
+						if a.mobile && item.panel != "mentions" && item.panel != "members" {
+							a.drawerOpen = false
+						}
+						switch item.panel {
+						case "chat":
+							a.goChat(true)
+							a.composer.Focus(c)
+						case "dm":
+							a.openDM()
+						case "rooms":
+							a.openRooms()
+						case "members":
+							if a.mobile {
+								a.drawerOpen = false
+							} else {
+								a.showMembers = !a.showMembers
+							}
+						case "mentions":
+							a.mentionPicker = !a.mentionPicker
+							a.showMembers = true
+							if a.mentionPicker {
+								a.mentionQuery = ""
+								a.completion = completionState{}
+								a.mentionInput.Focus(c)
+							}
+						case "settings":
+							a.settingsOpen = true
+						default:
+							a.panel = item.panel
+							a.mentionPicker = false
+						}
+					})
 				}
 			})
-		}
+		})
 	})
 }
 
@@ -169,6 +197,9 @@ func (a *desktop) navigationButton(c *ui.Context, icon, label string, disabled b
 		Size(44, 44).Shrink(0).Center().Radius(a.radius(2)).TextColor(a.colors.icon)
 	active := map[string]string{"house": "chat", "plane": "dm", "channel": "rooms", "search": "search", "envelope": "inbox", "check": "tasks", "help": "help"}[icon] == a.panel && !a.mentionPicker
 	active = active || icon == "at" && a.mentionPicker
+	if a.settingsOpen {
+		active = icon == "gear"
+	}
 	if active {
 		b.Background(ui.RGBA(255, 255, 255, .07)).TextColor(a.theme.Text)
 	}
@@ -194,19 +225,18 @@ func (a *desktop) navigationButton(c *ui.Context, icon, label string, disabled b
 }
 
 func (a *desktop) chat(c *ui.Context) {
-	width, height := c.Size()
-	titleHeight := float32(headerHeight)
-	if width <= 768 && width > height {
-		titleHeight = 41
-	}
+	titleHeight := chatHeaderHeight(c)
 	ui.Column(c.Key("chat")).Label("聊天主区").Hidden(a.panel != "chat").Grow(1).MinWidth(0).FillHeight().Children(func() {
-		ui.Row(c).Label("聊天标题栏").DragWindow().Height(titleHeight).Shrink(0).Padding(0, 16).Gap(0).AlignItems(ui.Center).
+		ui.Row(c).Label("聊天标题栏").DragWindow().Height(titleHeight).Shrink(0).Padding(0, 16, 0, a.mobileSize(16, 8)).Gap(0).AlignItems(ui.Center).
 			Background(a.colors.header).BorderWidth(0, 0, 1, 0).BorderColor(a.colors.navigation).Children(func() {
 			if a.mobile {
-				a.iconButton(c, "drawer-toggle", "menu", "切换成员列表", 44, 24).Margin(0, 4, 0, -8).OnClick(func() { a.drawerOpen = true })
+				toggle := a.iconButton(c, "drawer-toggle", "menu", "切换成员列表", 44, 24).Margin(0, 4, 0, 0).OnClick(func() { a.drawerOpen = true })
+				if a.panel == "chat" {
+					toggle.Bind(&a.drawerToggle)
+				}
 			}
 			ui.Icon(c, icons["channel"]).Size(24, 24).Margin(0, 10)
-			ui.Text(c, "作业").FontWeight(600).FontSize(16)
+			ui.Text(c, a.publicRoomName()).Label("当前房间名称").FontWeight(600).FontSize(16).SingleLine().MinWidth(0)
 			ui.Spacer(c)
 			if status := a.connectionLabel(); status != "" {
 				ui.Text(c, status).FontSize(12).TextColor(a.theme.TextMuted)

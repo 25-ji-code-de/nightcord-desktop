@@ -31,6 +31,13 @@ type completionState struct {
 }
 
 type desktop struct {
+	profileReturn                  string
+	profileWasOpen, profileRestore bool
+	activity                       roomActivity
+	drawerToggle                   ui.Handle
+	navigationWasMobile            bool
+	navigationMounted              bool
+
 	privatePicker                                                  privatePickerState
 	visibility                                                     visibilityState
 	knownMembers                                                   []member

@@ -367,6 +367,9 @@ func (a *desktop) pollAlerts(c *ui.Context) {
 		if change.Online {
 			kind = "online"
 		}
+		if a.alerts.presenceScope == a.alertScopeFor("chat", a.roomName) {
+			a.addActivity(change.Name+map[bool]string{true: " 进入了这个聊天室", false: " 离开了这个聊天室"}[change.Online], kind, "")
+		}
 		a.alerts.recent = append([]string{fmt.Sprintf("%s · %s · %s", time.Now().Format("15:04"), change.Name, map[bool]string{true: "上线", false: "下线"}[change.Online])}, a.alerts.recent...)
 		if len(a.alerts.recent) > 40 {
 			a.alerts.recent = a.alerts.recent[:40]

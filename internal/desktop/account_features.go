@@ -64,7 +64,7 @@ func (a *desktop) openConnection() { a.loginOpen = true }
 func (a *desktop) accountPanelHeader(c *ui.Context, title, back string, action func()) {
 	ui.Row(c).Height(48).Shrink(0).DragWindow().Padding(0, 16).Gap(10).AlignItems(ui.Center).Background(a.colors.header).Children(func() {
 		if a.mobile {
-			a.iconButton(c, "account-navigation", "menu", "切换成员列表", 36, 22).OnClick(func() { a.drawerOpen = true })
+			a.iconButton(c, "account-navigation", "menu", "切换成员列表", 36, 22).Bind(&a.drawerToggle).OnClick(func() { a.drawerOpen = true })
 		}
 		ui.Text(c, title).FontSize(18).Bold().Grow(1).MinWidth(0).MaxLines(1)
 		ui.Button(c, back).OnClick(action)

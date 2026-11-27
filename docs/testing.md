@@ -68,6 +68,16 @@ python scripts/compare-screenshots.py --root .qa/chat
 
 回归覆盖鼠标／Tab／Enter 回复、保留 Unicode 草稿与输入焦点、点击作者打开对应资料、长姓名布局、提及悬停反馈，以及定位高亮结束、重复定位重启和减少动画。字体候选顺序对齐 Segoe UI／Noto Sans JP，并以 Arial 匹配 Chromium 无对应字体时的拉丁后备字体；不分发系统字体。Linux Pango 与 Chromium 仍有自然行高／像素取整差异，Windows DirectWrite 与实际显示缩放需另行验收。
 
+导航与成员栏对照包含 320／360／760／1200px、新旧成员栏、移动端在线、语音和离线成员，以及动态页：
+
+```sh
+NIGHTCORD_WEB_SOURCE=../nightcord-work NIGHTCORD_WEB_OUT=.qa/navigation/web node scripts/capture-navigation.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/navigation/native" go test ./internal/desktop -run 'TestRoomNavigation|TestRoomActivity' -count=1
+python scripts/compare-screenshots.py --root .qa/navigation
+```
+
+测试验证语音成员不重复、抽屉边界、页面切换保留草稿、Escape 恢复焦点、尺寸切换关闭旧抽屉、矮窗口滚动导航、资料卡分层退出和减少动画。动态记录覆盖欢迎提示去重、成员进出防抖、静音／免打扰、静默状态变更、200 条上限、房间与身份隔离；不写入消息历史或磁盘。
+
 ## 账号功能本地联调
 
 私信、用户房 HTTP 与用户房 WebSocket 的新增测试随 `go test ./...` 执行，包含原生控件、重试编号、分页、身份校验、取消与账号隔离。

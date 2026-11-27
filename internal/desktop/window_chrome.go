@@ -83,7 +83,7 @@ func (a *desktop) dialog(c *ui.Context, key string, open *bool, content func(ui.
 		// leave its buttons blocked by the modal. Keep dragging behind its panel.
 		panel.ZIndex(1)
 		backdrop.Children(func() {
-			height := a.mobileSize(headerHeight, 41)
+			height := chatHeaderHeight(c)
 			if a.panel != "chat" {
 				height = 48
 			}
@@ -92,4 +92,12 @@ func (a *desktop) dialog(c *ui.Context, key string, open *bool, content func(ui.
 				Children(func() { a.windowDots(c) })
 		})
 	})
+}
+
+func chatHeaderHeight(c *ui.Context) float32 {
+	w, h := c.Size()
+	if w <= 768 && w > h {
+		return 41
+	}
+	return headerHeight
 }
