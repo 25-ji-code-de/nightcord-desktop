@@ -19,6 +19,7 @@
 - 发行包的 `licenses` 目录收集 Go 模块顶层 LICENSE / COPYING / NOTICE。
 - `assets/catalog/emoji.json` 只含名称、分类和 Unicode 映射，由 `scripts/sync-emoji-catalog.mjs` 从 Nightcord 的 `emoji-data.js` / `emoji-unicode-data.js` 生成，AGPL-3.0-only；Unicode 数据条款：<https://www.unicode.org/license.txt>。表情图片从 `emojis.nightcord.de5.net` 加载，贴纸从 `sticker.nightcord.de5.net` 或消息指定的资源加载；不再内嵌 Twemoji SVG。
 - SEKAI Pass 认证图标取自 `user-profile.js`，提及符号取自 `ui-autocomplete.js`，保留网页原始路径和尺寸规则。
+- `assets/icons/message-reply.svg` 取自网页版 `js/ui/replies.js`，保留 AGPL-3.0-only 与原版权声明。消息行、回复按钮和定位高亮对照 `css/app-shell/messages.css`、`responsive.css` 与 `autocomplete.css`。
 - `assets/application/nightcord.png` 原样取自 Nightcord 的 `icons/icon-512.png`，AGPL-3.0-only；ICO 由原图缩放生成，资源编译后嵌入 Windows EXE。来源哈希与重建步骤见该目录 README。
 
 资源路径相对于 `internal/desktop/`。`scripts/release.ps1` / `scripts/package.py` 同时打包应用源代码、脚本、所需资源及 Opus 源码。WebView2 Runtime 由系统提供，不随应用分发。

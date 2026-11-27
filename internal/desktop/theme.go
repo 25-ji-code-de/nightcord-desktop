@@ -29,7 +29,9 @@ func (a *desktop) applyAppearance() {
 	t.SurfacePressed, t.Border, t.AccentText = a.colors.navigation, a.colors.navigation, a.colors.navigation
 	t.InactiveAccent, t.Focus, t.Selection = t.Accent, t.Accent, t.AccentPressed
 	t.Radius, t.FontSize = a.radius(6), 14
-	t.Font = "Segoe UI"
+	// Match the web family order; Arial is Chromium's default sans-serif
+	// fallback when neither Segoe UI nor Noto Sans JP is installed.
+	t.Font = `"Segoe UI", "Noto Sans JP", Arial, sans-serif`
 	t.TooltipDelay = -1
 	t.DisableAutoDimming = true
 	a.theme = t

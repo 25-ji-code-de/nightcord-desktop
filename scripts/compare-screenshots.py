@@ -1,11 +1,15 @@
 """Produce a local visual review page; pixel metrics are not a parity verdict."""
 from pathlib import Path
 from PIL import Image, ImageChops, ImageStat
+import argparse
 import html
 import json
 
-root = Path(__file__).resolve().parents[1] / '.qa'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1] / '.qa', help='Capture directory containing web/ and native/')
+root = parser.parse_args().root.resolve()
 names = [f'{panel}-{width}' for panel in ['chat','settings','search','inbox','help'] for width in [1200,900,760]]
+names += ['chat-360'] + [f'chat-hover-{width}' for width in [360, 760, 1200]]
 names += [f'{panel}-{state}-{width}' for width in [1200,900,760] for panel,states in [('search',['filters','author','empty']),('help',['search','disclaimer','legal']),('settings',['indigo','square'])] for state in states]
 names += [f'tasks-{state}-{width}' for width in [1200, 900, 760] for state in ['empty', 'filled', 'printed', 'clock', 'red']]
 names += [f'format-{state}-{width}' for width in [1200, 900, 760] for state in ['home', 'link', 'color', 'code', 'media']]

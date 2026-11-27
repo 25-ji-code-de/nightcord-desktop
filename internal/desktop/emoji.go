@@ -67,6 +67,10 @@ type renderedMessage struct {
 }
 
 func (a *desktop) renderMessage(body string, context ...*ui.Context) renderedMessage {
+	return a.renderMessageSized(body, 15, context...)
+}
+
+func (a *desktop) renderMessageSized(body string, fontSize float32, context ...*ui.Context) renderedMessage {
 	r := renderedMessage{objects: make(map[int]inlineImage)}
 	var plain strings.Builder
 	flush := func() {
@@ -99,7 +103,7 @@ func (a *desktop) renderMessage(body string, context ...*ui.Context) renderedMes
 			}
 		}
 		if e != nil {
-			obj := inlineImage{url: e.url, inset: .6}
+			obj := inlineImage{url: e.url, inset: .04 * fontSize}
 			var err error
 			if len(context) > 0 {
 				obj.source, err = netimage.Load(context[0], e.url, netimage.Options{MaxSide: 128})
@@ -107,7 +111,7 @@ func (a *desktop) renderMessage(body string, context ...*ui.Context) renderedMes
 			if err == nil {
 				flush()
 				r.objects[len(r.originals)] = obj
-				r.spans = append(r.spans, ui.Span{Text: "\ufffc", ObjectWidth: 21.825, ObjectHeight: 16.125, ObjectDescent: 4.5})
+				r.spans = append(r.spans, ui.Span{Text: "\ufffc", ObjectWidth: 1.455 * fontSize, ObjectHeight: 1.075 * fontSize, ObjectDescent: .3 * fontSize})
 				r.originals = append(r.originals, body[i:i+n])
 				i += n
 				continue
@@ -160,7 +164,7 @@ func (a *desktop) collectText(text string) {
 }
 
 func (a *desktop) plainMessageBody(c *ui.Context, body string) {
-	r := a.renderMessage(body, c)
+	r := a.renderMessageSized(body, messageFontSize(c), c)
 	ui.Column(c).Selectable().CopyData(func(parts []ui.SelectedText) transfer.Data {
 		texts := make([]string, 0, len(parts))
 		for _, part := range parts {
@@ -168,7 +172,7 @@ func (a *desktop) plainMessageBody(c *ui.Context, body string) {
 		}
 		return transfer.TextData(strings.Join(texts, "\n"))
 	}).Children(func() {
-		ui.RichText(c, r.spans...).Label(body).FontSize(15).LineHeight(1.6).DrawObjects(r.draw)
+		ui.RichText(c, r.spans...).Label(body).FontSize(messageFontSize(c)).LineHeight(1.6).DrawObjects(r.draw)
 	})
 }
 

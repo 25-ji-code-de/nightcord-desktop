@@ -36,7 +36,7 @@ func (a *desktop) stickerInline(c *ui.Context, p sekaiPart) renderedMessage {
 	source := stampResource(p)
 	src, err := netimage.Load(c, source, netimage.Options{MaxSide: 2048})
 	if source == "" || err != nil {
-		return a.renderMessage(p.raw, c)
+		return a.renderMessageSized(p.raw, messageFontSize(c), c)
 	}
 	w, h := stickerSize(src, false, descBool(p, "library"))
 	inset := float32(4)
@@ -94,7 +94,7 @@ func (a *desktop) mediaParagraph(c *ui.Context, body string, parts []sekaiPart) 
 		if p.kind == "stamp" {
 			piece = a.stickerInline(c, p)
 		} else {
-			piece = a.renderMessage(p.text, c)
+			piece = a.renderMessageSized(p.text, messageFontSize(c), c)
 		}
 		for at, obj := range piece.objects {
 			r.objects[len(r.originals)+at] = obj
@@ -108,6 +108,8 @@ func (a *desktop) mediaParagraph(c *ui.Context, body string, parts []sekaiPart) 
 			texts = append(texts, r.selectedText(part.Start, part.End))
 		}
 		return transfer.TextData(strings.Join(texts, "\n"))
-	}).Children(func() { ui.RichText(c, r.spans...).Label(body).FontSize(15).LineHeight(1.6).DrawObjects(r.draw) })
+	}).Children(func() {
+		ui.RichText(c, r.spans...).Label(body).FontSize(messageFontSize(c)).LineHeight(1.6).DrawObjects(r.draw)
+	})
 	return true
 }

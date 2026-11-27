@@ -142,6 +142,7 @@ type desktop struct {
 	inboxFilterHandle, taskOpenHandle                           ui.Handle
 	readMessages                                                map[int]bool
 	highlightID                                                 int
+	highlightStarted                                            time.Time
 	mentionPicker                                               bool
 	mentionQuery                                                string
 	mentionInput                                                ui.Handle
@@ -339,6 +340,7 @@ func (a *desktop) goChat(bottom bool) {
 func (a *desktop) jumpTo(id int) {
 	a.goChat(false)
 	a.highlightID = id
+	a.highlightStarted = time.Time{}
 	for i, m := range a.messages {
 		if m.id == id {
 			a.list.ScrollTo(i, ui.Center)

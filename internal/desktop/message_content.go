@@ -139,7 +139,7 @@ func (a *desktop) messageBody(c *ui.Context, body string) {
 				}
 				return transfer.TextData(strings.Join(texts, "\n"))
 			}).Children(func() {
-				ui.RichText(c).FontSize(15).LineHeight(1.6).Children(func() {
+				ui.RichText(c).FontSize(messageFontSize(c)).LineHeight(1.6).Children(func() {
 					previous := a.inlineRender
 					a.inlineRender = &r
 					defer func() { a.inlineRender = previous }()
@@ -305,7 +305,7 @@ func (a *desktop) inlineMarkdown(c *ui.Context, text, key string, depth int) {
 	}
 }
 func (a *desktop) inlinePlain(c *ui.Context, text string) {
-	r := a.renderMessage(text, c)
+	r := a.renderMessageSized(text, messageFontSize(c), c)
 	a.collectInline(r)
 	if len(r.objects) == 0 {
 		ui.Text(c, text)

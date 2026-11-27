@@ -28,6 +28,7 @@ func (a *desktop) view(c *ui.Context) {
 		}
 	}
 drained:
+	a.pollMessageHighlight(c)
 	a.pollAttachmentAudio(c)
 	a.beginImageMediaFrame(c)
 	a.pollDM(c)
@@ -193,8 +194,13 @@ func (a *desktop) navigationButton(c *ui.Context, icon, label string, disabled b
 }
 
 func (a *desktop) chat(c *ui.Context) {
+	width, height := c.Size()
+	titleHeight := float32(headerHeight)
+	if width <= 768 && width > height {
+		titleHeight = 41
+	}
 	ui.Column(c.Key("chat")).Label("聊天主区").Hidden(a.panel != "chat").Grow(1).MinWidth(0).FillHeight().Children(func() {
-		ui.Row(c).Label("聊天标题栏").DragWindow().Height(a.mobileSize(headerHeight, 41)).Shrink(0).Padding(0, 16).Gap(0).AlignItems(ui.Center).
+		ui.Row(c).Label("聊天标题栏").DragWindow().Height(titleHeight).Shrink(0).Padding(0, 16).Gap(0).AlignItems(ui.Center).
 			Background(a.colors.header).BorderWidth(0, 0, 1, 0).BorderColor(a.colors.navigation).Children(func() {
 			if a.mobile {
 				a.iconButton(c, "drawer-toggle", "menu", "切换成员列表", 44, 24).Margin(0, 4, 0, -8).OnClick(func() { a.drawerOpen = true })
@@ -219,44 +225,19 @@ func (a *desktop) chat(c *ui.Context) {
 	})
 }
 
-func (a *desktop) messageRow(c *ui.Context, m message) {
-	pad := a.mobileSize(16, 12)
-	row := ui.Row(c.Key(m.id)).Label(fmt.Sprintf("消息 %d", m.id)).Padding(8, pad).Gap(12).AlignItems(ui.Start).Transition(hoverMotion(100))
-	row.ContextMenu(func(menu *ui.Menu) {
-		if menu.Item("回复").Chosen() {
-			a.replyTo(m, c)
-		}
-		if menu.Item("复制文本").Chosen() {
-			c.Services().WriteClipboard(readableMessage(m.body))
-		}
-		if menu.Item("复制消息源码").Chosen() {
-			c.Services().WriteClipboard(m.body)
-		}
-	})
-	if a.isMention(m) {
-		row.Background(ui.RGBA(245, 192, 59, .10)).BorderWidth(0, 0, 0, 2).BorderColor(ui.Hex("#F5C03B")).Padding(8, pad, 8, 14)
-	}
-	if m.id == a.highlightID {
-		row.Background(a.theme.SurfaceHover).BorderWidth(0, 0, 0, 2).BorderColor(a.theme.Accent)
-	}
-	if row.Hovered() {
-		row.Background(ui.RGBA(4, 4, 5, .07))
-	}
-	row.Children(func() {
-		a.profileAvatar(c, m.author, a.mobileSize(40, 36))
-		ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
-			ui.Row(c).Height(20).Gap(8).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, m.author.name).FontWeight(600).FontSize(15)
-				verifiedBadge(c, m.author.profile)
-				ui.Text(c, m.when).Tooltip(m.date + " " + m.when).FontSize(12).TextColor(a.theme.TextMuted)
-			})
-			a.messageBody(c, m.body)
-		})
-	})
-}
-
 func (a *desktop) messageComposer(c *ui.Context) {
-	ui.Column(c.Key("composer-area")).Label("输入栏").Shrink(0).Padding(a.mobileSize(16, 8), a.mobileSize(16, 12)).Gap(6).Children(func() {
+	width, height := c.Size()
+	outerY, outerX, innerY, innerX, gap, minHeight, font := float32(16), float32(16), float32(12), float32(16), float32(12), float32(61), float32(15)
+	if width <= 768 {
+		outerY, outerX, innerY, innerX, minHeight, font = 12, 12, 10, 12, 60, 16
+	}
+	if width <= 480 {
+		outerY, outerX, innerY, innerX, gap, minHeight = 8, 8, 6, 10, 8, 56
+	}
+	if width <= 768 && width > height {
+		outerY, outerX, innerY, innerX = 8, 12, 8, 12
+	}
+	ui.Column(c.Key("composer-area")).Label("输入栏").Shrink(0).Padding(outerY, outerX).Gap(6).Children(func() {
 		if a.connectionError != "" {
 			ui.Text(c, a.connectionError).FontSize(12).TextColor(ui.Hex("#FFADB7"))
 		}
@@ -265,9 +246,9 @@ func (a *desktop) messageComposer(c *ui.Context) {
 			a.completionPanel(c)
 		}
 		var formatTrigger ui.Element
-		composerRow := ui.Row(c.Key("composer-row")).Label("输入框容器").MinHeight(a.mobileSize(61, 60)).Padding(a.mobileSize(12, 8), a.mobileSize(16, 12)).Gap(12).AlignItems(ui.Center).Radius(a.radius(12)).Background(a.colors.composer).Children(func() {
+		composerRow := ui.Row(c.Key("composer-row")).Label("输入框容器").MinHeight(minHeight).Padding(innerY, innerX).Gap(gap).AlignItems(ui.Center).Radius(a.radius(12)).Background(a.colors.composer).Children(func() {
 			input := ui.TextArea(c.Key("draft"), &a.draft).Bind(&a.composer).Label("消息输入框").
-				Placeholder("发送消息").Grow(1).MinWidth(0).MinHeight(22.5).Lines(1, 6).FontSize(15).LineHeight(1.5).
+				Placeholder("发送消息").Grow(1).MinWidth(0).MinHeight(font*1.5).Lines(1, 6).FontSize(font).LineHeight(1.5).
 				Background(ui.Transparent).Border(0, ui.Transparent).Padding(0).OnClick(func() { a.formatOpen = false }).OnTextKey(func(k ui.TextKey) bool {
 				if a.completion.kind != "" && k.Mods == 0 {
 					switch k.Key {

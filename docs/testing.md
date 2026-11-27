@@ -58,6 +58,16 @@ python scripts/compare-screenshots.py
 
 `.qa/comparison.html` 提供并排与叠加对照。150% DPI 的真实窗口比较使用网页缩放 `1.5` 和输出 `.qa/web-150`，再运行 `python scripts/compare-window.py`。软件截图、真实窗口和线上功能是不同验证范围，不能将某一组截图通过视为完整 1:1。
 
+公共房消息的独立对照使用相同姓名、内容、时间和 360／760／1200px 视口，拦截全部外网请求。网页截图另外保存布局尺寸和 Chromium 实际使用的字体；原生测试保存相同消息的边界及悬停／键盘状态：
+
+```sh
+NIGHTCORD_WEB_SOURCE=../nightcord-work NIGHTCORD_WEB_OUT=.qa/chat/web node scripts/capture-chat.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/chat/native" go test ./internal/desktop -run TestChatMessage -count=1
+python scripts/compare-screenshots.py --root .qa/chat
+```
+
+回归覆盖鼠标／Tab／Enter 回复、保留 Unicode 草稿与输入焦点、点击作者打开对应资料、长姓名布局、提及悬停反馈，以及定位高亮结束、重复定位重启和减少动画。字体候选顺序对齐 Segoe UI／Noto Sans JP，并以 Arial 匹配 Chromium 无对应字体时的拉丁后备字体；不分发系统字体。Linux Pango 与 Chromium 仍有自然行高／像素取整差异，Windows DirectWrite 与实际显示缩放需另行验收。
+
 ## 账号功能本地联调
 
 私信、用户房 HTTP 与用户房 WebSocket 的新增测试随 `go test ./...` 执行，包含原生控件、重试编号、分页、身份校验、取消与账号隔离。
