@@ -113,6 +113,10 @@ func (a *desktop) formatPanel(c *ui.Context, trigger, anchor ui.Element) {
 
 func (a *desktop) formatFields(c *ui.Context, inputColor ui.Color) {
 	f := &a.format
+	// Browser single-line controls size from the primary font, rather than
+	// the current input's fallback glyphs. Keep that font-derived box and
+	// let the native editor center its full line in the available height.
+	_, fieldLine := c.MeasureText(0, ui.Span{Text: "M", Font: a.theme.Font, Size: 14})
 	field := func(label string, value *string, multi bool, placeholder string) {
 		ui.Column(c.Key(label)).Gap(5).Children(func() {
 			var input ui.Element
@@ -123,6 +127,12 @@ func (a *desktop) formatFields(c *ui.Context, inputColor ui.Color) {
 				input = ui.TextInputBase(c, value)
 			}
 			input.Label(label+"输入框").Placeholder(placeholder).PlaceholderColor(ui.Hex("#757575")).FontSize(14).Padding(8, 10).Radius(a.radius(5)).Background(inputColor).Border(1, ui.RGBA(255, 255, 255, .15)).FocusRing(false).FillWidth()
+			if !multi {
+				// 16 DIP vertical padding + 2 DIP border, as in the web form.
+				// The editor owns the vertical centering; zero inner padding
+				// leaves taller fallback glyphs and IME preedit unclipped.
+				input.Height(fieldLine+18).Padding(0, 10)
+			}
 			// Text fields show focus for pointer entry too, like :focus-visible
 			// in Chromium. Painting the inset ring leaves layout unchanged.
 			if input.Focused() {
