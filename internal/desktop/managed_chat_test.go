@@ -190,13 +190,24 @@ func TestManagedChatMiniflare(t *testing.T) {
 	created := roomsCall(t, a, "POST", "/api/rooms", roomCreation{roomSettings: roomSettings{Name: "Chat room", Discoverability: "unlisted", JoinPolicy: "open"}, RequestID: randomToken()})
 	id := created.Room.ID
 	roomsCall(t, b, "POST", managedPath(id, "/join"), map[string]any{})
+	roster := roomsCall(t, a, "GET", managedPath(id, "/members"), nil)
+	foundPeer := false
+	for _, m := range roster.Members {
+		if m.ID == b.profile.ID && m.Status == "active" {
+			foundPeer = true
+		}
+	}
+	if !foundPeer {
+		t.Fatal("mention roster omitted active peer")
+	}
 	ca := connectManaged(a, "https://nightcord.de5.net", id)
 	defer stopManaged(t, ca)
 	cb := connectManaged(b, "https://nightcord.de5.net", id)
 	defer stopManaged(t, cb)
 	managedWait(t, ca, func(f managedFrame) bool { return f.Type == "ready" })
 	managedWait(t, cb, func(f managedFrame) bool { return f.Type == "ready" })
-	body := map[string]any{"type": "send", "requestId": randomToken(), "kind": "text", "text": "**literal** 雪", "clientMessageId": randomToken()}
+	mention := mentionToken(memberFor(serverUser{ID: b.profile.ID, Name: b.profile.DisplayName, Authenticated: true}))
+	body := map[string]any{"type": "send", "requestId": randomToken(), "kind": "text", "text": "**literal** 雪 " + mention, "clientMessageId": randomToken()}
 	ca.commands <- body
 	ack := managedWait(t, ca, func(f managedFrame) bool { return f.Type == "ack" })
 	peer := managedWait(t, cb, func(f managedFrame) bool { return f.Type == "message" })
@@ -219,7 +230,7 @@ func TestManagedChatMiniflare(t *testing.T) {
 	managedWait(t, ca, func(f managedFrame) bool { return f.Type == "message" && f.Message.SenderID == b.profile.ID })
 	ca.commands <- map[string]any{"type": "history", "requestId": randomToken(), "beforeSeq": 2, "limit": 1}
 	h := managedWait(t, ca, func(f managedFrame) bool { return f.Type == "history" })
-	if len(h.Messages) != 1 || h.Messages[0].Seq != 1 {
+	if len(h.Messages) != 1 || h.Messages[0].Seq != 1 || h.Messages[0].Text != body["text"] {
 		t.Fatal("back history")
 	}
 	time.Sleep(120 * time.Millisecond)

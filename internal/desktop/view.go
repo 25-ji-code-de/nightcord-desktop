@@ -31,6 +31,7 @@ drained:
 	a.pollDM(c)
 	a.pollRooms(c)
 	a.pollManagedChat(c)
+	a.pollPrivateJumps(c)
 	a.pollAlerts(c)
 	if c.Preferences().ReduceMotion {
 		c.DisableAnimations()

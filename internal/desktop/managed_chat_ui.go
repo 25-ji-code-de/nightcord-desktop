@@ -11,6 +11,8 @@ import (
 )
 
 type managedChatState struct {
+	mentions                                       managedMentionState
+	jump                                           privateHistoryJump
 	blocked                                        bool
 	composer                                       ui.Handle
 	retained                                       []managedMessage
@@ -39,6 +41,7 @@ type managedChatState struct {
 }
 
 func (a *desktop) closeManagedChat() {
+	a.clearManagedMentions()
 	a.closePrivateImage("room-chat")
 	if a.privatePicker.source == "room-chat" {
 		a.privatePicker = privatePickerState{}
@@ -88,6 +91,8 @@ func (a *desktop) openManagedChat(room managedRoom) {
 	}
 }
 func (a *desktop) reconnectManagedChat() {
+	a.clearManagedMentions()
+	a.managedChat.jump = privateHistoryJump{}
 	d := &a.managedChat
 	if d.auth == nil {
 		return
@@ -224,6 +229,10 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 		}
 		return
 	}
+	a.pollManagedMentions(c)
+	if d.conn == nil {
+		return
+	}
 	for i := 0; i < 64; i++ {
 		select {
 		case e := <-d.conn.events:
@@ -266,8 +275,10 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 				d.syncNeeded = d.latestSeq > d.syncedSeq
 
 			case "presence":
+				d.mentions.loadedAt = time.Time{}
 				a.observeManagedPresence(f.Online, !d.ready)
 			case "changed":
+				d.mentions.loadedAt = time.Time{}
 				if f.Room != nil {
 					d.room = a.acceptRoomMetadata(*f.Room)
 				}
@@ -286,6 +297,9 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 					a.mergeManaged(f.Messages)
 					if !d.historyAfter {
 						d.more = f.More
+						if d.jump.request == f.RequestID {
+							d.jump.pageDone(a.managedMessages(), "")
+						}
 					} else {
 						d.latestSeq = max(d.latestSeq, f.LatestSeq)
 						d.syncNeeded = f.More || d.syncedSeq < d.latestSeq
@@ -313,6 +327,9 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 				}
 				if f.RequestID == d.historyRequest {
 					d.historyRequest = ""
+					if d.jump.request == f.RequestID {
+						d.jump.pageDone(a.managedMessages(), d.problem)
+					}
 					if d.historyAfter {
 						d.syncNeeded = true
 						d.syncAt = time.Now().Add(2 * time.Second)
@@ -329,6 +346,9 @@ drained:
 		d.problem = "请求未确认。消息草稿及编号保留；请先核对历史，再重试"
 	}
 	if d.historyRequest != "" && time.Since(d.historyAt) > 15*time.Second {
+		if d.jump.request == d.historyRequest {
+			d.jump.pageDone(a.managedMessages(), "历史读取超时，请重试")
+		}
 		d.historyRequest = ""
 		d.problem = "历史读取超时，请重试"
 		if d.historyAfter {
@@ -379,6 +399,7 @@ func (a *desktop) managedChatPanel(c *ui.Context) {
 				func() { a.setPrivateReply(a.managedDraft(), m.dmMessage, m.Sender.DisplayName); d.focusDraft = true },
 				func() { a.privateQuote(c, m.ReplyTo, a.managedMessages(), a.managedMemberName, &d.list, true) })
 		}).Grow(1).MinHeight(0)
+		a.privateJumpBar(c, true)
 		a.privateLatestButton(c, &d.list, len(d.messages))
 		draft := a.managedDraft()
 		composer := ui.Column(c).Padding(12, 16).Gap(8)

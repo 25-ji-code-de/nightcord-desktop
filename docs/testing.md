@@ -76,7 +76,9 @@ Linux 开发机需安装 `libopus0`，以执行真实 Opus 编解码与注入 PC
 
 ```sh
 NIGHTCORD_CAPTURE_DIR="$PWD/.qa/account-panels" go test ./internal/desktop -run TestAccountPanelsNavigationAndLayout -count=1
-NIGHTCORD_CAPTURE_DIR="$PWD/.qa/conversation-media" go test ./internal/desktop -run 'TestPrivateTypingCompletion|TestPrivateHistoryAnchorAndGroups|TestImageViewerRetryZoomAndNaturalSize' -count=1
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/conversation-media" go test ./internal/desktop -run 'TestPrivateTypingCompletion|TestPrivateHistoryAnchorAndGroups|TestImageViewerRetryZoomAndNaturalSize|TestManagedMentionCompletionIdentity|TestPrivateQuoteHistoryLookup' -count=1
 ```
 
 会话与媒体回归覆盖 Unicode／光标范围、候选键盘与鼠标操作、回复保留、账号隔离、历史插入后的滚动锚点、分组复制、图片失败重试、自然比例校正，以及缩放／滚轮／捏合／拖动／键盘／Escape。图片测试通过 loopback HTTP 服务返回 PNG，不依赖生产图片上传；可选截图路径请使用绝对路径。
+
+用户房提及回归使用本地分页成员接口，验证同名账号、在线排序、排除封禁／自己、旧请求取消、读取失败与 Enter 等待行为。引用定位测试分别覆盖 HTTP 私信和用户房 WS 事件，验证连续历史页、停止条件、取消后的响应、返回阅读位置和查找期间暂停已读。真实 `--room-chat` 联调另验证正式成员读取、身份提及消息保存及历史回读。

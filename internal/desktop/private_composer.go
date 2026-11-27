@@ -54,6 +54,9 @@ func (a *desktop) setPrivateReply(d *dmDraft, m dmMessage, name string) {
 		return
 	}
 	d.ReplyTo = m.Seq
+	if a.panel == "room-chat" && m.Kind != "sticker" {
+		m.Text = managedDisplayText(m.Text)
+	}
 	d.ReplyLabel = privateQuoteText(name, m)
 }
 func privateQuoteText(name string, m dmMessage) string {
@@ -79,21 +82,22 @@ func (a *desktop) privateReplyPreview(c *ui.Context, d *dmDraft, focus func()) {
 }
 func (a *desktop) privateQuote(c *ui.Context, seq int64, messages []dmMessage, name func(string) string, list *ui.ListState, managed bool) {
 	label := fmt.Sprintf("回复较早的消息 #%d", seq)
-	index := -1
-	for i, m := range messages {
+	found := false
+	for _, m := range messages {
 		if m.Seq == seq {
 			if managed {
 				m.Text = managedDisplayText(m.Text)
 			}
 			label = privateQuoteText(name(m.SenderID), m)
-			index = i
+			found = true
 			break
 		}
 	}
 	b := ui.ButtonBase(c).Label(fmt.Sprintf("引用消息 %d", seq)).Tooltip(label).FillWidth().Padding(6, 10).BorderWidth(0, 0, 0, 2).BorderColor(a.theme.Accent).Background(alpha(a.theme.Accent, .08)).Radius(a.radius(4))
-	if index >= 0 {
-		b.OnClick(func() { list.ScrollTo(index, ui.Center) })
+	if !found {
+		label += " · 点击查找"
 	}
+	b.OnClick(func() { a.locatePrivateMessage(seq, managed) })
 	b.Children(func() { ui.Text(c, label).FontSize(12).MaxLines(2).TextColor(a.theme.TextMuted) })
 }
 func (a *desktop) privateDraftSelection(input ui.Element, d *dmDraft, focus *bool) {

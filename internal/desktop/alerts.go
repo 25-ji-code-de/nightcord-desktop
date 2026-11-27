@@ -112,9 +112,9 @@ func (a *desktop) viewingMessages(source string) bool {
 	}
 	switch source {
 	case "dm":
-		return a.dm.list.AtEnd()
+		return !a.dm.jump.active && a.dm.list.AtEnd()
 	case "room-chat":
-		return a.managedChat.list.AtEnd()
+		return !a.managedChat.jump.active && a.managedChat.list.AtEnd()
 	default:
 		return a.list.AtEnd()
 	}

@@ -33,6 +33,7 @@ type dmJob struct {
 	kind, id string
 }
 type dmState struct {
+	jump                          privateHistoryJump
 	readAt                        time.Time
 	focusDraft                    bool
 	composer                      ui.Handle
@@ -128,6 +129,7 @@ func (a *desktop) selectDM(id string) {
 	}
 	a.privatePicker = privatePickerState{}
 	a.dm.focusDraft = true
+	a.dm.jump = privateHistoryJump{}
 	a.dm.selected = id
 	a.dm.historyLoaded = false
 	a.dm.messages = nil
@@ -203,7 +205,7 @@ func (a *desktop) dmDo(kind, id, suffix string, body any) {
 			if id != "" && visible {
 				out.response = request("GET", dmPath(id, fmt.Sprintf("/messages?after=%d", after)), nil)
 			}
-		case "history", "older":
+		case "history", "older", "locate":
 			out.response = request("GET", dmPath(id, "/messages"+suffix), nil)
 		case "create":
 			out.response = request("POST", "/api/dm/conversations", body)
@@ -317,6 +319,9 @@ noticesDone:
 			d.job = nil
 			if r.err != nil {
 				d.problem = r.err.Error()
+				if job.kind == "locate" {
+					d.jump.pageDone(d.messages, d.problem)
+				}
 				if errors.Is(r.err, errLoginExpired) {
 					a.receive(serverEvent{Type: "auth-error", Error: r.err.Error()})
 					return
@@ -361,9 +366,12 @@ noticesDone:
 					a.mergeDM([]dmMessage{*r.response.Message})
 					d.list.ScrollToEnd()
 				}
-				if job.kind == "history" || job.kind == "older" {
+				if job.kind == "history" || job.kind == "older" || job.kind == "locate" {
 					d.historyLoaded = true
 					d.more = r.response.More
+				}
+				if job.kind == "locate" {
+					d.jump.pageDone(d.messages, "")
 				}
 				if job.kind == "refresh" && !r.response.More {
 					d.historyLoaded = true
@@ -372,7 +380,7 @@ noticesDone:
 					d.dirty = true
 				}
 			}
-			if job.kind != "refresh" && job.kind != "older" {
+			if job.kind != "refresh" && job.kind != "older" && job.kind != "locate" {
 				d.dirty = true
 			}
 		default:
@@ -501,6 +509,7 @@ func (a *desktop) dmPanel(c *ui.Context) {
 					}, &d.list, false)
 				})
 		}).Grow(1).MinHeight(0)
+		a.privateJumpBar(c, false)
 		a.privateLatestButton(c, &d.list, len(d.messages))
 		draft := a.dmDraft()
 		composer := ui.Column(c.Key("dm-composer-"+d.selected)).Padding(12, 16).Gap(6)

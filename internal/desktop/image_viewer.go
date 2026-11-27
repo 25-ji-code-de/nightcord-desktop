@@ -10,9 +10,20 @@ import (
 
 type imageViewState struct {
 	zoom       float32
+	turns      int
 	pan        ui.Point
 	auth       *passSession
 	source, id string
+}
+
+func (a *desktop) rotateImage(direction int) {
+	a.imageView.turns = (a.imageView.turns + direction + 4) % 4
+	a.imageView.pan = ui.Point{}
+}
+
+func (a *desktop) resetImageView() {
+	a.imageView.turns = 0
+	a.setImageZoom(1)
 }
 
 func (a *desktop) openImage(url string, private bool) {
@@ -78,7 +89,9 @@ func (a *desktop) imageDialog(c *ui.Context) {
 			c.OnShortcut(0, ui.KeyEqual, func() { a.setImageZoom(v.zoom * 1.25) })
 			c.OnShortcut(ui.Shift, ui.KeyEqual, func() { a.setImageZoom(v.zoom * 1.25) })
 			c.OnShortcut(0, ui.KeyMinus, func() { a.setImageZoom(v.zoom / 1.25) })
-			c.OnShortcut(0, ui.Key0, func() { a.setImageZoom(1) })
+			c.OnShortcut(0, ui.Key0, a.resetImageView)
+			c.OnShortcut(0, ui.KeyR, func() { a.rotateImage(1) })
+			c.OnShortcut(ui.Shift, ui.KeyR, func() { a.rotateImage(-1) })
 			for _, key := range []ui.Key{ui.KeyLeft, ui.KeyRight, ui.KeyUp, ui.KeyDown} {
 				c.OnShortcut(0, key, func() {
 					switch key {
@@ -99,6 +112,7 @@ func (a *desktop) imageDialog(c *ui.Context) {
 					ui.Text(c, fmt.Sprintf("%.0f%%", v.zoom*100)).Label("图片缩放比例").Width(44).FontSize(12).TextAlign(ui.Center)
 					ui.Button(c, "+").Label("放大图片").Tooltip("放大（+）").Disabled(v.zoom >= 5).OnClick(func() { a.setImageZoom(v.zoom * 1.25) })
 					ui.Button(c, "适应窗口").Tooltip("重置缩放与位置（0）").OnClick(func() { a.setImageZoom(1) })
+					ui.Button(c, "旋转").Label("旋转图片").Tooltip("顺时针旋转（R）；Shift+R 逆时针；0 复位").OnClick(func() { a.rotateImage(1) })
 					ui.Spacer(c)
 					a.webLink(c, "打开原图", a.imageURL)
 					ui.Button(c, "关闭图片").OnClick(func() { a.imageOpen = false })
@@ -146,14 +160,21 @@ func (a *desktop) imageDialog(c *ui.Context) {
 						vw, vh = w-72, h-180
 						c.Invalidate()
 					}
-					fit := min(float32(1), vw/max(iw, 1), vh/max(ih, 1))
+					rw, rh := iw, ih
+					if v.turns%2 != 0 {
+						rw, rh = ih, iw
+					}
+					fit := min(float32(1), vw/max(rw, 1), vh/max(rh, 1))
 					dw, dh := iw*fit*v.zoom, ih*fit*v.zoom
-					mx, my := max(float32(0), (dw-vw)/2), max(float32(0), (dh-vh)/2)
+					bw, bh := rw*fit*v.zoom, rh*fit*v.zoom
+					mx, my := max(float32(0), (bw-vw)/2), max(float32(0), (bh-vh)/2)
 					v.pan.X, v.pan.Y = max(-mx, min(mx, v.pan.X)), max(-my, min(my, v.pan.Y))
-					netimage.Image(c.Key(a.imageURL), a.imageURL, netimage.Options{Fit: ui.Contain, MaxSide: 2048}).Label("查看中的图片").Size(dw, dh).Shrink(0).
-						Draggable(&v.pan, ui.DraggableOptions{Bounds: &ui.Rect{X: -mx, Y: -my, W: mx * 2, H: my * 2}, Rigid: true})
+					ui.Box(c.Key(a.imageURL)).Label("图片平移区域").Size(bw, bh).Shrink(0).Center().
+						Draggable(&v.pan, ui.DraggableOptions{Bounds: &ui.Rect{X: -mx, Y: -my, W: mx * 2, H: my * 2}, Rigid: true}).Children(func() {
+						netimage.Image(c, a.imageURL, netimage.Options{Fit: ui.Contain, MaxSide: 2048}).Label("查看中的图片").Size(dw, dh).Shrink(0).Rotate(float32(v.turns * 90))
+					})
 				})
-				ui.Text(c, "拖动／方向键移动 · 滚轮／捏合／+ − 缩放 · 0 复位 · Esc 关闭").FontSize(11).TextColor(a.theme.TextMuted).SingleLine()
+				ui.Text(c, "拖动／方向键移动 · 滚轮／捏合／+ − 缩放 · R 旋转 · 0 复位 · Esc 关闭").FontSize(11).TextColor(a.theme.TextMuted).SingleLine()
 			})
 		})
 	})

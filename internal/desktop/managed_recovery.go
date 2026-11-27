@@ -19,6 +19,8 @@ func managedTerminal(err error) bool {
 	return false
 }
 func (a *desktop) failManaged(err error) {
+	a.clearManagedMentions()
+	a.managedChat.jump = privateHistoryJump{}
 	d := &a.managedChat
 	a.clearAlertScope(a.alertScopeFor("room-chat", d.room.ID))
 	if d.conn != nil {

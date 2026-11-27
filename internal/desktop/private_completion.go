@@ -1,6 +1,8 @@
 package desktop
 
 import (
+	"time"
+
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/netimage"
 )
@@ -48,7 +50,11 @@ func (a *desktop) syncPrivateCompletion(d *dmDraft) {
 	p.state = completionAt(d.Text, d.start, d.end)
 	// Private inputs never borrow public-room names, everyone or AI targets.
 	if p.state.kind == "mention" {
-		p.state = completionState{}
+		if a.panel != "room-chat" {
+			p.state = completionState{}
+		} else if !a.managedChat.mentions.loaded || time.Since(a.managedChat.mentions.loadedAt) > time.Minute {
+			a.loadManagedMentions()
+		}
 	}
 	p.list.ScrollTo(0, ui.Start)
 	if p.state.kind == "sticker" {
@@ -60,6 +66,18 @@ func (a *desktop) choosePrivateCompletion(d *dmDraft, o completionOption, c *ui.
 	p := &d.complete
 	if a.activePrivateDraft() != d || d.ClientID != "" || p.state.kind == "" || p.text != d.Text {
 		return false
+	}
+	if o.person != nil {
+		valid := false
+		for _, current := range a.privateCompletionOptions(d) {
+			if current.person != nil && current.person.id == o.person.id && current.insertion == o.insertion {
+				valid = true
+				break
+			}
+		}
+		if !valid {
+			return false
+		}
 	}
 	r := []rune(d.Text)
 	start, end := p.state.start, p.state.end
@@ -90,7 +108,7 @@ func (a *desktop) privateCompletionKey(c *ui.Context, d *dmDraft, k ui.TextKey) 
 		p.state = completionState{}
 		return true
 	}
-	options := a.pickerOptions(p.state.kind, p.state.query, "")
+	options := a.privateCompletionOptions(d)
 	switch k.Key {
 	case ui.KeyUp, ui.KeyDown:
 		if len(options) > 0 {
@@ -103,6 +121,9 @@ func (a *desktop) privateCompletionKey(c *ui.Context, d *dmDraft, k ui.TextKey) 
 		}
 		return true
 	case ui.KeyEnter, ui.KeyTab:
+		if p.state.kind == "mention" && a.managedChat.mentions.job != nil {
+			return true
+		}
 		// A text event ahead of the current frame needs a fresh token range.
 		// Do not insert into the stale range or accidentally send the draft.
 		if k.Text() != p.text {
@@ -131,7 +152,7 @@ func (a *desktop) privateCompletionPanel(c *ui.Context, d *dmDraft, focused, wit
 	if p.state.kind == "" {
 		return
 	}
-	options := a.pickerOptions(p.state.kind, p.state.query, "")
+	options := a.privateCompletionOptions(d)
 	if len(options) > 0 {
 		p.state.selected %= len(options)
 	}
@@ -140,6 +161,15 @@ func (a *desktop) privateCompletionPanel(c *ui.Context, d *dmDraft, focused, wit
 		ui.Text(c, "↑ ↓ 选择 · Enter / Tab 插入 · Esc 关闭").FontSize(11).TextColor(a.theme.TextMuted).Padding(2, 6)
 		if len(options) == 0 {
 			label := "没有匹配项，继续输入或按 Esc 关闭"
+			if p.state.kind == "mention" {
+				m := &a.managedChat.mentions
+				if m.job != nil {
+					label = "正在读取房间成员…"
+				} else if m.problem != "" {
+					label = m.problem
+					ui.Button(c, "重试读取成员").OnClick(a.loadManagedMentions)
+				}
+			}
 			if p.state.kind == "sticker" && len(a.stickers) == 0 {
 				label = "正在加载贴纸…"
 				if a.stickersError != "" {
@@ -156,13 +186,19 @@ func (a *desktop) privateCompletionPanel(c *ui.Context, d *dmDraft, focused, wit
 		}
 		ui.List(c.Key(p.state.kind), &p.list, len(options), func(i int) {
 			o := options[i]
-			b := ui.ButtonBase(c.Key(o.insertion)).Label("补全 "+o.label).Height(42).FillWidth().Radius(a.radius(4)).Padding(4, 8).Transition(hoverMotion(100))
+			label := "补全 " + o.label
+			if o.person != nil {
+				label = "提及候选 " + o.person.id
+			}
+			b := ui.ButtonBase(c.Key(o.insertion)).Label(label).Tooltip(o.label+" · "+o.detail).Height(42).FillWidth().Radius(a.radius(4)).Padding(4, 8).Transition(hoverMotion(100))
 			if i == p.state.selected || b.Hovered() {
 				b.Background(alpha(a.theme.Accent, .16))
 			}
 			b.OnClick(func() { a.choosePrivateCompletion(d, o, c) }).Children(func() {
 				ui.Row(c).Fill().Gap(10).AlignItems(ui.Center).Children(func() {
-					if o.emoji != nil {
+					if o.person != nil {
+						a.avatar(c, *o.person, 28)
+					} else if o.emoji != nil {
 						emojiImage(c, o.emoji, 28)
 					} else {
 						netimage.Image(c, o.sticker.url, netimage.Options{MaxSide: 128, Fit: ui.Contain}).Size(28, 28)

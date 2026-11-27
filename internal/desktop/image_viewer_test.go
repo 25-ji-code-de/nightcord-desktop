@@ -93,6 +93,25 @@ func TestImageViewerRetryZoomAndNaturalSize(t *testing.T) {
 			t.Fatal("fit did not reset position")
 		}
 		capturePrivateRound(t, tt, fmt.Sprintf("image-fit-%d", width))
+		click(t, tt, "旋转图片")
+		tt.Frame()
+		if a.imageView.turns != 1 {
+			t.Fatal("rotation button")
+		}
+		box, _ := tt.Find("图片平移区域")
+		if box.W != 120 || box.H != 240 {
+			t.Fatal("rotated image bounds", box)
+		}
+		capturePrivateRound(t, tt, fmt.Sprintf("image-rotate-%d", width))
+		tt.Key(ui.Shift, ui.KeyR)
+		if a.imageView.turns != 0 {
+			t.Fatal("counterclockwise shortcut")
+		}
+		tt.Key(0, ui.KeyR)
+		tt.Key(0, ui.Key0)
+		if a.imageView.turns != 0 {
+			t.Fatal("reset retained rotation")
+		}
 		tt.Key(0, ui.KeyEscape)
 		tt.Advance(250 * time.Millisecond)
 		if a.imageOpen {

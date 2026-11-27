@@ -38,15 +38,34 @@ func (a *desktop) privateMessageRow(c *ui.Context, m dmMessage, previous *dmMess
 		if grouped {
 			gap = 2
 		}
-		ui.Row(c).FillWidth().Padding(gap, 16, 2, 16).Children(func() {
+		ui.Row(c).FillWidth().Padding(gap, 16, 2, 16).Gap(10).AlignItems(ui.Start).Children(func() {
 			if own {
 				ui.Spacer(c)
+			}
+			avatar := func() {
+				size := a.mobileSize(34, 28)
+				box := ui.Box(c).Size(size, size).Shrink(0).Tooltip(name + " · " + m.SenderID)
+				if !grouped {
+					box.Label(fmt.Sprintf("消息头像 %d", m.Seq)).Children(func() { a.avatar(c, memberFor(serverUser{ID: m.SenderID, Name: name}), size) })
+				}
+			}
+			if !own {
+				avatar()
 			}
 			bg := a.colors.sidebar
 			if own {
 				bg = alpha(a.theme.Accent, .12)
 			}
-			ui.Column(c).MaxWidth(640).MaxWidthPercent(100).MinWidth(0).Padding(8, 12).Gap(4).Radius(a.radius(10)).Background(bg).Tooltip(time.UnixMilli(m.Timestamp).Local().Format("2006-01-02 15:04:05")).Children(func() {
+			j := &a.dm.jump
+			if managed {
+				j = &a.managedChat.jump
+			}
+			border := ui.Transparent
+			if j.highlight == m.Seq && time.Now().Before(j.until) {
+				border = a.theme.Accent
+				bg = alpha(a.theme.Accent, .22)
+			}
+			ui.Column(c).MaxWidth(640).MaxWidthPercent(88).MinWidth(0).Padding(8, 12).Gap(4).Radius(a.radius(10)).Background(bg).Border(1, border).Transition(hoverMotion(180)).Tooltip(time.UnixMilli(m.Timestamp).Local().Format("2006-01-02 15:04:05")).Children(func() {
 				actions := func() {
 					ui.Button(c, "回复").Label(fmt.Sprintf("回复%s %d", label, m.Seq)).Height(26).FontSize(12).Disabled(!canReply).OnClick(reply)
 					ui.Button(c, "复制").Label(fmt.Sprintf("复制%s %d", label, m.Seq)).Height(26).FontSize(12).OnClick(func() { c.Services().WriteClipboard(m.Text); c.Toast("已复制消息") })
@@ -69,7 +88,9 @@ func (a *desktop) privateMessageRow(c *ui.Context, m dmMessage, previous *dmMess
 				}
 				a.privateMessageBody(c, m, managed)
 			})
-			if !own {
+			if own {
+				avatar()
+			} else {
 				ui.Spacer(c)
 			}
 		})
