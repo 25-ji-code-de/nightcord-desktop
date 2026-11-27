@@ -166,13 +166,10 @@ type imageAnimation struct {
 	problem string
 }
 
-func (a *desktop) clearImageAnimation() {
-	v := &a.imageView
-	if v.animation == nil {
+func closeImageAnimation(anim *imageAnimation) {
+	if anim == nil {
 		return
 	}
-	anim := v.animation
-	v.animation = nil
 	anim.cancel()
 	if anim.player != nil {
 		anim.player.Close()
@@ -187,16 +184,33 @@ func (a *desktop) clearImageAnimation() {
 	}
 }
 
+func (a *desktop) clearImageAnimation() {
+	closeImageAnimation(a.imageView.animation)
+	a.imageView.animation = nil
+}
+
 func (a *desktop) startImageAnimation() {
 	a.clearImageAnimation()
+	a.imageView.animation = a.newImageAnimation(a.imageURL)
+}
+
+func (a *desktop) newImageAnimation(source string) *imageAnimation {
 	ctx, cancel := context.WithCancel(context.Background())
 	anim := &imageAnimation{cancel: cancel, pending: make(chan imageAnimationResult, 1)}
-	a.imageView.animation = anim
-	source := a.imageURL
+	var data []byte
+	if entry := a.imageMedia[imageMediaKey{source, false}]; entry != nil {
+		data = entry.data
+	}
 	go func() {
 		defer close(anim.pending)
 		var poster ui.ImageSource
-		player, err := loadImageAnimation(ctx, mediaClient, source, &poster)
+		var player *ui.VideoPlayer
+		var err error
+		if data != nil {
+			player, err = decodeImageAnimation(ctx, data, &poster)
+		} else {
+			player, err = loadImageAnimation(ctx, mediaClient, source, &poster)
+		}
 		select {
 		case anim.pending <- imageAnimationResult{player: player, poster: poster, err: err}:
 		case <-ctx.Done():
@@ -205,6 +219,7 @@ func (a *desktop) startImageAnimation() {
 			}
 		}
 	}()
+	return anim
 }
 
 func loadImageAnimation(ctx context.Context, client *http.Client, source string, posters ...*ui.ImageSource) (*ui.VideoPlayer, error) {
@@ -224,6 +239,10 @@ func loadImageAnimation(ctx context.Context, client *http.Client, source string,
 	if err != nil {
 		return nil, errors.New("动图读取失败，请重试。")
 	}
+	return decodeImageAnimation(ctx, data, posters...)
+}
+
+func decodeImageAnimation(ctx context.Context, data []byte, posters ...*ui.ImageSource) (*ui.VideoPlayer, error) {
 	format, err := animationFormat(data)
 	if err != nil {
 		return nil, err

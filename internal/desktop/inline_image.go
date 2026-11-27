@@ -1,0 +1,124 @@
+package desktop
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
+
+type inlineImageAnimation struct {
+	id        uint64
+	source    string
+	seen      uint64
+	animation *imageAnimation
+}
+
+func (a *desktop) clearInlineAnimation() {
+	if a.inlineAnimation != nil {
+		closeImageAnimation(a.inlineAnimation.animation)
+		a.inlineAnimation = nil
+	}
+}
+
+func (a *desktop) imageMessage(c *ui.Context, source string, p sekaiPart) {
+	entry := a.loadImageMedia(c, source, false)
+	w, h := imageBox(p.desc)
+	if entry.poster != nil {
+		iw, ih := ui.ImageSize(entry.poster)
+		w, h = boundedImageBox(float64(iw), float64(ih))
+	}
+	columnWidth := w
+	if entry.format != "" {
+		columnWidth = max(w, 180)
+	}
+	ui.Column(c).Width(columnWidth).MaxWidthPercent(100).Gap(4).Children(func() {
+		picture := ui.ButtonBase(c).Label("预览图片").Tooltip("打开图片查看器").Width(w).MaxWidthPercent(100).AspectRatio(w / h).Radius(a.radius(8)).Clip().Background(a.colors.sidebar).OnClick(func() { a.openImage(source, false) })
+		id := picture.ID()
+		picture.OnUnmount(func() {
+			if a.inlineAnimation != nil && a.inlineAnimation.id == id {
+				a.clearInlineAnimation()
+			}
+		})
+		current := a.inlineAnimation
+		if current != nil && current.id == id {
+			if current.source != source || !picture.InView() {
+				a.clearInlineAnimation()
+				current = nil
+			} else {
+				current.seen = a.mediaFrame
+				anim := current.animation
+				if anim.pending != nil {
+					select {
+					case result := <-anim.pending:
+						anim.player, anim.pending = result.player, nil
+						if result.err != nil {
+							anim.problem = result.err.Error()
+						}
+					default:
+						c.After(50 * time.Millisecond)
+					}
+				}
+			}
+		}
+		active := current != nil && current.id == id
+		picture.Children(func() {
+			if active && current.animation.player != nil {
+				ui.Video(c, current.animation.player).Label("消息中的动图").Fit(ui.Contain).Fill()
+			} else if entry.err != nil {
+				ui.Text(c, "图片加载失败 · 点击查看或重试").FontSize(12).Padding(8).Wrap()
+			} else if entry.poster == nil {
+				ui.Text(c, "正在加载图片…").FontSize(12).Padding(8)
+			} else {
+				entry.picture(c).Label("消息中的图片").Fill()
+			}
+		})
+		if entry.format == "" {
+			return
+		}
+		// Keep playback controls outside the preview button so keyboard users
+		// can pause without opening the viewer. Only one list image plays at once.
+		ui.Row(c).FillWidth().Wrap().Gap(4).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, strings.ToUpper(entry.format)).FontSize(10).FontWeight(600).TextColor(a.theme.TextMuted)
+			reduced := c.Preferences().ReduceMotion
+			if !active {
+				ui.Button(c, "播放").Label("播放列表动图").Tooltip("在消息中播放动图").Disabled(reduced).FontSize(12).MinHeight(26).Padding(3, 8).OnClick(func() {
+					a.clearInlineAnimation()
+					a.inlineAnimation = &inlineImageAnimation{id: id, source: source, seen: a.mediaFrame, animation: a.newImageAnimation(source)}
+				})
+			} else {
+				anim := current.animation
+				if anim.player != nil {
+					label := "继续"
+					if anim.player.Playing() {
+						label = "暂停"
+					}
+					ui.Button(c, label).Label(label+"列表动图").FontSize(12).MinHeight(26).Padding(3, 8).OnClick(func() {
+						if anim.player.Playing() {
+							anim.player.Pause()
+						} else {
+							anim.player.Play()
+						}
+					})
+				} else if anim.problem == "" {
+					ui.Text(c, "加载中…").FontSize(11).TextColor(a.theme.TextMuted)
+				}
+				ui.Button(c, "停止").Label("停止列表动图").FontSize(12).MinHeight(26).Padding(3, 8).OnClick(a.clearInlineAnimation)
+				if anim.problem != "" || anim.player != nil && anim.player.Err() != nil {
+					ui.Text(c, "播放失败，可停止后重试").FontSize(11).Wrap().TextColor(a.theme.TextMuted)
+				}
+			}
+			if reduced {
+				ui.Text(c, "已减少动画").FontSize(11).TextColor(a.theme.TextMuted)
+			}
+		})
+		alt := p.desc["alt"]
+		if alt == "" {
+			alt = p.desc["name"]
+		}
+		if alt != "" {
+			ui.Text(c, alt).Tooltip(fmt.Sprintf("图片：%s", alt)).FontSize(11).TextColor(a.theme.TextMuted).SingleLine().MaxWidthPercent(100)
+		}
+	})
+}

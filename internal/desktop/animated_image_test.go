@@ -100,9 +100,7 @@ func TestAnimatedViewerPlayback(t *testing.T) {
 				a.openImage(server.URL, false)
 				defer a.clearImageAnimation()
 				tt := ui.NewTester(a.view, width, 540)
-				if format != "webp" {
-					waitForImage(t, tt, "查看中的图片")
-				}
+				waitForImage(t, tt, "查看中的图片")
 				click(t, tt, "播放动图")
 				awaitPrivateUI(t, tt, func() bool { return a.imageView.animation != nil && a.imageView.animation.player != nil })
 				p := a.imageView.animation.player

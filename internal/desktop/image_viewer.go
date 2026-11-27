@@ -5,7 +5,6 @@ import (
 	"math"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/netimage"
 )
 
 type imageViewState struct {
@@ -32,6 +31,10 @@ func (a *desktop) resetImageView() {
 
 func (a *desktop) openImage(url string, private bool) {
 	a.clearImageAnimation()
+	a.clearInlineAnimation()
+	if a.imageView.source != "" {
+		a.forgetImageMedia(a.imageURL)
+	}
 	a.imageURL, a.imageOpen = url, true
 	a.imageView = imageViewState{zoom: 1}
 	if private {
@@ -47,6 +50,7 @@ func (a *desktop) openImage(url string, private bool) {
 
 func (a *desktop) closePrivateImage(source string) {
 	if a.imageView.source == source {
+		a.forgetImageMedia(a.imageURL)
 		a.clearImageAnimation()
 		a.imageOpen, a.imageURL = false, ""
 		a.imageView = imageViewState{}
@@ -84,6 +88,9 @@ func (a *desktop) imageDialog(c *ui.Context) {
 		return
 	}
 	if !a.imageOpen {
+		if a.imageView.source != "" {
+			a.forgetImageMedia(a.imageURL)
+		}
 		a.clearImageAnimation()
 		a.imageView.poster = nil
 	}
@@ -155,13 +162,11 @@ func (a *desktop) imageDialog(c *ui.Context) {
 					return true
 				})
 				viewport.Children(func() {
-					side := 2048
-					// netimage checks the source's byte/pixel limits before decode.
-					// Request native pixels only when explicitly selected.
-					if v.original {
-						side = 1 << 26
+					if !a.imageOpen {
+						return
 					}
-					src, err := netimage.Load(c, a.imageURL, netimage.Options{MaxSide: side})
+					entry := a.loadImageMedia(c, a.imageURL, v.original)
+					src, err := entry.poster, entry.err
 					if v.poster != nil {
 						src, err = v.poster, nil
 					}
@@ -171,7 +176,7 @@ func (a *desktop) imageDialog(c *ui.Context) {
 					if err != nil {
 						ui.Column(c).Gap(12).AlignItems(ui.Center).Children(func() {
 							ui.Text(c, "图片加载失败").FontSize(14)
-							ui.Button(c, "重试加载图片").OnClick(func() { netimage.Forget(a.imageURL) })
+							ui.Button(c, "重试加载图片").OnClick(func() { a.forgetImageMedia(a.imageURL); forgetImageDisk(a.imageURL, imageCacheRoot()) })
 						})
 						return
 					}
@@ -209,7 +214,7 @@ func (a *desktop) imageDialog(c *ui.Context) {
 						} else if v.poster != nil {
 							picture = ui.Image(c, v.poster).Fit(ui.Contain)
 						} else {
-							picture = netimage.Image(c, a.imageURL, netimage.Options{Fit: ui.Contain, MaxSide: side})
+							picture = entry.picture(c)
 						}
 						picture.Label("查看中的图片").Tooltip(fmt.Sprintf("%.0f × %.0f 像素", iw, ih)).Size(dw, dh).Shrink(0).Rotate(float32(v.turns * 90))
 					})

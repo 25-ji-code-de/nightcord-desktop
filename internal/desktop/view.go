@@ -28,6 +28,7 @@ func (a *desktop) view(c *ui.Context) {
 		}
 	}
 drained:
+	a.beginImageMediaFrame(c)
 	a.pollDM(c)
 	a.pollRooms(c)
 	a.pollManagedChat(c)

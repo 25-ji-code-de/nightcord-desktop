@@ -7,3 +7,5 @@ OAuth 凭据位于配置旁的 `state.json.<scope>.sekai-pass`，使用当前 Wi
 表情与贴纸按需从公开 CDN 下载。图片缓存位于 `%LOCALAPPDATA%/mygo-netimage`（最多 256 MiB）；公开表情／贴纸库缓存一年，其他图片遵循服务端期限，离线可读已有副本。贴纸目录位于 `%LOCALAPPDATA%/nightcord-desktop/catalog/stickers.json`。
 
 普通浏览会话由 WebView2 独立配置保存，授权窗口使用临时会话。旧 v1 状态可以用 `-data` 显式读取，只迁移到离线演示身份，不混入真实用户。
+
+公共房图片与图片查看器的缓存位于系统缓存目录的 `nightcord-desktop/images`（最多 256 MiB），兼容读取旧 `mygo-netimage` 图片；遵循服务端缓存期限、支持条件请求与离线副本。私有／禁止存储等响应和解码失败内容不写入该新缓存。内存预览随身份切换清理，详情见[媒体与附件](media-uploads.md)。

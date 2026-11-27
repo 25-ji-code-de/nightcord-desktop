@@ -37,7 +37,11 @@ func TestViewerOriginalPixels(t *testing.T) {
 		waitForImage(t, tt, "查看中的图片")
 		click(t, tt, "图片原尺寸")
 		awaitPrivateUI(t, tt, func() bool {
-			src, _ := netimage.Load(nil, server.URL, netimage.Options{MaxSide: 1 << 26})
+			entry := a.imageMedia[imageMediaKey{server.URL, true}]
+			if entry == nil {
+				return false
+			}
+			src := entry.poster
 			if src == nil {
 				return false
 			}

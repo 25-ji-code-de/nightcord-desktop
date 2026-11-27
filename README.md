@@ -24,6 +24,7 @@ Native Windows client for Nightcord, built with Go and MyGo.
 - 登录后自动监听后台私信，纸飞机显示未读数；从成员资料卡发起申请；私信与用户房支持表情／贴纸选择、回复及引用跳转；“用户房”入口支持创建、加入、可配置次数与有效期的邀请链接和独立聊天，支持断线重连与消息补拉。详见[私信与用户房](docs/account-features.md)。
 - 支持访客和 SEKAI Pass。授权采用 PKCE 与应用协议回调，不监听固定 TCP 端口；凭据由 Windows DPAPI 加密保存并在启动时恢复。
 - 网页链接默认在独立内置浏览器打开，可切换到系统浏览器。表情与贴纸按需下载并缓存。
+- 公共房图片支持列表内 GIF／APNG／WebP 播放，查看器支持首帧预览、原尺寸、旋转和缩放，遵循系统减少动画设置。详见[媒体与附件](docs/media-uploads.md)。
 - 语音使用 Pion WebRTC、Windows WinMM 和 Opus，加入后默认关闭麦克风。
 
 ```powershell

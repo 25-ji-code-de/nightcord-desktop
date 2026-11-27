@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/netimage"
 )
 
 var uuidPattern = regexp.MustCompile(`(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
@@ -345,21 +344,7 @@ func (a *desktop) messageBlock(c *ui.Context, p sekaiPart, key string) {
 			ui.Button(c, "点击显示图片").Size(260, 146).OnClick(func() { a.revealed[revealKey] = true })
 			return
 		}
-		w, h := imageBox(p.desc)
-		src, err := netimage.Load(c, source, netimage.Options{MaxSide: 1600})
-		if src != nil {
-			iw, ih := ui.ImageSize(src)
-			w, h = boundedImageBox(float64(iw), float64(ih))
-		}
-		ui.ButtonBase(c).Label("预览图片").Tooltip("打开图片查看器").Width(w).MaxWidthPercent(100).AspectRatio(w / h).Radius(a.radius(8)).Clip().Background(a.colors.sidebar).OnClick(func() { a.openImage(source, false) }).Children(func() {
-			if err != nil {
-				ui.Text(c, "图片加载失败 · 点击查看或重试").FontSize(12).Padding(8).Wrap()
-			} else if src == nil {
-				ui.Text(c, "正在加载图片…").FontSize(12).Padding(8)
-			} else {
-				netimage.Image(c, source, netimage.Options{Fit: ui.Contain, MaxSide: 1600}).Fill()
-			}
-		})
+		a.imageMessage(c, source, p)
 	case "embed":
 		a.embedCard(c, p)
 	case "files":

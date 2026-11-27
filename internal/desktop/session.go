@@ -23,6 +23,7 @@ func (a *desktop) shutdown() {
 	a.stopOnce.Do(func() {
 		a.clearUpload()
 		a.clearImageAnimation()
+		a.clearImageMedia()
 		a.resetAlertFeedback()
 		a.cancelOAuth()
 		a.closeAccountFeatures()

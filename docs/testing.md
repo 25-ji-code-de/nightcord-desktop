@@ -106,3 +106,11 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/webp-tasks" go test ./internal/desktop -run 'Tes
 ```
 
 WebP 使用自行生成的纯色有损／无损数据，覆盖实际换帧、透明通道、偏移帧、背景清除、重播、停止首帧，以及截断文件、越界尺寸和帧数上限。任务交互验证保存到取单、打卡、归档、删除及撤销的键盘焦点往返，另覆盖出纸口占用、红单取下、子项重排保留勾选、任务已删除时保留编辑内容、轨道方向键与减少动画。
+
+列表播放与首帧／缓存回归：
+
+```sh
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/list-media" go test ./internal/desktop -run 'TestInlineImage|TestWebPFirst|TestImageSpoiler|TestImageCache|TestImageMedia' -count=1
+```
+
+使用不带扩展名的 loopback 地址验证 GIF／APNG／WebP 实际换帧、暂停／继续、点击放大、关闭后重新播放、减少动画、滚出虚拟列表及切换页面释放。下载计数验证列表／查看器／动画原尺寸共用数据。另覆盖 WebP 首次在减少动画状态下直接显示、剧透图片揭开前不下载、身份切换取消、304 条件刷新、断网缓存、旧缓存兼容读取、私有／禁止缓存响应及损坏／过大画布不落盘。

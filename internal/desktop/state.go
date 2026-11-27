@@ -77,6 +77,9 @@ type desktop struct {
 	imageOpen                                                   bool
 	imageURL                                                    string
 	imageView                                                   imageViewState
+	imageMedia                                                  map[imageMediaKey]*imageMedia
+	mediaFrame                                                  uint64
+	inlineAnimation                                             *inlineImageAnimation
 	mobile, drawerOpen                                          bool
 	aiBusy                                                      bool
 	aiSequence                                                  uint64
