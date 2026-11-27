@@ -19,7 +19,7 @@ func TestToolsFocusAndInboxKinds(t *testing.T) {
 			click(t, tt, "筛选")
 			click(t, tt, "选择开始日期")
 			tt.Key(0, ui.KeyEscape)
-			if a.panel != "search" || a.searchCalendar != "" {
+			if a.panel != "search" || a.searchCalendar != "" || !tt.Focused("开始日期") {
 				t.Fatal("calendar escape closed search")
 			}
 			tt.Key(0, ui.KeyEscape)

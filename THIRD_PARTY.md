@@ -34,3 +34,5 @@
 - 离线头像的 50% 灰度与 45% 透明度对照网页版 `c3fc4a3` 的 `css/app-shell/layout.css`，颜色矩阵通过已有 MyGo `ui/shader` 实现；未新增依赖或位图资源。工具页排版、焦点框与帮助条目对照 `css/sidebar-tools.css`、`css/notifications.css`、`js/sidebar/messages.js`、`helpers.js` 和 `help.js`；帮助文字按桌面端现有功能改写，沿用 Nightcord 的 AGPL-3.0-only 声明。
 
 - 搜索／收件箱的 50 条分页与加载后焦点对照网页版 `c3fc4a3` 的 `js/sidebar/messages.js`、`helpers.js`；预览格式清理对照 `js/ui/replies.js`，未读 99+ 角标对照导航与 `js/ui/direct-messages.js`，AGPL-3.0-only。桌面端保留可读附件／代码摘要，并在分页边界采用相邻行恢复焦点。
+
+- 格式弹层的宽度、焦点返回、自然行高、内侧边框与选项箭头对照网页版 `c3fc4a3` 的 `composer-format.js`、`css/composer-format.css` 和 `index.html`，AGPL-3.0-only。颜色选择器保留原生控件实现，增加分层 Escape；工具页重新打开时回到顶部参照 `sidebar-features.js`，筛选／房间变化同步重置原生滚动状态。

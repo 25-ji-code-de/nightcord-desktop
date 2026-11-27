@@ -18,6 +18,7 @@ names += ['chat-360'] + [f'chat-hover-{width}' for width in [360, 760, 1200]]
 names += [f'{panel}-{state}-{width}' for width in [1200,900,760] for panel,states in [('search',['filters','author','empty']),('help',['search','disclaimer','legal']),('settings',['indigo','square'])] for state in states]
 names += [f'tasks-{state}-{width}' for width in [1200, 900, 760] for state in ['empty', 'filled', 'printed', 'clock', 'red']]
 names += [f'format-{state}-{width}' for width in [1200, 900, 760] for state in ['home', 'link', 'color', 'code', 'media']]
+names += [f'format-detail-{state}-{width}x{height}' for width,height in [(320,640),(360,640),(760,640),(1200,640),(760,320)] for state in ['home','code','expanded']]
 names += ['rich-'+kind for kind in ['quote','color','code','link']]
 names += [f'{panel}-{width}' for panel in ['mention-picker','media-badges','sticker-picker'] for width in [1200,900,760]]
 (root / 'diff').mkdir(parents=True, exist_ok=True)

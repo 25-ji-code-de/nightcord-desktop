@@ -27,7 +27,11 @@ func (a *desktop) panelFrame(c *ui.Context, key, title, icon string, body func()
 				a.windowButtons(c).Margin(0, 16-a.mobileSize(24, 12), 0, 8)
 			}
 		})
-		ui.Scroll(c.Key(key + "-body")).Grow(1).MinHeight(0).Children(func() {
+		scroll := ui.Scroll(c.Key(key + "-body")).Grow(1).MinHeight(0)
+		if key == "search" || key == "inbox" {
+			scroll.TrackScroll(&a.toolResults.scroll)
+		}
+		scroll.Children(func() {
 			ui.Column(c).FillWidth().MaxWidth(1040).Padding(a.mobileSize(24, 20), a.mobileSize(28, 20), a.mobileSize(40, 24), a.mobileSize(28, 20)).Children(body)
 		})
 	})

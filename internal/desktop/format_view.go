@@ -1,32 +1,61 @@
 package desktop
 
-import "github.com/egoist/mygo/ui"
+import (
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
 
 var formatKinds = []struct{ kind, label, icon string }{{"color", "文字颜色", "baseline"}, {"code", "代码块", "square-code"}, {"link", "链接卡片", "link-2"}, {"media", "媒体卡片", "images"}}
 
 func (a *desktop) formatButton(c *ui.Context, label string) ui.Element {
-	b := ui.ButtonBase(c).Label(label).Radius(a.radius(4)).TextColor(a.theme.Text)
+	b := ui.ButtonBase(c.Key(label)).Label(label).Radius(a.radius(4)).TextColor(a.theme.Text).FocusRingColor(a.theme.Accent).FocusRingOffset(-2).Transition(hoverMotion(120))
 	if b.Hovered() {
 		b.Background(a.theme.SurfaceHover)
+	}
+	if a.format.homeFocus == label && a.format.kind == "" {
+		b.Focus()
+		a.format.homeFocus = ""
 	}
 	return b
 }
 
 func (a *desktop) formatPanel(c *ui.Context, trigger, anchor ui.Element) {
+	if a.panel != "chat" {
+		a.formatOpen, a.format.colorOpen = false, false
+	}
 	if !a.formatOpen {
 		return
 	}
-	_, height := c.Size()
+	width, height := c.Size()
+	// CSS width:min(324px,100%) uses the composer box as its containing block.
+	panelWidth := min(float32(324), width-2*a.mobileSize(16, 12))
+	if width <= 480 {
+		panelWidth = min(float32(324), width-16)
+	}
+	if bounds := anchor.Bounds(); bounds.W > 0 {
+		panelWidth = min(panelWidth, bounds.W)
+	}
 	panelColor, inputColor := ui.Hex("#2B2633"), ui.Hex("#1E1B24")
 	if a.paletteName == "indigo" {
 		panelColor, inputColor = ui.Hex("#242642"), ui.Hex("#1E203C")
 	}
 	ui.PopoverBase(c.Key("format-popover"), trigger, &a.formatOpen, func(panel ui.Element) {
-		panel.AttachTo(anchor, ui.AnchorTopRight, ui.AnchorBottomRight).Bottom(8).Width(324).Label("文本格式面板").Padding(10).Radius(a.radius(8)).Border(1, ui.RGBA(255, 255, 255, .14)).Background(panelColor).Shadow(0, 8, 24, 0, ui.RGBA(0, 0, 0, .267))
+		panel.AttachTo(anchor, ui.AnchorTopRight, ui.AnchorBottomRight).Bottom(8).Width(panelWidth).Label("文本格式面板").Padding(10).Radius(a.radius(8)).Border(1, ui.RGBA(255, 255, 255, .14)).Background(panelColor).Shadow(0, 8, 24, 0, ui.RGBA(0, 0, 0, .267))
 		ui.Scroll(c.Key("format-scroll:" + a.format.kind)).MaxHeight(min(float32(420), height*.55) - 22).Children(func() {
 			ui.Row(c).Padding(0, 2, 6, 6).Gap(4).AlignItems(ui.Center).Children(func() {
 				if a.format.kind != "" {
-					a.formatButton(c, "返回文本格式").Size(32, 32).Center().OnClick(func() { a.format.kind = ""; a.format.error = "" }).Children(func() { ui.Icon(c, icons["format-chevron-left"]).Size(16, 16).TextColor(a.theme.TextMuted) })
+					a.formatButton(c, "返回文本格式").Size(32, 32).Center().OnClick(func() {
+						for _, kind := range formatKinds {
+							if kind.kind == a.format.kind {
+								a.format.homeFocus = kind.label
+								break
+							}
+						}
+						a.format.kind = ""
+						a.format.error = ""
+						a.format.colorOpen = false
+					}).Children(func() { ui.Icon(c, icons["format-chevron-left"]).Size(16, 16).TextColor(a.theme.TextMuted) })
 				}
 				title := "文本格式"
 				for _, kind := range formatKinds {
@@ -35,7 +64,7 @@ func (a *desktop) formatPanel(c *ui.Context, trigger, anchor ui.Element) {
 					}
 				}
 				ui.Text(c, title).FontSize(14).FontWeight(600).LineHeight(20.0 / 14).Grow(1)
-				a.formatButton(c, "关闭文本格式").Size(32, 32).Center().OnClick(func() { a.formatOpen = false; a.composer.Focus(c) }).Children(func() { ui.Icon(c, icons["format-x"]).Size(16, 16).TextColor(a.theme.TextMuted) })
+				a.formatButton(c, "关闭文本格式").Size(32, 32).Center().OnClick(func() { a.formatOpen = false; trigger.Focus() }).Children(func() { ui.Icon(c, icons["format-x"]).Size(16, 16).TextColor(a.theme.TextMuted) })
 			})
 			if a.format.kind == "" {
 				ui.Row(c).Children(func() {
@@ -66,6 +95,13 @@ func (a *desktop) formatPanel(c *ui.Context, trigger, anchor ui.Element) {
 				ui.Text(c, a.format.error).FontSize(12).Margin(8, 6, 2, 6)
 			}
 		})
+		if panel.OverlayShortcut(0, ui.KeyEscape) {
+			a.formatOpen = false
+			trigger.Focus()
+		}
+		if panel.FocusLeft() {
+			a.formatOpen = false
+		}
 	})
 }
 
@@ -74,13 +110,18 @@ func (a *desktop) formatFields(c *ui.Context, inputColor ui.Color) {
 	field := func(label string, value *string, multi bool, placeholder string) {
 		ui.Column(c.Key(label)).Gap(5).Children(func() {
 			var input ui.Element
-			ui.Text(c, label).FontSize(12).LineHeight(14.0 / 12).TextColor(a.theme.TextMuted).OnClick(func() { input.Focus() })
+			ui.Text(c, label).FontSize(12).TextColor(a.theme.TextMuted).OnClick(func() { input.Focus() })
 			if multi {
-				input = ui.TextArea(c, value).Lines(2, 4).LineHeight(19.0 / 14).MinHeight(56).MaxHeight(120)
+				input = ui.TextAreaBase(c, value).Lines(2, 4).MinHeight(52).MaxHeight(120)
 			} else {
-				input = ui.TextInput(c, value).Height(36).LineHeight(18.0 / 14)
+				input = ui.TextInputBase(c, value)
 			}
-			input.Label(label+"输入框").Placeholder(placeholder).PlaceholderColor(ui.Hex("#757575")).FontSize(14).Padding(8, 10).Radius(a.radius(5)).Background(inputColor).Border(1, ui.RGBA(255, 255, 255, .15)).FillWidth()
+			input.Label(label+"输入框").Placeholder(placeholder).PlaceholderColor(ui.Hex("#757575")).FontSize(14).Padding(8, 10).Radius(a.radius(5)).Background(inputColor).Border(1, ui.RGBA(255, 255, 255, .15)).FocusRing(false).FillWidth()
+			// Text fields show focus for pointer entry too, like :focus-visible
+			// in Chromium. Painting the inset ring leaves layout unchanged.
+			if input.Focused() {
+				input.DrawOver(func(p *ui.Painter, r ui.Rect) { p.Stroke(r, a.theme.Accent, a.radius(5), 2) })
+			}
 			if input.Changed() {
 				f.error = ""
 			}
@@ -91,8 +132,14 @@ func (a *desktop) formatFields(c *ui.Context, inputColor ui.Color) {
 		})
 	}
 	check := func(label string, value *bool) {
-		ui.CheckboxBase(c.Key(label), value).Label(label).MinHeight(28).Gap(8).AlignItems(ui.Center).Children(func() {
+		checkbox := ui.CheckboxBase(c.Key(label), value).Label(label).FocusRing(false).MinHeight(28).Gap(8).AlignItems(ui.Center)
+		checkbox.Children(func() {
 			box := ui.Box(c).Size(16, 16).Radius(a.radius(4)).Border(1, alpha(a.theme.TextMuted, .7)).Background(inputColor).Center()
+			if checkbox.FocusVisible() {
+				box.DrawOver(func(p *ui.Painter, r ui.Rect) {
+					p.Stroke(ui.Rect{X: r.X - 4, Y: r.Y - 4, W: r.W + 8, H: r.H + 8}, a.theme.Accent, a.radius(8), 2)
+				})
+			}
 			if *value {
 				box.Background(a.theme.Accent).BorderColor(a.theme.Accent).Children(func() { ui.Icon(c, icons["check"]).Size(12, 12).TextColor(inputColor) })
 			}
@@ -105,9 +152,13 @@ func (a *desktop) formatFields(c *ui.Context, inputColor ui.Color) {
 	}
 	color := func(label string, value *ui.Color) {
 		button := a.formatButton(c, label).Size(32, 28).Padding(3).OnClick(func() { f.colorOpen = !f.colorOpen }).Children(func() { ui.Box(c).Fill().Background(*value).Border(1, alpha(a.theme.TextMuted, .5)) })
-		ui.PopoverBase(c.Key(label), button, &f.colorOpen, func(panel ui.Element) {
-			panel.Padding(10).Width(270).Background(a.colors.navigation).Border(1, a.theme.TextMuted).Radius(a.radius(5))
+		ui.PopoverBase(c.Key(label+"-popover"), button, &f.colorOpen, func(panel ui.Element) {
+			panel.Padding(10).Width(270).MaxWidthPercent(100).Background(a.colors.navigation).Border(1, a.theme.TextMuted).Radius(a.radius(5))
 			ui.ColorPicker(c, value).Label(label + "选择器").FillWidth()
+			if panel.OverlayShortcut(0, ui.KeyEscape) {
+				f.colorOpen = false
+				button.Focus()
+			}
 		})
 	}
 	ui.Column(c.Key("form:"+f.kind)).Padding(2, 6, 6, 6).Gap(12).Children(func() {
@@ -130,7 +181,7 @@ func (a *desktop) formatFields(c *ui.Context, inputColor ui.Color) {
 		case "media":
 			ui.Column(c).Gap(5).Children(func() {
 				ui.Text(c, "媒体类型").FontSize(12).TextColor(a.theme.TextMuted)
-				ui.Select(c, &f.media, []string{"图片", "自定义贴纸", "文件", "音频", "音乐"}).Label("媒体类型").FillWidth().MinHeight(38).Background(inputColor).Border(1, ui.RGBA(255, 255, 255, .15)).Radius(a.radius(5))
+				ui.Select(c, &f.media, []string{"图片", "自定义贴纸", "文件", "音频", "音乐"}).Label("媒体类型").FocusRingColor(a.theme.Accent).FocusRingOffset(-2).FillWidth().MinHeight(38).Background(inputColor).Border(1, ui.RGBA(255, 255, 255, .15)).Radius(a.radius(5))
 			})
 			field("资源网址或资源 ID", &f.resource, false, "https:// 或已上传的资源 ID")
 			switch f.media {
@@ -149,14 +200,22 @@ func (a *desktop) formatFields(c *ui.Context, inputColor ui.Color) {
 			if showOptions {
 				row := ui.Row(c).AlignItems(ui.Center)
 				row.Children(func() {
-					a.formatButton(c, "更多选项").MinHeight(32).Padding(0, 4).OnClick(func() { f.options = !f.options }).Children(func() {
+					options := a.formatButton(c, "更多选项").MinHeight(32).Padding(0, 4).Margin(0, 0, 0, -4).OnClick(func() { f.options = !f.options })
+					ink := a.theme.TextMuted
+					if f.options {
+						ink = a.theme.Accent
+					} else if options.Hovered() || options.FocusVisible() {
+						ink = a.theme.Text
+					}
+					options.Children(func() {
 						ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
-							ui.Text(c, "更多选项").FontSize(12).TextColor(a.theme.TextMuted)
+							ui.Text(c, "更多选项").FontSize(12).TextColor(ink)
 							angle := float32(90)
 							if f.options {
 								angle = -90
 							}
-							ui.Icon(c, icons["format-chevron-right"]).Size(13, 13).Rotate(angle).TextColor(a.theme.TextMuted)
+							angle = options.AnimateWith("options-angle", angle, 120*time.Millisecond, ui.CubicBezier(.25, .1, .25, 1))
+							ui.Icon(c, icons["format-chevron-right"]).Label("更多选项箭头").Size(13, 13).Rotate(angle).TextColor(ink)
 						})
 					})
 					ui.Spacer(c)
@@ -199,12 +258,16 @@ func (a *desktop) formatFields(c *ui.Context, inputColor ui.Color) {
 }
 
 func (a *desktop) applyFormatButton(c *ui.Context) {
-	a.formatButton(c, "插入草稿").AlignSelf(ui.End).Padding(7, 12).Background(alpha(a.theme.Accent, .16)).OnClick(func() {
+	b := a.formatButton(c, "插入草稿").AlignSelf(ui.End).Padding(7, 12).Background(alpha(a.theme.Accent, .16)).OnClick(func() {
 		value, err := formatToken(a.format)
 		if err != nil {
 			a.format.error = err.Error()
 			return
 		}
 		a.insertFormat(value, len([]rune(value)), c)
-	}).Children(func() { ui.Text(c, "插入草稿").FontSize(13) })
+	})
+	if b.Hovered() {
+		b.Background(alpha(a.theme.Accent, .28))
+	}
+	b.Children(func() { ui.Text(c, "插入草稿").FontSize(13) })
 }

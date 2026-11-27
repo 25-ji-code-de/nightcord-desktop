@@ -68,6 +68,18 @@ python scripts/compare-screenshots.py --root .qa/chat
 
 回归覆盖鼠标／Tab／Enter 回复、保留 Unicode 草稿与输入焦点、点击作者打开对应资料、长姓名布局、提及悬停反馈，以及定位高亮结束、重复定位重启和减少动画。字体候选顺序对齐 Segoe UI／Noto Sans JP，并以 Arial 匹配 Chromium 无对应字体时的拉丁后备字体；不分发系统字体。Linux Pango 与 Chromium 仍有自然行高／像素取整差异，Windows DirectWrite 与实际显示缩放需另行验收。
 
+格式面板另用 320／360／760／1200×640 和 760×320 的聊天夹具，对照首页、代码编辑、展开选项及键盘插入按钮。网页脚本使用上游原样 CSS，记录面板尺寸、字段字体和实际焦点；所有外网请求均被拦截：
+
+```sh
+NIGHTCORD_WEB_SOURCE=../nightcord-work NIGHTCORD_WEB_OUT=.qa/format/web node scripts/capture-format.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/format/native" go test ./internal/desktop -run 'TestFormatNavigation|TestFormatDismissal|TestFormatOptionsMotion' -count=1
+python scripts/compare-screenshots.py --root .qa/format
+```
+
+回归通过实际 Tab／Shift+Tab／Enter 验证打开时聚焦加粗、进入编辑器、矮窗口滚动到新增字段和插入按钮、返回原入口、Unicode 插入及草稿焦点。另验证内外弹层分层 Escape、关闭按钮、点击／Tab 离开、切换搜索时保留目标焦点，以及 120ms 箭头动画在减少动画偏好下直接完成。文本框保留自然字体行高和 52px 最小多行高度，字体取整的剩余差异仍按平台验证。
+
+`TestToolReadingPosition` 验证搜索／收件箱在关键词、未读筛选、房间、身份及页面变化后回到顶部；新消息与已读刷新保留滚动偏移和聊天草稿。原有分页键盘定位继续验证加载更多后聚焦新增行。日期弹层 Escape 返回对应日期输入框，再按 Escape 返回聊天。
+
 导航与成员栏对照包含 320／360／760／1200px、新旧成员栏、移动端在线、语音和离线成员，以及动态页：
 
 ```sh

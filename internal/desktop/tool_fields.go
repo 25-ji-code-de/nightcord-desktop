@@ -106,6 +106,10 @@ func (a *desktop) searchDateField(c *ui.Context, key, label string, value *strin
 				a.toolButton(c, "今天").OnClick(func() { *value = time.Now().Format("2006-01-02"); a.searchCalendar = ""; input.Focus() })
 			})
 		})
+		if panel.OverlayShortcut(0, ui.KeyEscape) {
+			a.searchCalendar = ""
+			input.Focus()
+		}
 	})
 	if !open && a.searchCalendar == key {
 		a.searchCalendar = ""

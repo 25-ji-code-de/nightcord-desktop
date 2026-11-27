@@ -16,7 +16,7 @@ import (
 // The selection is captured when opening the popover, before a form takes focus.
 // Uploads and incoming own-message acknowledgements must not change its target.
 type formatEditor struct {
-	kind, draft, error                                                           string
+	kind, draft, error, homeFocus                                                string
 	start, end                                                                   int
 	content, language, codeName, url, caption, description, source               string
 	media, resource, alt, filename, track, artist, width, height, size, duration string
@@ -33,7 +33,7 @@ func (a *desktop) toggleFormat() {
 	r := []rune(a.draft)
 	start := max(0, min(a.completionStart, len(r)))
 	end := max(start, min(a.completionEnd, len(r)))
-	a.format = formatEditor{draft: a.draft, start: start, end: end}
+	a.format = formatEditor{draft: a.draft, start: start, end: end, homeFocus: "加粗"}
 	a.formatOpen, a.attachmentOpen = true, false
 	a.completion = completionState{}
 }

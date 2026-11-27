@@ -16,6 +16,7 @@ type toolResultsState struct {
 	focusID   int
 	focusedID int
 	focused   ui.Handle
+	scroll    ui.ScrollState
 }
 
 // Pages belong to the current destination, room, identity and filter values.
