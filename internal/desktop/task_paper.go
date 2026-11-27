@@ -8,6 +8,7 @@ import (
 
 func (a *desktop) taskButton(c *ui.Context, text, label, icon string, action func()) ui.Element {
 	b := ui.ButtonBase(c).Label(label).Height(40).Padding(8, 14).Radius(a.radius(4)).Border(1, ui.Hex("#1E1E24")).Gradient(ui.Hex("#3C3C3C"), ui.Hex("#313131"), 145).TextColor(ui.Hex("#D0D0D0")).FontSize(13).Shadow(0, 2, 0, 0, ui.RGBA(23, 21, 29, .5)).Transition(hoverMotion(100)).OnClick(action)
+	a.taskButtonFocus(b, label)
 	if b.Hovered() {
 		b.Background(ui.Hex("#444444"))
 	}

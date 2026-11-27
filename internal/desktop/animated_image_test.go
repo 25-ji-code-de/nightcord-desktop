@@ -22,6 +22,9 @@ import (
 
 func animatedFixture(t *testing.T, format string) []byte {
 	t.Helper()
+	if format == "webp" {
+		return webpTestBytes(t, webpTestAnimation)
+	}
 	colors := []color.RGBA{{R: 255, A: 255}, {G: 255, A: 255}, {B: 255, A: 255}}
 	var b bytes.Buffer
 	if format == "gif" {
@@ -86,7 +89,7 @@ func animatedFixture(t *testing.T, format string) []byte {
 }
 
 func TestAnimatedViewerPlayback(t *testing.T) {
-	for _, format := range []string{"gif", "apng"} {
+	for _, format := range []string{"gif", "apng", "webp"} {
 		t.Run(format, func(t *testing.T) {
 			data := animatedFixture(t, format)
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(data) }))
@@ -97,7 +100,9 @@ func TestAnimatedViewerPlayback(t *testing.T) {
 				a.openImage(server.URL, false)
 				defer a.clearImageAnimation()
 				tt := ui.NewTester(a.view, width, 540)
-				waitForImage(t, tt, "查看中的图片")
+				if format != "webp" {
+					waitForImage(t, tt, "查看中的图片")
+				}
 				click(t, tt, "播放动图")
 				awaitPrivateUI(t, tt, func() bool { return a.imageView.animation != nil && a.imageView.animation.player != nil })
 				p := a.imageView.animation.player
@@ -139,6 +144,13 @@ func TestAnimatedViewerPlayback(t *testing.T) {
 				if pixel().R != 255 || !tt.HasText("已按系统设置减少动画") {
 					t.Fatal("reduced motion did not freeze first frame", pixel())
 				}
+				if format == "webp" {
+					click(t, tt, "停止动图")
+					tt.Frame()
+					if a.imageView.animation != nil || !tt.HasText("查看中的图片") || a.imageView.poster == nil {
+						t.Fatal("stopped WebP lost first frame")
+					}
+				}
 				tt.Key(0, ui.KeyEscape)
 				tt.Frame()
 				if a.imageOpen || a.imageView.animation != nil || p.Playing() {
@@ -150,7 +162,7 @@ func TestAnimatedViewerPlayback(t *testing.T) {
 }
 
 func TestAnimationBoundsAndInvalidData(t *testing.T) {
-	for _, format := range []string{"gif", "apng"} {
+	for _, format := range []string{"gif", "apng", "webp"} {
 		b := animatedFixture(t, format)
 		if got, err := animationFormat(b); err != nil || got != format {
 			t.Fatal(got, err)

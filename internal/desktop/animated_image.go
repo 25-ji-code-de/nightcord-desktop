@@ -6,6 +6,8 @@ import (
 	"encoding/binary"
 	"errors"
 	"hash/crc32"
+	"image"
+	"image/draw"
 	"io"
 	"net/http"
 	"time"
@@ -22,6 +24,10 @@ func animationFormat(data []byte) (string, error) {
 	bad := errors.New("动图损坏或超过播放限制，可打开原图查看。")
 	if len(data) > animationBytes {
 		return "", bad
+	}
+	if len(data) >= 12 && string(data[:4]) == "RIFF" && string(data[8:12]) == "WEBP" {
+		_, err := parseWebPAnimation(data)
+		return "webp", err
 	}
 	if len(data) >= 13 && (string(data[:6]) == "GIF87a" || string(data[:6]) == "GIF89a") {
 		le := binary.LittleEndian
@@ -145,11 +151,12 @@ func animationFormat(data []byte) (string, error) {
 		}
 		return "", bad
 	}
-	return "", errors.New("当前支持 GIF 与 APNG 动图，其他格式可打开原图查看。")
+	return "", errors.New("当前支持 GIF、APNG 与 WebP 动图，其他格式可打开原图查看。")
 }
 
 type imageAnimationResult struct {
 	player *ui.VideoPlayer
+	poster ui.ImageSource
 	err    error
 }
 type imageAnimation struct {
@@ -188,9 +195,10 @@ func (a *desktop) startImageAnimation() {
 	source := a.imageURL
 	go func() {
 		defer close(anim.pending)
-		player, err := loadImageAnimation(ctx, mediaClient, source)
+		var poster ui.ImageSource
+		player, err := loadImageAnimation(ctx, mediaClient, source, &poster)
 		select {
-		case anim.pending <- imageAnimationResult{player, err}:
+		case anim.pending <- imageAnimationResult{player: player, poster: poster, err: err}:
 		case <-ctx.Done():
 			if player != nil {
 				player.Close()
@@ -199,7 +207,7 @@ func (a *desktop) startImageAnimation() {
 	}()
 }
 
-func loadImageAnimation(ctx context.Context, client *http.Client, source string) (*ui.VideoPlayer, error) {
+func loadImageAnimation(ctx context.Context, client *http.Client, source string, posters ...*ui.ImageSource) (*ui.VideoPlayer, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, source, nil)
 	if err != nil {
 		return nil, errors.New("动图地址无效。")
@@ -226,11 +234,23 @@ func loadImageAnimation(ctx context.Context, client *http.Client, source string)
 	var decoder ui.VideoDecoder
 	if format == "gif" {
 		decoder, err = ui.NewGIFDecoder(data)
+	} else if format == "webp" {
+		decoder, err = parseWebPAnimation(data)
 	} else {
 		decoder, err = ui.NewAPNGDecoder(data)
 	}
 	if err != nil {
 		return nil, errors.New("动图解码失败，可打开原图查看。")
+	}
+	if format == "webp" && len(posters) > 0 {
+		frame, e := decoder.Next()
+		if e != nil {
+			return nil, errors.New("动图解码失败，可打开原图查看。")
+		}
+		copyFrame := image.NewRGBA(frame.Image.Bounds())
+		draw.Draw(copyFrame, copyFrame.Bounds(), frame.Image, frame.Image.Bounds().Min, draw.Src)
+		*posters[0] = ui.NewBitmap(copyFrame)
+		decoder.Rewind()
 	}
 	player, err := ui.NewVideoPlayer(decoder)
 	if err != nil {
@@ -243,11 +263,14 @@ func (a *desktop) imagePlaybackControls(c *ui.Context) {
 	anim := a.imageView.animation
 	reduced := c.Preferences().ReduceMotion
 	if anim == nil {
-		ui.Button(c, "播放动图").Disabled(reduced).Tooltip("播放 GIF / APNG").OnClick(a.startImageAnimation)
+		ui.Button(c, "播放动图").Disabled(reduced).Tooltip("播放 GIF / APNG / WebP").OnClick(a.startImageAnimation)
 	} else if anim.player == nil && anim.problem == "" {
 		select {
 		case r := <-anim.pending:
 			anim.player = r.player
+			if r.poster != nil {
+				a.imageView.poster = r.poster
+			}
 			if r.err != nil {
 				anim.problem = r.err.Error()
 			}

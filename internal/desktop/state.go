@@ -143,6 +143,7 @@ type desktop struct {
 	tasks                                                       []task
 	taskEditorOpen, archiveOpen                                 bool
 	taskScroll                                                  ui.ScrollState
+	taskFocus                                                   string
 	taskTitle, taskDue, taskError                               string
 	taskFilter                                                  int
 	nextTaskID                                                  int
@@ -410,12 +411,14 @@ func (a *desktop) saveTask() {
 		for _, t := range a.tasks {
 			if t.Station == "printer" {
 				a.taskError = "出纸口有一张待取的单。取单后可继续交印。"
+				a.taskFocus = "printer"
 				return
 			}
 		}
 		for _, s := range a.slips {
 			if s.Station == "printer" {
 				a.taskError = "出纸口有一张待取的单。取单后可继续交印。"
+				a.taskFocus = "printer"
 				return
 			}
 		}
@@ -427,6 +430,7 @@ func (a *desktop) saveTask() {
 		}
 		a.slips = append(a.slips, taskSlip{ID: a.nextSlipID, Text: title, Created: time.Now().Unix(), Station: "printer"})
 		a.nextSlipID++
+		a.taskFocus = "printer"
 		a.taskTitle = ""
 		a.taskEditorOpen = false
 		a.taskError = ""
@@ -450,18 +454,30 @@ func (a *desktop) saveTask() {
 		return
 	}
 	if a.editingTask != 0 {
+		found := false
 		for i := range a.tasks {
 			if a.tasks[i].ID == a.editingTask {
 				a.tasks[i].Title, a.tasks[i].Due = title, due
+				found = true
+				previous := append([]taskItem(nil), a.tasks[i].Items...)
 				for j := range items {
-					if j < len(a.tasks[i].Items) && items[j].Text == a.tasks[i].Items[j].Text {
-						items[j].Done = a.tasks[i].Items[j].Done
+					for k, item := range previous {
+						if item.Text == items[j].Text {
+							items[j].Done = item.Done
+							previous = append(previous[:k], previous[k+1:]...)
+							break
+						}
 					}
 				}
 				a.tasks[i].Items = items
 				a.tasks[i].Operator = a.taskOperator
 			}
 		}
+		if !found {
+			a.taskError = "该任务已删除，请取消编辑。"
+			return
+		}
+		a.taskFocus = "open"
 	} else {
 		if len(a.tasks) >= 200 {
 			a.taskError = "任务已达到 200 张上限"
@@ -473,6 +489,7 @@ func (a *desktop) saveTask() {
 		}
 		a.tasks = append(a.tasks, task{ID: a.nextTaskID, Title: title, Due: due, Operator: operator, Items: items, Created: time.Now().Unix(), Station: "printer"})
 		a.nextTaskID++
+		a.taskFocus = "printer"
 	}
 	a.taskTitle, a.taskDue, a.taskError, a.editingTask = "", "", "", 0
 	a.taskItems = ""
@@ -486,6 +503,7 @@ func (a *desktop) deleteTask(id int) {
 			continue
 		}
 		a.deletedTask, a.deletedIndex = &t, i
+		a.taskFocus = "undo"
 		a.tasks = append(a.tasks[:i], a.tasks[i+1:]...)
 		if a.editingTask == id {
 			a.taskTitle, a.taskDue, a.taskError, a.editingTask = "", "", "", 0
@@ -503,5 +521,6 @@ func (a *desktop) undoDelete() {
 	a.tasks = append(a.tasks, task{})
 	copy(a.tasks[i+1:], a.tasks[i:])
 	a.tasks[i], a.deletedTask = *a.deletedTask, nil
+	a.focusRestoredTask(a.tasks[i])
 	a.persist()
 }

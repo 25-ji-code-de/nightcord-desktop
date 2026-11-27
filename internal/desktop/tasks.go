@@ -108,7 +108,7 @@ func (a *desktop) tasksPanel(c *ui.Context) {
 					if a.selectedSlip == s.ID {
 						label = "取消选择"
 					}
-					ui.Button(c, label).FontSize(11).OnClick(func() {
+					a.focusTaskControl(ui.Button(c, label), fmt.Sprintf("slip:%d", s.ID)).FontSize(11).OnClick(func() {
 						if a.selectedSlip == s.ID {
 							a.selectedSlip = 0
 						} else {
@@ -135,10 +135,12 @@ func (a *desktop) tasksPanel(c *ui.Context) {
 				a.filterTab(c, label, a.taskFilter == i, func() { a.taskFilter = i; a.taskScroll.X = 0 }).FontSize(12)
 			}
 			ui.Spacer(c)
-			ui.Text(c, "拖动横杆 · 转动滚轮").FontSize(11).TextColor(a.theme.TextMuted).AlignSelf(ui.Center)
+			ui.Text(c, "拖动横杆 · 方向键移动").FontSize(11).TextColor(a.theme.TextMuted).AlignSelf(ui.Center)
 		})
 		a.taskRail(c)
-		ui.ScrollHorizontal(c.Key("task-rail")).TrackScroll(&a.taskScroll).Padding(42, 10, 12, 10).Margin(-28, 0, 0, 0).Children(func() {
+		rail := ui.ScrollHorizontal(c.Key("task-rail")).Label("任务横向轨道").Focusable().TrackScroll(&a.taskScroll).Padding(42, 10, 12, 10).Margin(-28, 0, 0, 0)
+		a.taskRailKeys(rail)
+		rail.Children(func() {
 			ui.Row(c).Gap(18).AlignItems(ui.Start).Children(func() {
 				shown := 0
 				for _, t := range a.tasks {
@@ -163,6 +165,7 @@ func (a *desktop) tasksPanel(c *ui.Context) {
 		if drag, ok := ui.Drop[taskDrag](archive); ok && drag.Scope == a.activeScope && !drag.Slip {
 			a.archiveTask(drag.ID)
 		}
+		a.focusTaskControl(archive, "archive")
 		archive.Children(func() {
 			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(12).Children(func() {
 				ui.Box(c).Size(32, 10).Background(ui.Hex("#24232A")).Border(2, ui.Hex("#19191F"))
@@ -185,8 +188,8 @@ func (a *desktop) tasksPanel(c *ui.Context) {
 		}
 		if a.deletedTask != nil {
 			ui.Row(c).Margin(12, 0).Gap(10).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, "已删除："+a.deletedTask.Title).FontSize(12).Grow(1)
-				ui.Button(c, "撤销删除").Disabled(len(a.tasks) >= 200).OnClick(a.undoDelete)
+				ui.Text(c, "已删除："+a.deletedTask.Title).Tooltip(a.deletedTask.Title).SingleLine().MinWidth(0).FontSize(12).Grow(1)
+				a.focusTaskControl(ui.Button(c, "撤销删除"), "undo").Disabled(len(a.tasks) >= 200).OnClick(a.undoDelete)
 			})
 		}
 	})

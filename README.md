@@ -68,7 +68,7 @@ licenses/              第三方资源和编解码器许可
 
 - [开发指南](docs/development.md) · [测试与视觉对照](docs/testing.md)
 - [登录与网页浏览](docs/authentication.md) · [本地数据](docs/data-storage.md)
-- [媒体与附件](docs/media-uploads.md) · [路线图](docs/roadmap.md)
+- [媒体与附件](docs/media-uploads.md) · [任务台](docs/tasks.md) · [路线图](docs/roadmap.md)
 
 ## 🌐 SEKAI 生态
 

@@ -98,3 +98,11 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/animated-tools" go test ./internal/desktop -run 
 ```
 
 测试生成 GIF / APNG 并通过本机 HTTP 提供，检查画面实际换帧、暂停后静止、原尺寸与旋转、循环开关、重播、减少动画、取消请求、迟到结果和失败重试；另外覆盖文件／画布／帧数限制与损坏输入。工具页测试覆盖 760px／1200px 下提醒类型筛选、已读后的焦点恢复、搜索自动聚焦、日期弹层 Escape 和任务编辑的分层退出。
+
+WebP 与任务导航回归：
+
+```sh
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/webp-tasks" go test ./internal/desktop -run 'TestWebP|TestAnimatedViewer|TestTaskFocus|TestTaskRailKeyboard|TestTaskEditKeeps|TestTaskPrinterConflict' -count=1
+```
+
+WebP 使用自行生成的纯色有损／无损数据，覆盖实际换帧、透明通道、偏移帧、背景清除、重播、停止首帧，以及截断文件、越界尺寸和帧数上限。任务交互验证保存到取单、打卡、归档、删除及撤销的键盘焦点往返，另覆盖出纸口占用、红单取下、子项重排保留勾选、任务已删除时保留编辑内容、轨道方向键与减少动画。

@@ -99,6 +99,7 @@ func (a *desktop) hangTask(id int) {
 		t.Station = ""
 		t.Archived = false
 		a.taskFilter = 0
+		a.taskFocus = fmt.Sprintf("ticket:%d", id)
 		a.taskError = ""
 		a.persist()
 		return
@@ -116,6 +117,7 @@ func (a *desktop) stampTask(id int) {
 		if t.ID == id && !t.Archived && t.Station == "" && !t.Done {
 			a.toggleTask(t)
 			t.Station = "clock"
+			a.taskFocus = "clock"
 			a.taskError = ""
 			a.persist()
 			return
@@ -132,6 +134,7 @@ func (a *desktop) archiveTask(id int) {
 			}
 			t.Station = ""
 			t.Archived = true
+			a.taskFocus = "archive"
 			a.taskError = ""
 			a.persist()
 			return
@@ -246,6 +249,7 @@ func (a *desktop) collectSlip(id int) {
 		if a.slips[i].ID == id && a.slips[i].Station == "printer" {
 			a.slips[i].Station = ""
 			a.selectedSlip = id
+			a.taskFocus = fmt.Sprintf("slip:%d", id)
 			a.persist()
 			return
 		}

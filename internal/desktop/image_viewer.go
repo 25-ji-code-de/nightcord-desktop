@@ -13,6 +13,7 @@ type imageViewState struct {
 	turns      int
 	original   bool
 	animation  *imageAnimation
+	poster     ui.ImageSource
 	pan        ui.Point
 	auth       *passSession
 	source, id string
@@ -84,6 +85,7 @@ func (a *desktop) imageDialog(c *ui.Context) {
 	}
 	if !a.imageOpen {
 		a.clearImageAnimation()
+		a.imageView.poster = nil
 	}
 	v := &a.imageView
 	if v.zoom == 0 {
@@ -160,6 +162,9 @@ func (a *desktop) imageDialog(c *ui.Context) {
 						side = 1 << 26
 					}
 					src, err := netimage.Load(c, a.imageURL, netimage.Options{MaxSide: side})
+					if v.poster != nil {
+						src, err = v.poster, nil
+					}
 					if v.animation != nil && v.animation.player != nil {
 						err = nil
 					}
@@ -201,6 +206,8 @@ func (a *desktop) imageDialog(c *ui.Context) {
 						var picture ui.Element
 						if v.animation != nil && v.animation.player != nil {
 							picture = ui.Video(c, v.animation.player).Fit(ui.Contain)
+						} else if v.poster != nil {
+							picture = ui.Image(c, v.poster).Fit(ui.Contain)
 						} else {
 							picture = netimage.Image(c, a.imageURL, netimage.Options{Fit: ui.Contain, MaxSide: side})
 						}

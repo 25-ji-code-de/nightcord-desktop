@@ -116,6 +116,7 @@ func (a *desktop) restoreScope(key string) {
 	a.editingTask, a.taskFilter = 0, 0
 	a.deletedTask = nil
 	a.taskScroll = ui.ScrollState{}
+	a.taskFocus = ""
 	scope, ok := a.scopes[key]
 	a.aiClearTimestamp = scope.AIClearTimestamp
 	if !ok && key == "demo" {
@@ -160,6 +161,7 @@ func (a *desktop) activateIdentity(id string) {
 	}
 	a.clearUpload()
 	a.clearImageAnimation()
+	a.imageView.poster = nil
 	if a.activeScope != "" {
 		a.persist()
 	}
