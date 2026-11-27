@@ -53,7 +53,7 @@ func TestHelpSearchCanCollapseAndReset(t *testing.T) {
 	click(t, tt, "搜索帮助")
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Key(0, ui.KeyBackspace)
-	if a.helpExpanded[10] || !tt.HasText("搜索聊天记录") {
+	if a.helpExpanded[len(helpEntries)-1] || !tt.HasText("搜索聊天记录") {
 		t.Fatal("clearing help must restore collapsed topics")
 	}
 }

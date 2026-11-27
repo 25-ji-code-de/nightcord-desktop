@@ -19,7 +19,10 @@ func (a *desktop) panelFrame(c *ui.Context, key, title, icon string, body func()
 			ui.Text(c, title).FontSize(16).LineHeight(1.4).FontWeight(600)
 			ui.Text(c, a.publicRoomName()).SingleLine().MinWidth(0).FontSize(12).TextColor(a.theme.TextMuted).Padding(0, 0, 0, 12).BorderWidth(0, 0, 0, 1).BorderColor(ui.RGBA(255, 255, 255, .18))
 			ui.Spacer(c)
-			ui.Button(c, "返回聊天").Height(a.mobileSize(36, 44)).Padding(4, 0, 4, 12).FontSize(12).Border(0, ui.Transparent).Background(ui.Transparent).TextColor(a.theme.TextMuted).OnClick(func() { a.goChat(false); a.composer.Focus(c) })
+			back := a.toolFocus(ui.Button(c, "返回聊天")).Height(a.mobileSize(36, 44)).Shrink(0).Padding(4, 0, 4, 12).FontSize(12).Border(0, ui.Transparent).Background(ui.Transparent).TextColor(a.theme.TextMuted).Transition(hoverMotion(120)).OnClick(func() { a.goChat(false); a.composer.Focus(c) })
+			if back.Hovered() {
+				back.TextColor(a.theme.Text)
+			}
 			if a.window != nil {
 				a.windowButtons(c).Margin(0, 16-a.mobileSize(24, 12), 0, 8)
 			}
@@ -47,7 +50,7 @@ func (a *desktop) searchPanel(c *ui.Context) {
 				a.toolInput(c, "query", "搜索关键词", "搜索聊天记录", &a.searchQuery).Bind(&a.searchInput).AutoFocus().Height(40).Padding(8, 10, 8, 40)
 				ui.Icon(c, icons["search"]).Absolute().Left(13).Top(12).Size(17, 17).TextColor(a.colors.icon)
 			})
-			filter := ui.ButtonBase(c).Label("筛选").Size(56, 40).Shrink(0).Center().TextColor(a.theme.TextMuted).OnClick(func() { a.searchFilters = !a.searchFilters }).Radius(a.radius(3))
+			filter := a.toolFocus(ui.ButtonBase(c)).Label("筛选").Size(56, 40).Shrink(0).Center().TextColor(a.theme.TextMuted).OnClick(func() { a.searchFilters = !a.searchFilters }).Radius(a.radius(3)).Transition(hoverMotion(120))
 			if a.searchFilters {
 				filter.Background(ui.RGBA(255, 255, 255, .06)).TextColor(a.theme.Text)
 			}
@@ -90,7 +93,7 @@ func (a *desktop) resultCard(c *ui.Context, m message, inbox bool) {
 		if inbox && !a.readMessages[m.id] {
 			ui.Box(c).Absolute().Left(0).Top(14).Bottom(14).Width(2).Background(a.theme.Accent)
 		}
-		b := ui.ButtonBase(c).Label(fmt.Sprintf("跳转 %d", m.id)).Padding(14, 12).FillWidth().OnClick(func() {
+		b := a.toolFocus(ui.ButtonBase(c)).Label(fmt.Sprintf("跳转 %d", m.id)).Padding(14, 12).FillWidth().OnClick(func() {
 			if inbox {
 				a.readMessages[m.id] = true
 				a.persist()
@@ -108,23 +111,26 @@ func (a *desktop) resultCard(c *ui.Context, m message, inbox bool) {
 			ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Start).Children(func() {
 				a.avatarText(c, m.author, 34, 14)
 				ui.Column(c).Grow(1).MinWidth(0).Gap(5).Children(func() {
-					ui.Row(c).Wrap().Gap(10).AlignItems(ui.Start).Children(func() {
-						ui.Text(c, m.author.name).FontSize(14).LineHeight(1.4).FontWeight(600)
-						ui.Text(c, messageTimeLabel(m, c.Now())).Tooltip(m.date+" "+m.when).FontSize(11).LineHeight(1.4).Margin(2.1, 0, 0, 0).TextColor(a.theme.TextMuted)
+					ui.Row(c).Label(fmt.Sprintf("结果消息头 %d", m.id)).Wrap().GapX(10).GapY(6).AlignItems(ui.Baseline).Children(func() {
+						ui.Text(c, m.author.name).Label(fmt.Sprintf("结果作者 %d", m.id)).FontSize(14).LineHeight(1.4).FontWeight(600).MinWidth(0)
+						ui.Text(c, messageTimeLabel(m, c.Now())).Label(fmt.Sprintf("结果时间 %d", m.id)).Tooltip(m.date + " " + m.when).FontSize(11).LineHeight(1.4).TextColor(a.theme.TextMuted).SingleLine().Shrink(0)
 						if inbox && !a.readMessages[m.id] {
-							ui.Text(c, "未读").FontSize(10).LineHeight(1.4).Margin(2.8, 0, 0, 0).TextColor(a.theme.Accent)
+							ui.Text(c, "未读").FontSize(10).LineHeight(1.4).TextColor(a.theme.Accent).SingleLine().Shrink(0)
+						}
+						if inbox {
+							var kinds []string
+							for _, reason := range a.messageAlertReasons(m) {
+								if label := map[string]string{"mention": "@ 我", "reply": "回复我", "everyone": "全体提及"}[reason]; label != "" {
+									kinds = append(kinds, label)
+								}
+							}
+							ui.Text(c, strings.Join(kinds, " · ")).FontSize(16).LineHeight(1.4).TextColor(a.theme.Text)
 						}
 					})
-					if inbox {
-						var kinds []string
-						for _, reason := range a.messageAlertReasons(m) {
-							if label := map[string]string{"mention": "@ 我", "reply": "回复我", "everyone": "全体提及"}[reason]; label != "" {
-								kinds = append(kinds, label)
-							}
-						}
-						ui.Text(c, strings.Join(kinds, " · ")).FontSize(11).TextColor(a.theme.TextMuted)
-					}
-					ui.Text(c, strings.TrimSpace(readableMessage(m.body))).FontSize(14).LineHeight(1.65).MaxLines(3)
+
+					ui.Column(c).Label(fmt.Sprintf("结果正文 %d", m.id)).Children(func() {
+						ui.Text(c, strings.TrimSpace(readableMessage(m.body))).FontSize(14).LineHeight(1.65).MaxLines(3)
+					})
 				})
 			})
 		})
@@ -148,10 +154,16 @@ func (a *desktop) resultCard(c *ui.Context, m message, inbox bool) {
 func (a *desktop) inboxPanel(c *ui.Context) {
 	a.panelFrame(c, "inbox", "收件箱", "envelope", func() {
 		ui.Text(c, "回复与提及你的消息，都在这里。").FontSize(13).LineHeight(1.6).TextColor(a.theme.TextMuted).Margin(0, 0, 20, 0)
-		ui.Row(c).Wrap().Gap(20).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGBA(255, 255, 255, .12)).Children(func() {
-			a.filterTab(c, "全部提醒", !a.unreadOnly, func() { a.unreadOnly = false }).Bind(&a.inboxFilterHandle)
-			a.filterTab(c, "只看未读", a.unreadOnly, func() { a.unreadOnly = true }).Label("仅看未读")
-			ui.Spacer(c)
+		ui.Row(c).Wrap().Gap(12).AlignItems(ui.Center).Justify(ui.SpaceBetween).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGBA(255, 255, 255, .12)).Children(func() {
+			ui.Row(c).Gap(20).Children(func() {
+				a.filterTab(c, "全部提醒", !a.unreadOnly, func() { a.unreadOnly = false }).Bind(&a.inboxFilterHandle)
+				a.filterTab(c, "只看未读", a.unreadOnly, func() { a.unreadOnly = true }).Label("仅看未读")
+			})
+			ui.Row(c).Wrap().Gap(20).Children(func() {
+				for _, item := range []struct{ key, label string }{{"", "所有类型"}, {"mention", "@ 我"}, {"reply", "回复我"}, {"everyone", "全体提及"}} {
+					a.filterTab(c, item.label, a.inboxKind == item.key, func() { a.inboxKind = item.key })
+				}
+			})
 			a.toolButton(c, "全部标为已读").Disabled(a.unreadCount() == 0).OnClick(func() {
 				for _, m := range a.messages {
 					if a.isMention(m) {
@@ -162,11 +174,7 @@ func (a *desktop) inboxPanel(c *ui.Context) {
 				a.inboxFilterHandle.Focus(c)
 			})
 		})
-		ui.Row(c).Wrap().Gap(12).Margin(12, 0, 0, 0).Children(func() {
-			for _, item := range []struct{ key, label string }{{"", "所有类型"}, {"mention", "@ 我"}, {"reply", "回复我"}, {"everyone", "全体提及"}} {
-				a.filterTab(c, item.label, a.inboxKind == item.key, func() { a.inboxKind = item.key })
-			}
-		})
+
 		total := 0
 		for _, m := range a.messages {
 			if a.isMention(m) {

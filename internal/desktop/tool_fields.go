@@ -12,12 +12,18 @@ func (a *desktop) toolInput(c *ui.Context, key, label, placeholder string, value
 }
 
 func (a *desktop) toolButton(c *ui.Context, text string) ui.Element {
-	b := ui.Button(c, text).Height(a.mobileSize(32, 40)).Padding(6, 10).FontSize(12).Radius(a.radius(3)).
-		Border(0, ui.Transparent).Background(ui.Transparent).TextColor(a.theme.TextMuted)
+	b := a.toolFocus(ui.Button(c, text)).Height(a.mobileSize(32, 40)).Padding(6, 10).FontSize(12).Radius(a.radius(3)).
+		Border(0, ui.Transparent).Background(ui.Transparent).TextColor(a.theme.TextMuted).Transition(hoverMotion(120))
 	if b.Hovered() {
 		b.Background(ui.RGBA(255, 255, 255, .06)).TextColor(a.theme.Text)
 	}
 	return b
+}
+
+// sidebar-tools.css keeps keyboard outlines inside the control, so scroll
+// clipping and adjacent result cards cannot hide the focus indicator.
+func (a *desktop) toolFocus(e ui.Element) ui.Element {
+	return e.FocusRingColor(a.theme.Accent).FocusRingOffset(-2)
 }
 
 func (a *desktop) toolEmpty(c *ui.Context, text string) {
@@ -72,7 +78,7 @@ func (a *desktop) searchDateField(c *ui.Context, key, label string, value *strin
 	var input ui.Element
 	ui.Box(c.Key(key + "-date")).Children(func() {
 		input = a.toolInput(c, key+"-input", label, "年 /月/日", value).Height(a.mobileSize(39, 41)).PlaceholderColor(a.theme.Text).Padding(8, 32, 8, 14)
-		button := ui.ButtonBase(c.Key(key + "-calendar")).Label("选择" + label).Tooltip("选择" + label).
+		button := a.toolFocus(ui.ButtonBase(c.Key(key + "-calendar"))).Label("选择" + label).Tooltip("选择" + label).
 			Absolute().Right(6).Top(0).Bottom(0).Width(24).Center().OnClick(func() {
 			if a.searchCalendar == key {
 				a.searchCalendar = ""

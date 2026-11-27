@@ -146,7 +146,7 @@ func (a *desktop) memberRow(c *ui.Context, m member, r float32, online bool) {
 			avatar.Children(func() {
 				face := ui.Box(c).Fill()
 				if !online {
-					face.Opacity(.45)
+					face.Effect(offlineAvatarEffect).Opacity(.45)
 				}
 				face.Children(func() { a.avatar(c, m, size) })
 				if online {

@@ -78,6 +78,20 @@ python scripts/compare-screenshots.py --root .qa/navigation
 
 测试验证语音成员不重复、抽屉边界、页面切换保留草稿、Escape 恢复焦点、尺寸切换关闭旧抽屉、矮窗口滚动导航、资料卡分层退出和减少动画。动态记录覆盖欢迎提示去重、成员进出防抖、静音／免打扰、静默状态变更、200 条上限、房间与身份隔离；不写入消息历史或磁盘。
 
+离线头像使用 MyGo `ui/shader` 的颜色效果，按 CSS `grayscale(.5)` 计算后再应用 45% 透明度。`TestOfflineAvatar` 验证红／绿／蓝、白色、半透明与全透明图片的合成、圆角边缘、100%／150%／200% 比例，以及上线恢复颜色与头像点击资料；不增加图片下载或修改缓存。软件渲染可覆盖颜色矩阵，Windows D3D11 的实际驱动输出仍需实机验证。
+
+搜索、收件箱、帮助和筛选焦点另有四种宽度的独立夹具，使用长中日文昵称验证换行、信息行与正文边界：
+
+```sh
+NIGHTCORD_WEB_SOURCE=../nightcord-work NIGHTCORD_WEB_OUT=.qa/tools/web node scripts/capture-tools.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/tools/native" go test ./internal/desktop -run TestToolVisualLayoutAndKeyboard -count=1
+python scripts/compare-screenshots.py --root .qa/tools
+```
+
+测试通过真实 Tab／Enter 操作筛选、帮助折叠和搜索结果，检查 Escape 返回后保留草稿与输入焦点，并覆盖减少动画。宽窗口收件箱筛选同行排列，窄窗口自动换行保证可达；网页版同宽度部分筛选溢出，因此保留这项适配差异。帮助文案按桌面端当前功能调整，含用户房条目，不以与网页文字完全相同作为验收条件。
+
+第 16 轮重新测量了公共消息：Linux 原生作者行 15px 拉丁／CJK 高度为 18／23px，Chromium 为 17／21px；14px 时分别为 17.5／22px 与 16／20px。差异来自 Pango hinted ascent／descent 向上取整及字体后备，四条夹具消息累计约 6–7px；正文 1.6 倍行高已基本一致。当前保留自然字体高度，不用针对 Linux 的固定裁切或负边距影响 Windows／不同字体的内容。Windows DirectWrite、认证徽标基线与 DPI 对照仍待完成。
+
 语音标题栏与面板使用离线状态夹具，覆盖 320／360／760／1200px、长房间名称、接通中／仅收听／开麦／错误、原生窗口按钮和矮窗口滚动。网页脚本调用真实 `VoiceUI`，拦截外网，不调用媒体设备：
 
 ```sh
