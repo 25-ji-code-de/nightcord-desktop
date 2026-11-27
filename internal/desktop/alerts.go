@@ -107,7 +107,7 @@ func (a *desktop) alertsFor(scope string) *alertPreferences {
 	return a.alertPreferences[scope]
 }
 func (a *desktop) viewingMessages(source string) bool {
-	if a.windowAway || a.settingsOpen || a.profileOpen || a.loginOpen || a.drawerOpen || a.panel != source {
+	if a.privatePicker.open || a.voiceOpen || a.imageOpen || a.windowAway || a.settingsOpen || a.profileOpen || a.loginOpen || a.drawerOpen || a.panel != source {
 		return false
 	}
 	switch source {

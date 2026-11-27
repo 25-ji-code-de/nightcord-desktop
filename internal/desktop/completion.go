@@ -26,22 +26,25 @@ func (a *desktop) mentionOptions() []member {
 }
 
 func (a *desktop) completionOptions() []completionOption {
+	return a.pickerOptions(a.completion.kind, a.completion.query, a.pickerCategory)
+}
+func (a *desktop) pickerOptions(kind, query, category string) []completionOption {
 	var out []completionOption
-	q := strings.ToLower(a.completion.query)
-	if a.completion.kind == "emoji" {
+	q := strings.ToLower(query)
+	if kind == "emoji" {
 		for i := range emojis {
 			e := &emojis[i]
-			if q == "" && a.pickerCategory != "" && e.Category != a.pickerCategory {
+			if q == "" && category != "" && e.Category != category {
 				continue
 			}
-			if strings.Contains(e.name, q) || strings.Contains(e.description, q) || strings.Contains(e.unicode, q) {
+			if strings.Contains(e.name, q) || strings.Contains(mediaCategoryName(e.Category), q) || strings.Contains(e.unicode, q) {
 				out = append(out, completionOption{label: ":" + e.name + ":", detail: e.description, insertion: ":" + e.name + ": ", emoji: e})
 			}
 		}
-	} else if a.completion.kind == "sticker" {
+	} else if kind == "sticker" {
 		for i := range a.stickers {
 			s := &a.stickers[i]
-			if q == "" && a.pickerCategory != "" && s.category != a.pickerCategory {
+			if q == "" && category != "" && s.category != category {
 				continue
 			}
 			if category, term, ok := strings.Cut(q, "_"); ok {
@@ -53,7 +56,7 @@ func (a *desktop) completionOptions() []completionOption {
 			}
 			out = append(out, completionOption{label: s.label, detail: s.category, insertion: "[" + s.code + "] ", sticker: s})
 		}
-	} else if a.completion.kind == "mention" {
+	} else if kind == "mention" {
 		for _, group := range a.mentionGroups(q) {
 			for _, candidate := range group.members {
 				m := candidate.member
@@ -72,16 +75,16 @@ func (a *desktop) completionOptions() []completionOption {
 		if lp != rp {
 			return lp
 		}
-		if a.completion.kind == "emoji" && q != "" {
+		if kind == "emoji" && q != "" {
 			return left < right
 		}
 		return false
 	})
 	limit := 100
-	if a.completion.kind == "sticker" && strings.Contains(q, "_") {
+	if kind == "sticker" && strings.Contains(q, "_") {
 		limit = 500
 	}
-	if q != "" && a.completion.kind != "mention" && len(out) > limit {
+	if q != "" && kind != "mention" && len(out) > limit {
 		out = out[:limit]
 	}
 	return out

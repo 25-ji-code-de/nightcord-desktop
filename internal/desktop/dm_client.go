@@ -58,7 +58,7 @@ type dmResponse struct {
 var dmID = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
 func dmError(code string) error {
-	descriptions := map[string]string{"dm_disabled": "服务器未开放私信", "dm_read_only": "服务器私信当前只读", "login_required": "登录已失效，请重新登录", "peer_unavailable": "无法从当前房间联系此账号", "request_pending": "等待对方接受申请", "request_rejected": "私信申请已被拒绝", "recipient_refused": "对方已拒收私信", "rate_limited": "操作过快，请稍后重试", "request_rate_limited": "新私信申请已达限额", "conversation_full": "会话存储已满", "not_found": "会话不存在或无访问权限", "message_id_conflict": "重试内容与原消息不一致", "auth_unavailable": "身份服务暂时不可用"}
+	descriptions := map[string]string{"invalid_reply": "回复的消息已不可用，请取消回复后重试", "dm_disabled": "服务器未开放私信", "dm_read_only": "服务器私信当前只读", "login_required": "登录已失效，请重新登录", "peer_unavailable": "无法从当前房间联系此账号", "request_pending": "等待对方接受申请", "request_rejected": "私信申请已被拒绝", "recipient_refused": "对方已拒收私信", "rate_limited": "操作过快，请稍后重试", "request_rate_limited": "新私信申请已达限额", "conversation_full": "会话存储已满", "not_found": "会话不存在或无访问权限", "message_id_conflict": "重试内容与原消息不一致", "auth_unavailable": "身份服务暂时不可用"}
 	if text, ok := descriptions[code]; ok {
 		return errors.New(text)
 	}

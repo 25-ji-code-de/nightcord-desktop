@@ -38,7 +38,7 @@ drained:
 	width, _ := c.Size()
 	a.mobile = width <= 768
 	c.SetTheme(a.theme)
-	if (a.panel != "chat" || a.dm.toast != nil || a.alerts.notice != nil) && !a.settingsOpen && !a.profileOpen && !a.voiceOpen && !a.loginOpen && !a.drawerOpen && !a.imageOpen {
+	if (a.panel != "chat" || a.dm.toast != nil || a.alerts.notice != nil) && !a.settingsOpen && !a.profileOpen && !a.voiceOpen && !a.loginOpen && !a.drawerOpen && !a.imageOpen && !a.privatePicker.open {
 		c.OnShortcut(0, ui.KeyEscape, func() {
 			if a.dm.toast != nil {
 				a.dm.toast = nil
@@ -89,6 +89,7 @@ drained:
 	a.voiceDialog(c)
 	a.loginDialog(c)
 	a.imageDialog(c)
+	a.privateMediaDialog(c)
 	if a.draft != a.persistedDraft {
 		a.persist()
 	}

@@ -31,6 +31,7 @@ type completionState struct {
 }
 
 type desktop struct {
+	privatePicker                                                  privatePickerState
 	visibility                                                     visibilityState
 	knownMembers                                                   []member
 	settingsPage                                                   string

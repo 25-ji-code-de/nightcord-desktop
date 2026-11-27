@@ -71,7 +71,7 @@ type roomsError struct {
 }
 
 func (e *roomsError) Error() string {
-	names := map[string]string{"room_archived": "房间已归档，不能发送新消息", "daily_limit": "房间今日消息额度已用完", "room_capacity": "房间消息存储已满", "message_id_conflict": "消息编号与原文不一致，请先核对历史", "auth_pending": "身份正在续期，请稍后沿用原编号重试", "connection_limit": "此账号的房间连接已达上限", "rooms_disabled": "服务器尚未启用用户房", "rooms_read_only": "用户房当前只读", "creation_paused": "服务器暂停创建房间", "discovery_paused": "服务器暂停公开目录", "creation_quota": "创建房间额度已用完", "request_id_conflict": "创建请求编号与原参数不一致", "not_found": "房间不存在或你无权访问", "owner_required": "仅房主可执行此操作", "invite_unavailable": "邀请已失效、用尽或不适用于此账号", "room_full": "房间成员已满", "transfer_required": "房主需先转让房间才能退出", "rate_limited": "操作过快，请稍后重试", "login_required": "登录已失效，请重新登录", "invalid_room": "房间资料或模式无效", "invite_limit": "有效邀请已达上限"}
+	names := map[string]string{"invalid_reply": "回复的消息已不可用，请取消回复后重试", "room_archived": "房间已归档，不能发送新消息", "daily_limit": "房间今日消息额度已用完", "room_capacity": "房间消息存储已满", "message_id_conflict": "消息编号与原文不一致，请先核对历史", "auth_pending": "身份正在续期，请稍后沿用原编号重试", "connection_limit": "此账号的房间连接已达上限", "rooms_disabled": "服务器尚未启用用户房", "rooms_read_only": "用户房当前只读", "creation_paused": "服务器暂停创建房间", "discovery_paused": "服务器暂停公开目录", "creation_quota": "创建房间额度已用完", "request_id_conflict": "创建请求编号与原参数不一致", "not_found": "房间不存在或你无权访问", "owner_required": "仅房主可执行此操作", "invite_unavailable": "邀请已失效、用尽或不适用于此账号", "room_full": "房间成员已满", "transfer_required": "房主需先转让房间才能退出", "rate_limited": "操作过快，请稍后重试", "login_required": "登录已失效，请重新登录", "invalid_room": "房间资料或模式无效", "invite_limit": "有效邀请已达上限"}
 	if value, ok := names[e.Code]; ok {
 		return value
 	}

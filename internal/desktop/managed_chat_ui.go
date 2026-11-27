@@ -11,26 +11,37 @@ import (
 )
 
 type managedChatState struct {
-	presenceChanges         map[string]presenceChange
-	presenceRecent          []string
-	auth                    *passSession
-	origin                  string
-	room                    managedRoom
-	conn                    *managedConnection
-	drafts                  map[string]*dmDraft
-	messages                []managedMessage
-	online                  []string
-	ready, more             bool
-	mode, problem, status   string
-	pending, historyRequest string
-	historyAfter            bool
-	sentAt, historyAt       time.Time
-	list                    ui.ListState
-	epoch                   int
-	focusDraft              bool
+	blocked                                        bool
+	composer                                       ui.Handle
+	retained                                       []managedMessage
+	loaded                                         bool
+	syncedSeq, latestSeq, historyCursor, expiresAt int64
+	retryAt, syncAt                                time.Time
+	retryAttempt                                   int
+	syncNeeded                                     bool
+	presenceChanges                                map[string]presenceChange
+	presenceRecent                                 []string
+	auth                                           *passSession
+	origin                                         string
+	room                                           managedRoom
+	conn                                           *managedConnection
+	drafts                                         map[string]*dmDraft
+	messages                                       []managedMessage
+	online                                         []string
+	ready, more                                    bool
+	mode, problem, status                          string
+	pending, historyRequest                        string
+	historyAfter                                   bool
+	sentAt, historyAt                              time.Time
+	list                                           ui.ListState
+	epoch                                          int
+	focusDraft                                     bool
 }
 
 func (a *desktop) closeManagedChat() {
+	if a.privatePicker.source == "room-chat" {
+		a.privatePicker = privatePickerState{}
+	}
 	a.clearAlertScope(a.alertScopeFor("room-chat", a.managedChat.room.ID))
 	if a.managedChat.conn != nil {
 		a.managedChat.conn.cancel()
@@ -62,6 +73,15 @@ func (a *desktop) openManagedChat(room managedRoom) {
 	}
 	a.panel = "room-chat"
 	if d.room.ID != room.ID || d.conn == nil {
+		if d.room.ID != room.ID {
+			d.messages = nil
+			d.retained = nil
+			d.loaded = false
+			d.syncedSeq = 0
+			d.latestSeq = 0
+			d.retryAttempt = 0
+			d.expiresAt = 0
+		}
 		d.room = room
 		a.reconnectManagedChat()
 	}
@@ -74,13 +94,20 @@ func (a *desktop) reconnectManagedChat() {
 	if d.conn != nil {
 		d.conn.cancel()
 	}
+	d.retryAt = time.Time{}
+	d.blocked = false
+	if d.loaded && len(d.messages) > 0 {
+		d.retained = append([]managedMessage(nil), d.messages...)
+	}
 	d.conn = connectManaged(d.auth, d.origin, d.room.ID)
 	d.ready = false
 	d.messages = nil
 	d.online = nil
 	d.presenceChanges = nil
 	d.presenceRecent = nil
-	d.more = false
+	if !d.loaded {
+		d.more = false
+	}
 	d.pending = ""
 	d.historyRequest = ""
 	d.problem = ""
@@ -116,9 +143,11 @@ func (a *desktop) sendManagedChat() {
 		return
 	}
 	if draft.ClientID == "" {
-		draft.ClientID = randomToken()
+		a.preparePrivateDraft(draft)
 	}
-	d.pending = a.managedCommand(map[string]any{"type": "send", "kind": "text", "text": draft.Text, "clientMessageId": draft.ClientID})
+	body := draft.payload()
+	body["type"] = "send"
+	d.pending = a.managedCommand(body)
 	d.sentAt = time.Now()
 	d.problem = ""
 }
@@ -130,14 +159,22 @@ func (a *desktop) managedHistory(after bool) {
 	body := map[string]any{"type": "history"}
 	if len(d.messages) > 0 {
 		if after {
-			body["afterSeq"] = d.messages[len(d.messages)-1].Seq
+			body["afterSeq"] = d.syncedSeq
 		} else {
 			body["beforeSeq"] = d.messages[0].Seq
 		}
 	}
+	if after {
+		body["afterSeq"] = d.syncedSeq
+		d.historyCursor = d.syncedSeq
+	}
 	d.historyRequest = a.managedCommand(body)
 	d.historyAfter = after
 	d.historyAt = time.Now()
+	if after && d.historyRequest == "" {
+		d.syncNeeded = true
+		d.syncAt = time.Now().Add(time.Second)
+	}
 }
 func (a *desktop) mergeManaged(messages []managedMessage) {
 	d := &a.managedChat
@@ -151,14 +188,18 @@ func (a *desktop) mergeManaged(messages []managedMessage) {
 			d.messages = append(d.messages, m)
 			known[m.Seq] = true
 		}
-		if draft.ClientID != "" && m.ClientID == draft.ClientID && m.SenderID == d.auth.profile.ID && m.Kind == "text" && m.Text == draft.Text {
-			draft.Text = ""
-			draft.ClientID = ""
+		if draft.ClientID != "" && m.ClientID == draft.ClientID && m.SenderID == d.auth.profile.ID && draft.matches(m.dmMessage) {
+			*draft = dmDraft{}
 			d.pending = ""
 			d.focusDraft = a.panel == "room-chat"
 		}
 	}
 	sort.Slice(d.messages, func(i, j int) bool { return d.messages[i].Seq < d.messages[j].Seq })
+	if d.loaded {
+		for known[d.syncedSeq+1] {
+			d.syncedSeq++
+		}
+	}
 }
 func (a *desktop) pollManagedChat(c *ui.Context) {
 	d := &a.managedChat
@@ -169,28 +210,28 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 		a.closeManagedChat()
 		return
 	}
+	if d.expiresAt > 0 && time.Now().UnixMilli() >= d.expiresAt {
+		a.failManaged(errLoginExpired)
+		return
+	}
 	if d.conn == nil {
+		if !d.retryAt.IsZero() {
+			if !time.Now().Before(d.retryAt) {
+				a.reconnectManagedChat()
+			}
+			c.After(100 * time.Millisecond)
+		}
 		return
 	}
 	for i := 0; i < 64; i++ {
 		select {
 		case e := <-d.conn.events:
 			if e.err != nil {
-				a.clearAlertScope(a.alertScopeFor("room-chat", d.room.ID))
-				d.conn.cancel()
-				d.conn = nil
-				d.ready = false
-				d.messages = nil
-				d.online = nil
-				d.presenceChanges = nil
-				d.presenceRecent = nil
-				d.pending = ""
-				d.historyRequest = ""
-				d.epoch++
-				d.status = "已断开，已清除当前历史"
-				d.problem = e.err.Error()
+				a.failManaged(e.err)
+				c.After(100 * time.Millisecond)
 				return
 			}
+
 			if e.renewing {
 				d.ready = false
 				d.status = "正在续期身份…"
@@ -204,10 +245,25 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 				d.mode = e.mode
 				d.room = a.acceptRoomMetadata(*f.Room)
 				a.observeManagedPresence(f.Online, e.initial)
+				d.retryAttempt = 0
+				d.expiresAt = f.AuthExpiresAt
+				d.latestSeq = max(d.latestSeq, f.LatestSeq)
 				if e.initial {
-					d.more = f.More
+					if !d.loaded {
+						d.syncedSeq = 0
+						if len(f.Messages) > 0 {
+							d.syncedSeq = f.Messages[0].Seq - 1
+						}
+						d.loaded = true
+						d.more = f.More
+					} else {
+						d.messages = d.retained
+						d.retained = nil
+					}
 					a.mergeManaged(f.Messages)
 				}
+				d.syncNeeded = d.latestSeq > d.syncedSeq
+
 			case "presence":
 				a.observeManagedPresence(f.Online, !d.ready)
 			case "changed":
@@ -219,17 +275,31 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 					a.managedMessageAlert(*f.Message)
 				}
 				a.mergeManaged([]managedMessage{*f.Message})
+				d.latestSeq = max(d.latestSeq, f.Message.Seq)
+				if d.loaded && d.syncedSeq < d.latestSeq {
+					d.syncNeeded = true
+				}
 			case "history":
 				if f.RequestID == d.historyRequest {
 					d.historyRequest = ""
 					a.mergeManaged(f.Messages)
 					if !d.historyAfter {
 						d.more = f.More
-					} else if f.More {
-						d.problem = "还有后续消息，请再次加载新消息"
+					} else {
+						d.latestSeq = max(d.latestSeq, f.LatestSeq)
+						d.syncNeeded = f.More || d.syncedSeq < d.latestSeq
+						d.syncAt = time.Now().Add(120 * time.Millisecond)
+						if d.syncNeeded && d.syncedSeq <= d.historyCursor {
+							d.syncNeeded = false
+							d.problem = "历史序号未前进，请重新连接核对"
+						}
 					}
 				}
 			case "error":
+				if managedTerminal((&roomsError{Code: f.Code})) {
+					a.failManaged(&roomsError{Code: f.Code})
+					return
+				}
 				d.problem = (&roomsError{Code: f.Code}).Error()
 				if f.Code == "rooms_read_only" {
 					d.mode = "read-only"
@@ -242,6 +312,10 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 				}
 				if f.RequestID == d.historyRequest {
 					d.historyRequest = ""
+					if d.historyAfter {
+						d.syncNeeded = true
+						d.syncAt = time.Now().Add(2 * time.Second)
+					}
 				}
 			}
 		default:
@@ -256,6 +330,14 @@ drained:
 	if d.historyRequest != "" && time.Since(d.historyAt) > 15*time.Second {
 		d.historyRequest = ""
 		d.problem = "历史读取超时，请重试"
+		if d.historyAfter {
+			d.syncNeeded = true
+			d.syncAt = time.Now().Add(2 * time.Second)
+		}
+	}
+	if d.ready && d.syncNeeded && d.historyRequest == "" && !time.Now().Before(d.syncAt) {
+		d.syncNeeded = false
+		a.managedHistory(true)
 	}
 	c.After(50 * time.Millisecond)
 }
@@ -279,6 +361,10 @@ func (a *desktop) managedChatPanel(c *ui.Context) {
 		if d.problem != "" {
 			ui.Text(c, d.problem).Label("用户房聊天错误").Wrap().FontSize(12).Padding(4, 16)
 		}
+		if d.blocked {
+			a.empty(c, "无法访问当前房间", "请在房间管理中核对成员资格后重新进入。")
+			return
+		}
 		ui.List(c.Key("managed-log"), &d.list, len(d.messages), func(i int) {
 			m := d.messages[i]
 			ui.Column(c.Key(fmt.Sprintf("room-msg-%d", m.Seq))).Padding(10, 16).Gap(4).Children(func() {
@@ -286,40 +372,42 @@ func (a *desktop) managedChatPanel(c *ui.Context) {
 					ui.Text(c, m.Sender.DisplayName).FontSize(13).Bold()
 					ui.Text(c, time.UnixMilli(m.Timestamp).Local().Format("01-02 15:04")).FontSize(11).TextColor(a.theme.TextMuted)
 					ui.Spacer(c)
+					ui.Button(c, "回复").Label(fmt.Sprintf("回复用户房消息 %d", m.Seq)).Disabled(!d.ready || d.mode != "on" || d.room.Status != "active" || a.managedDraft().ClientID != "").OnClick(func() { a.setPrivateReply(a.managedDraft(), m.dmMessage, m.Sender.DisplayName); d.focusDraft = true })
 					ui.Button(c, "复制").Label(fmt.Sprintf("复制用户房消息 %d", m.Seq)).OnClick(func() { c.Services().WriteClipboard(m.Text) })
 				})
 				if m.ReplyTo > 0 {
-					ui.Text(c, fmt.Sprintf("回复 #%d", m.ReplyTo)).FontSize(11)
+					a.privateQuote(c, m.ReplyTo, a.managedMessages(), a.managedMemberName, &d.list, true)
 				}
-				if m.Kind == "sticker" {
-					ui.Text(c, "[贴纸] "+m.Text).Wrap()
-				} else {
-					ui.Text(c, managedDisplayText(m.Text)).Label(fmt.Sprintf("用户房正文 %d", m.Seq)).Wrap().Selectable().FontSize(15)
-				}
+				a.privateMessageBody(c, m.dmMessage, true)
+
 			})
 		}).Grow(1).MinHeight(0)
 		draft := a.managedDraft()
 		ui.Column(c).Padding(12, 16).Gap(8).Children(func() {
-			input := ui.TextArea(c, &draft.Text).Label("用户房消息输入").FillWidth().Lines(2, 4).MaxHeight(100).Disabled(draft.ClientID != "").Placeholder("发送文字到用户房").OnTextKey(func(k ui.TextKey) bool {
+			a.privateReplyPreview(c, draft, func() { d.focusDraft = true })
+			input := ui.TextArea(c, &draft.Text).Bind(&d.composer).Label("用户房消息输入").FillWidth().Lines(2, 4).MaxHeight(100).Disabled(draft.ClientID != "").Placeholder("发送文字到用户房").OnTextKey(func(k ui.TextKey) bool {
 				if k.Key == ui.KeyEnter && k.Mods == 0 {
 					a.sendManagedChat()
 					return true
 				}
 				return false
 			})
-			if d.focusDraft && draft.ClientID == "" {
-				input.Focus()
-				d.focusDraft = false
-			}
-			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
+			a.privateDraftSelection(input, draft, &d.focusDraft)
+			ui.Row(c).Gap(10).Wrap().AlignItems(ui.Center).Children(func() {
 				label := "发送用户房消息"
 				if draft.ClientID != "" {
 					label = "重试用户房消息"
 				}
+				a.privatePickerButtons(c, "room-chat", d.room.ID, draft, !d.ready || d.mode != "on" || d.room.Status != "active")
 				ui.PrimaryButton(c, label).Disabled(!d.ready || d.pending != "" || d.mode != "on" || d.room.Status != "active").OnClick(a.sendManagedChat)
 				ui.Text(c, fmt.Sprintf("%d / 256", len(utf16.Encode([]rune(draft.Text))))).FontSize(11)
 				if draft.ClientID != "" && d.pending == "" {
-					ui.Button(c, "保留文字重新编辑").OnClick(func() { draft.ClientID = ""; d.problem = "原消息可能已保存；重新发送前请核对历史" })
+					ui.Button(c, "保留文字重新编辑").OnClick(func() {
+						draft.ClientID = ""
+						draft.Kind, draft.WireText = "", ""
+						d.focusDraft = true
+						d.problem = "原消息可能已保存；重新发送前请核对历史"
+					})
 				}
 			})
 			if draft.ClientID != "" {
@@ -340,4 +428,12 @@ func managedDisplayText(text string) string {
 		}
 	}
 	return out.String()
+}
+
+func (a *desktop) managedMessages() []dmMessage {
+	out := make([]dmMessage, len(a.managedChat.messages))
+	for i, m := range a.managedChat.messages {
+		out[i] = m.dmMessage
+	}
+	return out
 }

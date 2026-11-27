@@ -13,7 +13,14 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-type dmDraft struct{ Text, ClientID string }
+type dmDraft struct {
+	Text, ClientID string
+	ReplyTo        int64
+	ReplyLabel     string
+	Kind, WireText string
+	start, end     int
+	caret          *int
+}
 type dmResult struct {
 	response      dmResponse
 	conversations []dmConversation
@@ -25,6 +32,9 @@ type dmJob struct {
 	kind, id string
 }
 type dmState struct {
+	readAt                        time.Time
+	focusDraft                    bool
+	composer                      ui.Handle
 	expiresAt                     int64
 	toast                         *dmToast
 	retryAt, refreshAt, toastTick time.Time
@@ -44,6 +54,9 @@ type dmState struct {
 }
 
 func (a *desktop) closeDM() {
+	if a.privatePicker.source == "dm" {
+		a.privatePicker = privatePickerState{}
+	}
 	a.clearAlertScope(a.alertScopeFor("dm", a.dm.selected))
 	if a.dm.watch != nil {
 		a.dm.watch.cancel()
@@ -111,6 +124,8 @@ func (a *desktop) selectDM(id string) {
 	if a.dm.job != nil {
 		return
 	}
+	a.privatePicker = privatePickerState{}
+	a.dm.focusDraft = true
 	a.dm.selected = id
 	a.dm.historyLoaded = false
 	a.dm.messages = nil
@@ -212,9 +227,9 @@ func (a *desktop) dmSend() {
 		return
 	}
 	if draft.ClientID == "" {
-		draft.ClientID = randomToken()
+		a.preparePrivateDraft(draft)
 	}
-	a.dmDo("send", c.ID, "/messages", map[string]string{"kind": "text", "text": draft.Text, "clientMessageId": draft.ClientID})
+	a.dmDo("send", c.ID, "/messages", draft.payload())
 }
 func (a *desktop) mergeDM(messages []dmMessage) {
 	d := &a.dm
@@ -232,8 +247,9 @@ func (a *desktop) mergeDM(messages []dmMessage) {
 	// Only a confirmed sender/clientMessageId pair may clear an uncertain draft.
 	draft := a.dmDraft()
 	for _, m := range d.messages {
-		if draft.ClientID != "" && m.ClientID == draft.ClientID && m.SenderID == d.auth.profile.ID && m.Text == draft.Text {
-			draft.Text, draft.ClientID = "", ""
+		if draft.ClientID != "" && m.ClientID == draft.ClientID && m.SenderID == d.auth.profile.ID && draft.matches(m) {
+			*draft = dmDraft{}
+			d.focusDraft = a.panel == "dm"
 		}
 	}
 }
@@ -303,6 +319,9 @@ noticesDone:
 					a.receive(serverEvent{Type: "auth-error", Error: r.err.Error()})
 					return
 				}
+				if job.kind == "read" {
+					d.readAt = time.Now().Add(2 * time.Second)
+				}
 				if job.kind == "refresh" {
 					d.dirty = true
 					d.refreshAt = time.Now().Add(2 * time.Second)
@@ -360,6 +379,15 @@ noticesDone:
 	if d.dirty && d.job == nil && d.ready && !time.Now().Before(d.refreshAt) {
 		d.dirty = false
 		a.dmDo("refresh", d.selected, "", nil)
+	}
+	if d.job == nil && !d.dirty && d.ready && d.historyLoaded && !a.privatePicker.open && a.viewingMessages("dm") && !time.Now().Before(d.readAt) {
+		if cv := a.dmSelected(); cv != nil && !cv.Hidden && cv.Unread > 0 && len(d.messages) > 0 {
+			seq := d.messages[len(d.messages)-1].Seq
+			if seq > cv.ReadSeq {
+				d.readAt = time.Now().Add(350 * time.Millisecond)
+				a.dmDo("read", cv.ID, "/read", map[string]int64{"seq": seq})
+			}
+		}
 	}
 	c.After(50 * time.Millisecond)
 }
@@ -462,16 +490,18 @@ func (a *desktop) dmPanel(c *ui.Context) {
 					ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
 						ui.Text(c, name).Bold().FontSize(13)
 						ui.Text(c, time.UnixMilli(m.Timestamp).Local().Format("01-02 15:04")).FontSize(11).TextColor(a.theme.TextMuted)
+						ui.Button(c, "回复").Label(fmt.Sprintf("回复私信 %d", m.Seq)).Height(28).Disabled(d.job != nil || d.mode != "on" || cv.State != "accepted" || a.dmDraft().ClientID != "").OnClick(func() { a.setPrivateReply(a.dmDraft(), m, name); d.focusDraft = true })
 						ui.Button(c, "复制").Label(fmt.Sprintf("复制私信 %d", m.Seq)).Height(28).OnClick(func() { c.Services().WriteClipboard(m.Text); c.Toast("已复制私信") })
 					})
 					if m.ReplyTo > 0 {
-						ui.Text(c, fmt.Sprintf("回复 #%d", m.ReplyTo)).FontSize(11)
+						a.privateQuote(c, m.ReplyTo, d.messages, func(id string) string {
+							if id == d.auth.profile.ID {
+								return "你"
+							}
+							return cv.Peer.DisplayName
+						}, &d.list, false)
 					}
-					text := m.Text
-					if m.Kind == "sticker" {
-						text = "[贴纸] " + text
-					}
-					ui.Text(c, text).FontSize(15).Wrap().Selectable()
+					a.privateMessageBody(c, m, false)
 				})
 				if !own {
 					ui.Spacer(c)
@@ -480,22 +510,26 @@ func (a *desktop) dmPanel(c *ui.Context) {
 		}).Grow(1).MinHeight(0)
 		draft := a.dmDraft()
 		ui.Column(c.Key("dm-composer-"+d.selected)).Padding(12, 16).Gap(6).Children(func() {
-			ui.TextArea(c, &draft.Text).Label("私信输入框").Placeholder("发送私信…").Lines(1, 3).MaxHeight(84).FillWidth().Disabled(draft.ClientID != "").OnTextKey(func(k ui.TextKey) bool {
+			a.privateReplyPreview(c, draft, func() { d.focusDraft = true })
+			input := ui.TextArea(c, &draft.Text).Bind(&d.composer).Label("私信输入框").Placeholder("发送私信…").Lines(1, 3).MaxHeight(84).FillWidth().Disabled(draft.ClientID != "").OnTextKey(func(k ui.TextKey) bool {
 				if k.Key == ui.KeyEnter && k.Mods == 0 {
 					a.dmSend()
 					return true
 				}
 				return false
 			})
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			a.privateDraftSelection(input, draft, &d.focusDraft)
+
+			ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
 				label := "发送私信"
 				if draft.ClientID != "" {
 					label = "重试发送"
 				}
+				a.privatePickerButtons(c, "dm", d.selected, draft, d.job != nil || !d.ready || d.mode != "on" || (cv.State != "none" && cv.State != "accepted"))
 				ui.PrimaryButton(c, label).Disabled(d.job != nil || !d.ready || d.mode != "on" || strings.TrimSpace(draft.Text) == "" || (draft.ClientID == "" && cv.State != "none" && cv.State != "accepted")).OnClick(a.dmSend)
 				ui.Text(c, fmt.Sprintf("%d / 256 · Enter 发送", len(utf16.Encode([]rune(draft.Text))))).FontSize(11)
 				if draft.ClientID != "" && d.job == nil {
-					ui.Button(c, "保留文字并重新编辑").OnClick(func() { draft.ClientID = "" })
+					ui.Button(c, "保留文字并重新编辑").OnClick(func() { draft.ClientID = ""; draft.Kind, draft.WireText = "", ""; d.focusDraft = true })
 				}
 			})
 			if draft.ClientID != "" && d.job == nil {

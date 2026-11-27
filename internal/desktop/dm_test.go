@@ -246,9 +246,9 @@ func TestDMMiniflare(t *testing.T) {
 	if again.Message.Seq != 1 {
 		t.Fatal("retry duplicated message")
 	}
-	dmCall(t, a, "POST", dmPath(id, "/messages"), map[string]string{"text": "reply 私信", "clientMessageId": randomToken()})
+	dmCall(t, a, "POST", dmPath(id, "/messages"), map[string]any{"kind": "sticker", "text": "knd/你好", "replyTo": 1, "clientMessageId": randomToken()})
 	history := dmCall(t, b, "GET", dmPath(id, "/messages?after=1"), nil)
-	if len(history.Messages) != 1 || history.Messages[0].Seq != 2 {
+	if len(history.Messages) != 1 || history.Messages[0].Seq != 2 || history.Messages[0].ReplyTo != 1 || history.Messages[0].Kind != "sticker" || history.Messages[0].Text != "knd/你好" {
 		t.Fatal("forward history")
 	}
 	older := dmCall(t, a, "GET", dmPath(id, "/messages?before=2"), nil)

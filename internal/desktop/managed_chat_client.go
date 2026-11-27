@@ -106,8 +106,8 @@ func (w *managedConnection) run(ctx context.Context, s *passSession, origin, id 
 		authID = randomToken()
 		return send(map[string]any{"type": "auth", "requestId": authID, "accessToken": token})
 	}
-	if authenticate() != nil {
-		fail()
+	if err := authenticate(); err != nil {
+		emit(managedEvent{err: err})
 		return
 	}
 	frames := make(chan managedFrame, 16)
@@ -149,8 +149,8 @@ func (w *managedConnection) run(ctx context.Context, s *passSession, origin, id 
 				return
 			}
 			emit(managedEvent{renewing: true})
-			if authenticate() != nil {
-				fail()
+			if err := authenticate(); err != nil {
+				emit(managedEvent{err: err})
 				return
 			}
 			awaiting = true
@@ -203,7 +203,7 @@ func (w *managedConnection) run(ctx context.Context, s *passSession, origin, id 
 			case "error":
 				emit(managedEvent{frame: f})
 				if f.RequestID == authID || f.Code == "login_required" || f.Code == "not_found" || f.Code == "rooms_disabled" {
-					fail()
+					emit(managedEvent{err: &roomsError{Code: f.Code}})
 					return
 				}
 			case "message", "ack":

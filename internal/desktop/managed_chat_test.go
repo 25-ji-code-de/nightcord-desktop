@@ -214,7 +214,7 @@ func TestManagedChatMiniflare(t *testing.T) {
 	if f.Code != "message_id_conflict" {
 		t.Fatal("conflict", f.Code)
 	}
-	cb.commands <- map[string]any{"type": "send", "requestId": randomToken(), "kind": "text", "text": "reply", "clientMessageId": randomToken()}
+	cb.commands <- map[string]any{"type": "send", "requestId": randomToken(), "kind": "sticker", "text": "knd/你好", "replyTo": 1, "clientMessageId": randomToken()}
 	managedWait(t, cb, func(f managedFrame) bool { return f.Type == "ack" })
 	managedWait(t, ca, func(f managedFrame) bool { return f.Type == "message" && f.Message.SenderID == b.profile.ID })
 	ca.commands <- map[string]any{"type": "history", "requestId": randomToken(), "beforeSeq": 2, "limit": 1}
@@ -225,7 +225,7 @@ func TestManagedChatMiniflare(t *testing.T) {
 	time.Sleep(120 * time.Millisecond)
 	ca.commands <- map[string]any{"type": "history", "requestId": randomToken(), "afterSeq": 1, "limit": 1}
 	h = managedWait(t, ca, func(f managedFrame) bool { return f.Type == "history" })
-	if len(h.Messages) != 1 || h.Messages[0].Seq != 2 {
+	if len(h.Messages) != 1 || h.Messages[0].Seq != 2 || h.Messages[0].ReplyTo != 1 || h.Messages[0].Kind != "sticker" {
 		t.Fatal("forward history")
 	}
 	time.Sleep(120 * time.Millisecond)

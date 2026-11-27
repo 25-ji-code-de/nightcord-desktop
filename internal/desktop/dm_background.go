@@ -60,6 +60,12 @@ func (a *desktop) dmChanged(cv dmConversation, revision int64, silent bool) {
 		}
 		a.clearAlertScope(a.alertScopeFor("dm", cv.ID))
 		if d.selected == cv.ID {
+			if a.privatePicker.source == "dm" {
+				a.closePrivatePicker()
+			}
+			if draft := d.drafts[cv.ID]; draft != nil {
+				draft.ReplyLabel = ""
+			}
 			d.messages = nil
 			d.historyLoaded = false
 		}
