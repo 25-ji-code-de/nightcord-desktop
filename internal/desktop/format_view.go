@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"errors"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -10,6 +11,12 @@ var formatKinds = []struct{ kind, label, icon string }{{"color", "文字颜色",
 
 func (a *desktop) formatButton(c *ui.Context, label string) ui.Element {
 	b := ui.ButtonBase(c.Key(label)).Label(label).Radius(a.radius(4)).TextColor(a.theme.Text).FocusRingColor(a.theme.Accent).FocusRingOffset(-2).Transition(hoverMotion(120))
+	if c.Preferences().Pointer == ui.PointerCoarse && (label == "返回文本格式" || label == "关闭文本格式" || label == "插入草稿") {
+		b.MinHeight(44)
+		if label != "插入草稿" {
+			b.MinWidth(44)
+		}
+	}
 	if b.Hovered() {
 		b.Background(a.theme.SurfaceHover)
 	}
@@ -36,10 +43,7 @@ func (a *desktop) formatPanel(c *ui.Context, trigger, anchor ui.Element) {
 	if bounds := anchor.Bounds(); bounds.W > 0 {
 		panelWidth = min(panelWidth, bounds.W)
 	}
-	panelColor, inputColor := ui.Hex("#2B2633"), ui.Hex("#1E1B24")
-	if a.paletteName == "indigo" {
-		panelColor, inputColor = ui.Hex("#242642"), ui.Hex("#1E203C")
-	}
+	panelColor, inputColor := a.formatColors()
 	ui.PopoverBase(c.Key("format-popover"), trigger, &a.formatOpen, func(panel ui.Element) {
 		panel.AttachTo(anchor, ui.AnchorTopRight, ui.AnchorBottomRight).Bottom(8).Width(panelWidth).Label("文本格式面板").Padding(10).Radius(a.radius(8)).Border(1, ui.RGBA(255, 255, 255, .14)).Background(panelColor).Shadow(0, 8, 24, 0, ui.RGBA(0, 0, 0, .267))
 		ui.Scroll(c.Key("format-scroll:" + a.format.kind)).MaxHeight(min(float32(420), height*.55) - 22).Children(func() {
@@ -79,7 +83,7 @@ func (a *desktop) formatPanel(c *ui.Context, trigger, anchor ui.Element) {
 				})
 				ui.Column(c).Margin(8, 0, 0, 0).Padding(6, 0, 0, 0).BorderWidth(1, 0, 0, 0).BorderColor(ui.RGBA(255, 255, 255, .12)).Children(func() {
 					for _, kind := range formatKinds {
-						a.formatButton(c, kind.label).MinHeight(38).Padding(0, 8).OnClick(func() { a.openFormatEditor(kind.kind) }).Children(func() {
+						a.formatButton(c, kind.label).MinHeight(formatTargetHeight(c, 38)).Padding(0, 8).OnClick(func() { a.openFormatEditor(kind.kind) }).Children(func() {
 							ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(10).Children(func() {
 								ui.Icon(c, icons["format-"+kind.icon]).Size(18, 18).TextColor(a.colors.icon)
 								ui.Text(c, kind.label).FontSize(13).Grow(1)
@@ -99,7 +103,9 @@ func (a *desktop) formatPanel(c *ui.Context, trigger, anchor ui.Element) {
 			a.formatOpen = false
 			trigger.Focus()
 		}
-		if panel.FocusLeft() {
+		// Clicking a label inside the panel can briefly clear keyboard focus.
+		// Only a focus move without an inside press dismisses the editor.
+		if panel.FocusLeft() && !panel.PressedInside() {
 			a.formatOpen = false
 		}
 	})
@@ -125,14 +131,17 @@ func (a *desktop) formatFields(c *ui.Context, inputColor ui.Color) {
 			if input.Changed() {
 				f.error = ""
 			}
-			if f.focusPending {
+			if f.error != "" && f.focusTarget == label {
+				input.Description(f.error)
+			}
+			if f.focusPending && (f.focusTarget == "" || f.focusTarget == label) {
 				input.Focus()
 				f.focusPending = false
 			}
 		})
 	}
 	check := func(label string, value *bool) {
-		checkbox := ui.CheckboxBase(c.Key(label), value).Label(label).FocusRing(false).MinHeight(28).Gap(8).AlignItems(ui.Center)
+		checkbox := ui.CheckboxBase(c.Key(label), value).Label(label).FocusRing(false).MinHeight(formatTargetHeight(c, 28)).Gap(8).AlignItems(ui.Center)
 		checkbox.Children(func() {
 			box := ui.Box(c).Size(16, 16).Radius(a.radius(4)).Border(1, alpha(a.theme.TextMuted, .7)).Background(inputColor).Center()
 			if checkbox.FocusVisible() {
@@ -144,17 +153,32 @@ func (a *desktop) formatFields(c *ui.Context, inputColor ui.Color) {
 				box.Background(a.theme.Accent).BorderColor(a.theme.Accent).Children(func() { ui.Icon(c, icons["check"]).Size(12, 12).TextColor(inputColor) })
 			}
 			if label == "原色模式" {
-				ui.Text(c, "◆").FontSize(9).TextColor(a.theme.Accent)
-				ui.Text(c, "TrueColor").FontSize(13).FontWeight(600)
+				ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
+					ui.Text(c, "◆").FontSize(9).TextColor(a.theme.Accent)
+					ui.Text(c, "TrueColor").FontSize(13).FontWeight(600)
+				})
 			}
 			ui.Text(c, label).FontSize(12).TextColor(a.theme.TextMuted)
 		})
+		if checkbox.Changed() {
+			f.error = ""
+		}
+		if label == "原色模式" {
+			a.formatTrueColorTip(c, checkbox)
+		}
 	}
-	color := func(label string, value *ui.Color) {
-		button := a.formatButton(c, label).Size(32, 28).Padding(3).OnClick(func() { f.colorOpen = !f.colorOpen }).Children(func() { ui.Box(c).Fill().Background(*value).Border(1, alpha(a.theme.TextMuted, .5)) })
+	color := func(label string, value *ui.Color, disabled bool) {
+		button := a.formatButton(c, label).Disabled(disabled).Size(32, 28).Padding(3).OnClick(func() { f.colorOpen = !f.colorOpen }).Children(func() { ui.Box(c).Fill().Background(*value).Border(1, alpha(a.theme.TextMuted, .5)) })
+		if disabled {
+			f.colorOpen = false
+			button.Opacity(.5)
+		}
 		ui.PopoverBase(c.Key(label+"-popover"), button, &f.colorOpen, func(panel ui.Element) {
 			panel.Padding(10).Width(270).MaxWidthPercent(100).Background(a.colors.navigation).Border(1, a.theme.TextMuted).Radius(a.radius(5))
-			ui.ColorPicker(c, value).Label(label + "选择器").FillWidth()
+			picker := ui.ColorPicker(c, value).Label(label + "选择器").FillWidth()
+			if picker.Changed() {
+				f.error = ""
+			}
 			if panel.OverlayShortcut(0, ui.KeyEscape) {
 				f.colorOpen = false
 				button.Focus()
@@ -167,7 +191,7 @@ func (a *desktop) formatFields(c *ui.Context, inputColor ui.Color) {
 			field("文字", &f.content, true, "")
 			ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
 				ui.Text(c, "颜色").FontSize(12).TextColor(a.theme.TextMuted)
-				color("文字颜色选择", &f.ink)
+				color("文字颜色选择", &f.ink, false)
 				ui.Spacer(c)
 				check("原色模式", &f.preserve)
 			})
@@ -180,8 +204,13 @@ func (a *desktop) formatFields(c *ui.Context, inputColor ui.Color) {
 			field("标题（可选）", &f.caption, false, "")
 		case "media":
 			ui.Column(c).Gap(5).Children(func() {
-				ui.Text(c, "媒体类型").FontSize(12).TextColor(a.theme.TextMuted)
-				ui.Select(c, &f.media, []string{"图片", "自定义贴纸", "文件", "音频", "音乐"}).Label("媒体类型").FocusRingColor(a.theme.Accent).FocusRingOffset(-2).FillWidth().MinHeight(38).Background(inputColor).Border(1, ui.RGBA(255, 255, 255, .15)).Radius(a.radius(5))
+				var selector ui.Element
+				ui.Text(c, "媒体类型").FontSize(12).TextColor(a.theme.TextMuted).OnClick(func() { selector.Focus() })
+				selector = ui.Select(c.Key("media-kind"), &f.media, []string{"图片", "自定义贴纸", "文件", "音频", "音乐"}).Label("选择媒体类型").FocusRingColor(a.theme.Accent).FocusRingOffset(-2).FillWidth().MinHeight(38).Background(inputColor).Border(1, ui.RGBA(255, 255, 255, .15)).Radius(a.radius(5))
+				if selector.Changed() {
+					f.error = ""
+					f.focusPending = false
+				}
 			})
 			field("资源网址或资源 ID", &f.resource, false, "https:// 或已上传的资源 ID")
 			switch f.media {
@@ -195,12 +224,12 @@ func (a *desktop) formatFields(c *ui.Context, inputColor ui.Color) {
 				field("艺术家（可选）", &f.artist, false, "")
 			}
 		}
-		ui.Column(c).Padding(8, 0, 0, 0).BorderWidth(1, 0, 0, 0).BorderColor(ui.RGBA(255, 255, 255, .1)).Children(func() {
+		ui.Column(c.Key("format-footer")).Padding(8, 0, 0, 0).BorderWidth(1, 0, 0, 0).BorderColor(ui.RGBA(255, 255, 255, .1)).Children(func() {
 			showOptions := !(f.kind == "media" && f.media == "自定义贴纸")
 			if showOptions {
 				row := ui.Row(c).AlignItems(ui.Center)
 				row.Children(func() {
-					options := a.formatButton(c, "更多选项").MinHeight(32).Padding(0, 4).Margin(0, 0, 0, -4).OnClick(func() { f.options = !f.options })
+					options := a.formatButton(c, "更多选项").MinHeight(formatTargetHeight(c, 32)).Padding(0, 4).Margin(0, 0, 0, -4).OnClick(func() { f.options = !f.options })
 					ink := a.theme.TextMuted
 					if f.options {
 						ink = a.theme.Accent
@@ -234,7 +263,11 @@ func (a *desktop) formatFields(c *ui.Context, inputColor ui.Color) {
 					case "link":
 						field("卡片简介", &f.description, true, "")
 						field("来源名称", &f.source, false, "默认显示网址域名")
-						ui.Row(c).AlignItems(ui.Center).Children(func() { check("自定义强调色", &f.tint); ui.Spacer(c); color("卡片强调色", &f.accent) })
+						ui.Row(c).AlignItems(ui.Center).Children(func() {
+							check("自定义强调色", &f.tint)
+							ui.Spacer(c)
+							color("卡片强调色", &f.accent, !f.tint)
+						})
 					case "media":
 						switch f.media {
 						case "图片":
@@ -262,6 +295,13 @@ func (a *desktop) applyFormatButton(c *ui.Context) {
 		value, err := formatToken(a.format)
 		if err != nil {
 			a.format.error = err.Error()
+			var target *formatFieldError
+			if errors.As(err, &target) {
+				a.format.focusTarget, a.format.focusPending = target.field, true
+				if target.options {
+					a.format.options = true
+				}
+			}
 			return
 		}
 		a.insertFormat(value, len([]rune(value)), c)
@@ -270,4 +310,37 @@ func (a *desktop) applyFormatButton(c *ui.Context) {
 		b.Background(alpha(a.theme.Accent, .28))
 	}
 	b.Children(func() { ui.Text(c, "插入草稿").FontSize(13) })
+}
+
+func formatTargetHeight(c *ui.Context, height float32) float32 {
+	if c.Preferences().Pointer == ui.PointerCoarse {
+		return max(height, 44)
+	}
+	return height
+}
+
+func (a *desktop) formatColors() (ui.Color, ui.Color) {
+	switch a.paletteName {
+	case "indigo":
+		return ui.Hex("#242642"), ui.Hex("#1E203C")
+	case "plum-orchid":
+		return ui.Hex("#261D33"), ui.Hex("#332844")
+	default:
+		return ui.Hex("#2B2633"), ui.Hex("#1E1B24")
+	}
+}
+
+const trueColorDescription = "TrueColor 保留你选定的文字色值，即使在深色背景上，深色文字也按原色显示。"
+
+func (a *desktop) formatTrueColorTip(c *ui.Context, checkbox ui.Element) {
+	checkbox.Description(trueColorDescription)
+	panelColor, _ := a.formatColors()
+	width, _ := c.Size()
+	ui.TooltipBase(c.Key("truecolor-tip"), checkbox, func(tip ui.Element) {
+		tip.Label("原色模式说明").AttachTo(checkbox, ui.AnchorTopRight, ui.AnchorBottomRight).
+			Width(min(float32(252), width*.72)).Padding(7, 10).Border(1, ui.RGBA(255, 255, 255, .2)).Radius(a.radius(5)).
+			Background(panelColor).TextColor(a.theme.Text).Shadow(0, 3, 12, 0, ui.RGBA(0, 0, 0, .267)).Children(func() {
+			ui.Text(c, trueColorDescription).FontSize(12).LineHeight(1.5)
+		})
+	})
 }

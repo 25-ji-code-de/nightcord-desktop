@@ -190,7 +190,7 @@ func formatClick(t *testing.T, tt *ui.Tester, label string) {
 		if !ok {
 			t.Fatalf("missing %s", label)
 		}
-		if r.Y >= panel.Y+10 && r.Y+r.H <= panel.Y+panel.H-10 {
+		if r.W > 0 && r.H > 0 && r.Y >= panel.Y+10 && r.Y+r.H <= panel.Y+panel.H-10 {
 			click(t, tt, label)
 			return
 		}

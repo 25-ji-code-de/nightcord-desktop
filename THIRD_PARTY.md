@@ -36,3 +36,5 @@
 - 搜索／收件箱的 50 条分页与加载后焦点对照网页版 `c3fc4a3` 的 `js/sidebar/messages.js`、`helpers.js`；预览格式清理对照 `js/ui/replies.js`，未读 99+ 角标对照导航与 `js/ui/direct-messages.js`，AGPL-3.0-only。桌面端保留可读附件／代码摘要，并在分页边界采用相邻行恢复焦点。
 
 - 格式弹层的宽度、焦点返回、自然行高、内侧边框与选项箭头对照网页版 `c3fc4a3` 的 `composer-format.js`、`css/composer-format.css` 和 `index.html`，AGPL-3.0-only。颜色选择器保留原生控件实现，增加分层 Escape；工具页重新打开时回到顶部参照 `sidebar-features.js`，筛选／房间变化同步重置原生滚动状态。
+
+- 格式编辑器的选区焦点、校验字段定位、TrueColor 文案与说明样式、强调色禁用和粗指针目标对照 `c3fc4a3` 的 `composer-format.js`、`css/composer-format.css` 与 `index.html`；梅兰面板／字段色值来自 `css/palettes.css`，AGPL-3.0-only。校验字段元数据及自动展开错误字段为原生交互实现，未增加依赖。

@@ -78,6 +78,14 @@ python scripts/compare-screenshots.py --root .qa/format
 
 回归通过实际 Tab／Shift+Tab／Enter 验证打开时聚焦加粗、进入编辑器、矮窗口滚动到新增字段和插入按钮、返回原入口、Unicode 插入及草稿焦点。另验证内外弹层分层 Escape、关闭按钮、点击／Tab 离开、切换搜索时保留目标焦点，以及 120ms 箭头动画在减少动画偏好下直接完成。文本框保留自然字体行高和 52px 最小多行高度，字体取整的剩余差异仍按平台验证。
 
+`TestFormatSelectionFocusAndValidation` 通过真实选区和提交验证网址／普通标题的不同入口焦点，覆盖 10 类字段错误、自动展开隐藏选项、矮窗口滚入错误字段和编辑后清除错误；保留 Unicode 草稿与编码结果。媒体测试操作真实下拉菜单，检查类型切换保留输入、隐藏字段不写入当前类型，以及强调色禁用时退出 Tab 顺序、启用后可打开并分层返回。
+
+```sh
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/format/native" go test ./internal/desktop -run 'TestFormatSelectionFocus|TestFormatMediaSwitch|TestFormatEditorThemes|TestFormatCoarse' -count=1
+```
+
+格式脚本另生成 `format-editor-*`：灰紫／靛蓝／梅兰三套主题、320／1200px 下的链接标题焦点、TrueColor 说明、音乐表单，共 18 组。原生回归检查说明边界和分层 Escape，以及粗指针偏好与 100%／150%／200% 缩放下的 44 DIP 目标和键盘定位。说明使用原生 tooltip 的点击关闭行为；Windows 触控设备与 DPI 仍需实机验证。窄窗口 URL 草稿的换行／横向滚动和混合字形输入高度仍与网页存在差异，后续继续对照。
+
 `TestToolReadingPosition` 验证搜索／收件箱在关键词、未读筛选、房间、身份及页面变化后回到顶部；新消息与已读刷新保留滚动偏移和聊天草稿。原有分页键盘定位继续验证加载更多后聚焦新增行。日期弹层 Escape 返回对应日期输入框，再按 Escape 返回聊天。
 
 导航与成员栏对照包含 320／360／760／1200px、新旧成员栏、移动端在线、语音和离线成员，以及动态页：

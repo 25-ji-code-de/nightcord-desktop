@@ -69,6 +69,31 @@ try {
   if (!(await page.locator('[data-editor="code"]').evaluate(el=>el===document.activeElement))) throw Error('back focus');
   await page.keyboard.press('Escape');
   if (!(await page.locator('#formatBtn').evaluate(el=>el===document.activeElement))) throw Error('escape focus');
+  if ([320,1200].includes(width) && height===640) {
+   for (const palette of ['gray-purple','indigo','plum-orchid']) {
+    await page.evaluate(p=>document.documentElement.dataset.palette=p,palette);
+    const snap=async state=>{
+     await page.mouse.move(width-2,2);
+     await page.screenshot({path:resolve(out,`format-editor-${state}-${palette}-${width}.png`)});
+    };
+    await page.evaluate(()=>{const input=ui.elements.chatInput;input.focus();input.value='https://example.org/夜';input.select();});
+    await page.locator('#formatBtn').click();await page.locator('[data-editor="link"]').click();
+    if (!(await page.locator('[name="caption"]').evaluate(el=>el===document.activeElement))) throw Error('URL selection focus');
+    await page.keyboard.insertText('夜の作品');await snap('link');await page.keyboard.press('Escape');
+    await page.evaluate(()=>{const input=ui.elements.chatInput;input.focus();input.value='';input.setSelectionRange(0,0);});
+    await page.locator('#formatBtn').click();await page.locator('[data-editor="color"]').click();
+    await page.locator('[name="content"]').fill('夜の色彩');
+    await page.keyboard.press('Tab');await page.keyboard.press('Tab');
+    if (!(await page.locator('[name="preserve"]').evaluate(el=>el===document.activeElement))) throw Error('TrueColor focus');
+    await snap('truecolor');await page.keyboard.press('Escape');
+    if (await page.locator('#formatPanel').evaluate(el=>el.hidden)) throw Error('TrueColor escape closed parent');
+    await page.locator('#formatPanel [data-close]').click();
+    await page.locator('#formatBtn').click();await page.locator('[data-editor="media"]').click();
+    await page.locator('[name="resource"]').fill('files/demo.mp3');await page.locator('[name="kind"]').selectOption('music');
+    await page.locator('[name="track"]').fill('夜の曲');await page.locator('[name="artist"]').fill('K');
+    await snap('music');await page.keyboard.press('Escape');
+   }
+  }
   await page.close();
  }
  await writeFile(resolve(out,'metrics.json'),JSON.stringify(metrics,null,2));
