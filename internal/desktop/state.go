@@ -77,6 +77,8 @@ type desktop struct {
 	imageOpen                                                   bool
 	imageURL                                                    string
 	imageView                                                   imageViewState
+	attachmentAudio                                             *attachmentAudio
+	audioDeviceFactory                                          audioDeviceFactory
 	imageMedia                                                  map[imageMediaKey]*imageMedia
 	mediaFrame                                                  uint64
 	inlineAnimation                                             *inlineImageAnimation

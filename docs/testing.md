@@ -114,3 +114,21 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/list-media" go test ./internal/desktop -run 'Tes
 ```
 
 使用不带扩展名的 loopback 地址验证 GIF／APNG／WebP 实际换帧、暂停／继续、点击放大、关闭后重新播放、减少动画、滚出虚拟列表及切换页面释放。下载计数验证列表／查看器／动画原尺寸共用数据。另覆盖 WebP 首次在减少动画状态下直接显示、剧透图片揭开前不下载、身份切换取消、304 条件刷新、断网缓存、旧缓存兼容读取、私有／禁止缓存响应及损坏／过大画布不落盘。
+
+音频附件回归：
+
+```sh
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/audio" go test -race ./internal/desktop -run TestAudio -count=1
+```
+
+普通测试解码生成的 WAV／MP3，检查 PCM 输出、暂停定位、损坏文件拒绝和文件句柄释放；注入设备夹具验证原生卡片播放／暂停／重播、真实时长覆盖描述、进度拖动与 Home／End、停止后的焦点、重试、点击前不读取、取消请求、迟到打开、切换身份／页面及虚拟列表卸载。普通测试不连接实体输出设备。
+
+可选 Windows 实机静音探针（本轮 Linux 环境未执行）：
+
+```powershell
+$env:NIGHTCORD_AUDIO_PROBE = '1'
+./scripts/go.ps1 test ./internal/desktop -run TestAttachmentWindowsAudioProbe -count=1
+Remove-Item Env:NIGHTCORD_AUDIO_PROBE
+```
+
+探针生成一秒静音 WAV，实际打开输出设备，验证播放位置前进、暂停定位和自然结束；仍需手工听检 MP3、设备拔插／默认设备切换及与语音同时播放。本轮未进行这些实机验证。

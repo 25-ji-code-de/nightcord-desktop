@@ -24,6 +24,14 @@ func (a *desktop) shutdown() {
 		a.clearUpload()
 		a.clearImageAnimation()
 		a.clearImageMedia()
+		audio := a.attachmentAudio
+		a.clearAttachmentAudio()
+		if audio != nil {
+			select {
+			case <-audio.done:
+			case <-time.After(2 * time.Second):
+			}
+		}
 		a.resetAlertFeedback()
 		a.cancelOAuth()
 		a.closeAccountFeatures()

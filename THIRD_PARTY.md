@@ -24,3 +24,5 @@
 资源路径相对于 `internal/desktop/`。`scripts/release.ps1` / `scripts/package.py` 同时打包应用源代码、脚本、所需资源及 Opus 源码。WebView2 Runtime 由系统提供，不随应用分发。
 
 - 本地提示音来自网页版 `c3fc4a3`：五种原创消息／成员动态旋律及原有进房／语音进出音效，转换为 48 kHz 双声道 PCM。来源、哈希与重建方法见 [提示音资源](internal/desktop/assets/sounds/README.md)。新增四个设置分类图标来自历史原生版 `9a9b82f`，沿用 Nightcord / Lucide 来源许可。
+
+- 附件音频复用 MyGo `audio` 流式播放与 WASAPI 后端；MP3 解码间接依赖 `github.com/hajimehoshi/go-mp3 v0.3.4`，Apache-2.0，发行包按 Go 模块许可收集规则包含其 LICENSE。测试 MP3 为本地 ffmpeg 生成的 440 Hz 正弦波，不含第三方录音。

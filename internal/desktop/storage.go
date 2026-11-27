@@ -162,6 +162,7 @@ func (a *desktop) activateIdentity(id string) {
 	a.clearUpload()
 	a.clearImageAnimation()
 	a.clearImageMedia()
+	a.clearAttachmentAudio()
 	a.imageView.poster = nil
 	if a.activeScope != "" {
 		a.persist()

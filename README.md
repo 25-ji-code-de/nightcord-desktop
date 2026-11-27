@@ -25,6 +25,7 @@ Native Windows client for Nightcord, built with Go and MyGo.
 - 支持访客和 SEKAI Pass。授权采用 PKCE 与应用协议回调，不监听固定 TCP 端口；凭据由 Windows DPAPI 加密保存并在启动时恢复。
 - 网页链接默认在独立内置浏览器打开，可切换到系统浏览器。表情与贴纸按需下载并缓存。
 - 公共房图片支持列表内 GIF／APNG／WebP 播放，查看器支持首帧预览、原尺寸、旋转和缩放，遵循系统减少动画设置。详见[媒体与附件](docs/media-uploads.md)。
+- WAV／MP3 附件提供独立音频卡片：播放、暂停、重播、进度定位与取消下载。Windows 使用 WASAPI，实体设备验收仍待进行。
 - 语音使用 Pion WebRTC、Windows WinMM 和 Opus，加入后默认关闭麦克风。
 
 ```powershell

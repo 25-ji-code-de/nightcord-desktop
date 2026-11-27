@@ -47,6 +47,10 @@ func (a *desktop) fileCard(c *ui.Context, p sekaiPart) {
 			title = "文件"
 		}
 	}
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(p.desc["type"])), "audio/") {
+		a.audioCard(c, p, source, title)
+		return
+	}
 	ui.Column(c).Label("文件附件 "+title).MaxWidth(400).FillWidth().Padding(12).Gap(8).Radius(a.radius(8)).Background(alpha(a.colors.navigation, .4)).Border(1, alpha(a.theme.Text, .1)).Transition(hoverMotion(140)).Children(func() {
 		ui.Row(c).FillWidth().Gap(10).AlignItems(ui.Center).Children(func() {
 			ui.Box(c).Size(36, 40).Shrink(0).Radius(a.radius(5)).Background(alpha(a.theme.Accent, .15)).Center().Children(func() { ui.Icon(c, icons["attachment"]).Size(22, 22).TextColor(a.theme.Accent) })
