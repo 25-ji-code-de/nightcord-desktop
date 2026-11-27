@@ -20,6 +20,7 @@ type dmDraft struct {
 	Kind, WireText string
 	start, end     int
 	caret          *int
+	complete       privateCompletion
 }
 type dmResult struct {
 	response      dmResponse
@@ -54,6 +55,7 @@ type dmState struct {
 }
 
 func (a *desktop) closeDM() {
+	a.closePrivateImage("dm")
 	if a.privatePicker.source == "dm" {
 		a.privatePicker = privatePickerState{}
 	}
@@ -474,45 +476,42 @@ func (a *desktop) dmPanel(c *ui.Context) {
 			a.empty(c, "会话已隐藏", "恢复会话后可查看历史；隐藏不会阻止对方发送，拒收需单独设置。")
 			return
 		}
-		// Private messages intentionally use literal text, per the DM protocol.
+		d.list.Key = func(i int) any { return d.messages[i].Seq }
+		d.list.FollowAnimation = &privateFollowMotion
 		ui.List(c.Key("dm-log-"+d.selected), &d.list, len(d.messages), func(i int) {
 			m := d.messages[i]
 			name := cv.Peer.DisplayName
-			if m.SenderID == d.auth.profile.ID {
+			own := m.SenderID == d.auth.profile.ID
+			if own {
 				name = "你"
 			}
-			ui.Row(c).FillWidth().Padding(8, 16).Children(func() {
-				own := m.SenderID == d.auth.profile.ID
-				if own {
-					ui.Spacer(c)
-				}
-				ui.Column(c).MaxWidth(640).MinWidth(0).Padding(12, 16).Gap(6).Radius(a.radius(12)).Background(a.colors.sidebar).Children(func() {
-					ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
-						ui.Text(c, name).Bold().FontSize(13)
-						ui.Text(c, time.UnixMilli(m.Timestamp).Local().Format("01-02 15:04")).FontSize(11).TextColor(a.theme.TextMuted)
-						ui.Button(c, "回复").Label(fmt.Sprintf("回复私信 %d", m.Seq)).Height(28).Disabled(d.job != nil || d.mode != "on" || cv.State != "accepted" || a.dmDraft().ClientID != "").OnClick(func() { a.setPrivateReply(a.dmDraft(), m, name); d.focusDraft = true })
-						ui.Button(c, "复制").Label(fmt.Sprintf("复制私信 %d", m.Seq)).Height(28).OnClick(func() { c.Services().WriteClipboard(m.Text); c.Toast("已复制私信") })
-					})
-					if m.ReplyTo > 0 {
-						a.privateQuote(c, m.ReplyTo, d.messages, func(id string) string {
-							if id == d.auth.profile.ID {
-								return "你"
-							}
-							return cv.Peer.DisplayName
-						}, &d.list, false)
-					}
-					a.privateMessageBody(c, m, false)
+			var previous *dmMessage
+			if i > 0 {
+				previous = &d.messages[i-1]
+			}
+			a.privateMessageRow(c, m, previous, name, own, false,
+				d.ready && d.job == nil && d.mode == "on" && cv.State == "accepted" && a.dmDraft().ClientID == "",
+				func() { a.setPrivateReply(a.dmDraft(), m, name); d.focusDraft = true },
+				func() {
+					a.privateQuote(c, m.ReplyTo, d.messages, func(id string) string {
+						if id == d.auth.profile.ID {
+							return "你"
+						}
+						return cv.Peer.DisplayName
+					}, &d.list, false)
 				})
-				if !own {
-					ui.Spacer(c)
-				}
-			})
 		}).Grow(1).MinHeight(0)
+		a.privateLatestButton(c, &d.list, len(d.messages))
 		draft := a.dmDraft()
-		ui.Column(c.Key("dm-composer-"+d.selected)).Padding(12, 16).Gap(6).Children(func() {
+		composer := ui.Column(c.Key("dm-composer-"+d.selected)).Padding(12, 16).Gap(6)
+		composer.Children(func() {
 			a.privateReplyPreview(c, draft, func() { d.focusDraft = true })
 			input := ui.TextArea(c, &draft.Text).Bind(&d.composer).Label("私信输入框").Placeholder("发送私信…").Lines(1, 3).MaxHeight(84).FillWidth().Disabled(draft.ClientID != "").OnTextKey(func(k ui.TextKey) bool {
+				if a.privateCompletionKey(c, draft, k) {
+					return true
+				}
 				if k.Key == ui.KeyEnter && k.Mods == 0 {
+					draft.Text = k.Text()
 					a.dmSend()
 					return true
 				}
@@ -535,6 +534,7 @@ func (a *desktop) dmPanel(c *ui.Context) {
 			if draft.ClientID != "" && d.job == nil {
 				a.muted(c, "原消息可能已保存。重试沿用消息编号；重新编辑前请刷新核对历史。")
 			}
+			a.privateCompletionPanel(c, draft, d.composer.Focused(c), composer.FocusWithin())
 		})
 	})
 }

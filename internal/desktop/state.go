@@ -76,6 +76,7 @@ type desktop struct {
 	revealed                                                    map[string]bool
 	imageOpen                                                   bool
 	imageURL                                                    string
+	imageView                                                   imageViewState
 	mobile, drawerOpen                                          bool
 	aiBusy                                                      bool
 	aiSequence                                                  uint64

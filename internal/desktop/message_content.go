@@ -94,6 +94,10 @@ func formatTextColor(raw string, preserve bool) ui.Color {
 func imageBox(desc map[string]string) (float32, float32) {
 	iw, _ := strconv.ParseFloat(desc["w"], 32)
 	ih, _ := strconv.ParseFloat(desc["h"], 32)
+	return boundedImageBox(iw, ih)
+}
+
+func boundedImageBox(iw, ih float64) (float32, float32) {
 	if iw <= 0 || ih <= 0 || math.IsNaN(iw) || math.IsNaN(ih) || math.IsInf(iw, 0) || math.IsInf(ih, 0) {
 		return 400, 225
 	}
@@ -342,7 +346,20 @@ func (a *desktop) messageBlock(c *ui.Context, p sekaiPart, key string) {
 			return
 		}
 		w, h := imageBox(p.desc)
-		ui.ButtonBase(c).Label("预览图片").Width(w).MaxWidthPercent(100).AspectRatio(w / h).Radius(a.radius(8)).Clip().OnClick(func() { a.imageURL = source; a.imageOpen = true }).Children(func() { netimage.Image(c, source, netimage.Options{Fit: ui.Contain, MaxSide: 1600}).Fill() })
+		src, err := netimage.Load(c, source, netimage.Options{MaxSide: 1600})
+		if src != nil {
+			iw, ih := ui.ImageSize(src)
+			w, h = boundedImageBox(float64(iw), float64(ih))
+		}
+		ui.ButtonBase(c).Label("预览图片").Tooltip("打开图片查看器").Width(w).MaxWidthPercent(100).AspectRatio(w / h).Radius(a.radius(8)).Clip().Background(a.colors.sidebar).OnClick(func() { a.openImage(source, false) }).Children(func() {
+			if err != nil {
+				ui.Text(c, "图片加载失败 · 点击查看或重试").FontSize(12).Padding(8).Wrap()
+			} else if src == nil {
+				ui.Text(c, "正在加载图片…").FontSize(12).Padding(8)
+			} else {
+				netimage.Image(c, source, netimage.Options{Fit: ui.Contain, MaxSide: 1600}).Fill()
+			}
+		})
 	case "embed":
 		a.embedCard(c, p)
 	case "files":
@@ -379,22 +396,6 @@ func (a *desktop) messageBlock(c *ui.Context, p sekaiPart, key string) {
 	case "code":
 		a.codeBlock(c, p, key)
 	}
-}
-func (a *desktop) imageDialog(c *ui.Context) {
-	a.dialog(c, "image-viewer", &a.imageOpen, func(backdrop, panel ui.Element) {
-		backdrop.Background(ui.RGBA(0, 0, 0, .85))
-		w, h := c.Size()
-		panel.Width(w - 64).Height(h - 64).Background(a.colors.navigation).Padding(16).Children(func() {
-			ui.Column(c).Fill().Gap(12).Children(func() {
-				ui.Row(c).Gap(12).Children(func() {
-					a.webLink(c, "打开原图", a.imageURL)
-					ui.Spacer(c)
-					ui.Button(c, "关闭图片").OnClick(func() { a.imageOpen = false })
-				})
-				netimage.Image(c, a.imageURL, netimage.Options{Fit: ui.Contain}).Grow(1).FillWidth()
-			})
-		})
-	})
 }
 func (a *desktop) replyTo(m message, c *ui.Context) {
 	a.goChat(false)

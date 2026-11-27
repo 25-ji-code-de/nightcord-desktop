@@ -1,0 +1,160 @@
+package desktop
+
+import (
+	"fmt"
+	"math"
+
+	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/netimage"
+)
+
+type imageViewState struct {
+	zoom       float32
+	pan        ui.Point
+	auth       *passSession
+	source, id string
+}
+
+func (a *desktop) openImage(url string, private bool) {
+	a.imageURL, a.imageOpen = url, true
+	a.imageView = imageViewState{zoom: 1}
+	if private {
+		a.imageView.auth, a.imageView.source = a.pass, a.panel
+		if a.panel == "dm" {
+			a.imageView.id = a.dm.selected
+		} else {
+			a.imageView.id = a.managedChat.room.ID
+		}
+		a.dismissPrivateCompletion()
+	}
+}
+
+func (a *desktop) closePrivateImage(source string) {
+	if a.imageView.source == source {
+		a.imageOpen, a.imageURL = false, ""
+		a.imageView = imageViewState{}
+	}
+}
+
+func (a *desktop) validPrivateImage() bool {
+	v := &a.imageView
+	if v.source == "" {
+		return true
+	}
+	if v.auth == nil || v.auth != a.pass || v.source != a.panel {
+		return false
+	}
+	if v.source == "dm" {
+		cv := a.dmSelected()
+		return a.dm.auth == v.auth && cv != nil && !cv.Hidden && cv.ID == v.id
+	}
+	return a.managedChat.auth == v.auth && !a.managedChat.blocked && a.managedChat.ready && a.managedChat.room.ID == v.id
+}
+
+func (a *desktop) setImageZoom(zoom float32) {
+	if math.IsNaN(float64(zoom)) || math.IsInf(float64(zoom), 0) {
+		zoom = 1
+	}
+	a.imageView.zoom = max(float32(.25), min(float32(5), zoom))
+	if zoom <= 1 {
+		a.imageView.pan = ui.Point{}
+	}
+}
+
+func (a *desktop) imageDialog(c *ui.Context) {
+	if !a.validPrivateImage() {
+		a.closePrivateImage(a.imageView.source)
+		return
+	}
+	v := &a.imageView
+	if v.zoom == 0 {
+		v.zoom = 1
+	}
+	a.dialog(c, "image-viewer", &a.imageOpen, func(backdrop, panel ui.Element) {
+		backdrop.Background(ui.RGBA(0, 0, 0, .85))
+		w, h := c.Size()
+		panel.Width(w - 48).Height(h - 80).Background(a.colors.navigation).Padding(12).Children(func() {
+			c.OnShortcut(0, ui.KeyEscape, func() { a.imageOpen = false })
+			c.OnShortcut(0, ui.KeyEqual, func() { a.setImageZoom(v.zoom * 1.25) })
+			c.OnShortcut(ui.Shift, ui.KeyEqual, func() { a.setImageZoom(v.zoom * 1.25) })
+			c.OnShortcut(0, ui.KeyMinus, func() { a.setImageZoom(v.zoom / 1.25) })
+			c.OnShortcut(0, ui.Key0, func() { a.setImageZoom(1) })
+			for _, key := range []ui.Key{ui.KeyLeft, ui.KeyRight, ui.KeyUp, ui.KeyDown} {
+				c.OnShortcut(0, key, func() {
+					switch key {
+					case ui.KeyLeft:
+						v.pan.X += 48
+					case ui.KeyRight:
+						v.pan.X -= 48
+					case ui.KeyUp:
+						v.pan.Y += 48
+					case ui.KeyDown:
+						v.pan.Y -= 48
+					}
+				})
+			}
+			ui.Column(c).Fill().Gap(8).Children(func() {
+				ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
+					ui.Button(c, "−").Label("缩小图片").Tooltip("缩小（−）").Disabled(v.zoom <= .25).OnClick(func() { a.setImageZoom(v.zoom / 1.25) })
+					ui.Text(c, fmt.Sprintf("%.0f%%", v.zoom*100)).Label("图片缩放比例").Width(44).FontSize(12).TextAlign(ui.Center)
+					ui.Button(c, "+").Label("放大图片").Tooltip("放大（+）").Disabled(v.zoom >= 5).OnClick(func() { a.setImageZoom(v.zoom * 1.25) })
+					ui.Button(c, "适应窗口").Tooltip("重置缩放与位置（0）").OnClick(func() { a.setImageZoom(1) })
+					ui.Spacer(c)
+					a.webLink(c, "打开原图", a.imageURL)
+					ui.Button(c, "关闭图片").OnClick(func() { a.imageOpen = false })
+				})
+				viewport := ui.Box(c.Key("image-viewport")).Label("图片查看区域").FillWidth().Grow(1).MinHeight(0).Clip().Center().Background(alpha(a.colors.canvas, .5))
+				bounds := viewport.Bounds()
+				viewport.HandleInput(func(ev ui.InputEvent) bool {
+					factor := float32(1)
+					switch ev.Kind {
+					case ui.InputScroll:
+						factor = float32(math.Exp(float64(max(float32(-600), min(float32(600), -ev.DY))) * .002))
+					case ui.InputZoom:
+						factor = ev.Scale
+					default:
+						return false
+					}
+					if factor <= 0 || math.IsNaN(float64(factor)) || math.IsInf(float64(factor), 0) {
+						return true
+					}
+					old, pan := v.zoom, v.pan
+					a.setImageZoom(old * factor)
+					if v.zoom > 1 {
+						k := v.zoom / old
+						cx, cy := ev.X-bounds.W/2, ev.Y-bounds.H/2
+						v.pan = ui.Point{X: cx - (cx-pan.X)*k, Y: cy - (cy-pan.Y)*k}
+					}
+					return true
+				})
+				viewport.Children(func() {
+					src, err := netimage.Load(c, a.imageURL, netimage.Options{MaxSide: 2048})
+					if err != nil {
+						ui.Column(c).Gap(12).AlignItems(ui.Center).Children(func() {
+							ui.Text(c, "图片加载失败").FontSize(14)
+							ui.Button(c, "重试加载图片").OnClick(func() { netimage.Forget(a.imageURL) })
+						})
+						return
+					}
+					if src == nil {
+						ui.Text(c, "正在加载图片…").FontSize(14)
+						return
+					}
+					iw, ih := ui.ImageSize(src)
+					vw, vh := bounds.W, bounds.H
+					if vw <= 0 || vh <= 0 {
+						vw, vh = w-72, h-180
+						c.Invalidate()
+					}
+					fit := min(float32(1), vw/max(iw, 1), vh/max(ih, 1))
+					dw, dh := iw*fit*v.zoom, ih*fit*v.zoom
+					mx, my := max(float32(0), (dw-vw)/2), max(float32(0), (dh-vh)/2)
+					v.pan.X, v.pan.Y = max(-mx, min(mx, v.pan.X)), max(-my, min(my, v.pan.Y))
+					netimage.Image(c.Key(a.imageURL), a.imageURL, netimage.Options{Fit: ui.Contain, MaxSide: 2048}).Label("查看中的图片").Size(dw, dh).Shrink(0).
+						Draggable(&v.pan, ui.DraggableOptions{Bounds: &ui.Rect{X: -mx, Y: -my, W: mx * 2, H: my * 2}, Rigid: true})
+				})
+				ui.Text(c, "拖动／方向键移动 · 滚轮／捏合／+ − 缩放 · 0 复位 · Esc 关闭").FontSize(11).TextColor(a.theme.TextMuted).SingleLine()
+			})
+		})
+	})
+}

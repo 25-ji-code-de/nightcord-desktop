@@ -40,7 +40,9 @@ drained:
 	c.SetTheme(a.theme)
 	if (a.panel != "chat" || a.dm.toast != nil || a.alerts.notice != nil) && !a.settingsOpen && !a.profileOpen && !a.voiceOpen && !a.loginOpen && !a.drawerOpen && !a.imageOpen && !a.privatePicker.open {
 		c.OnShortcut(0, ui.KeyEscape, func() {
-			if a.dm.toast != nil {
+			if a.dismissPrivateCompletion() {
+				return
+			} else if a.dm.toast != nil {
 				a.dm.toast = nil
 			} else if a.alerts.notice != nil {
 				a.alerts.notice = nil

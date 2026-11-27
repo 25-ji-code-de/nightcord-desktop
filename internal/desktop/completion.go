@@ -95,15 +95,28 @@ func completionAt(text string, start, end int) completionState {
 	if start != end || end < 0 || end > len(r) {
 		return completionState{}
 	}
+	// Match the web shortcode boundary: a URL scheme, clock time or a
+	// completed :name: must not start another picker. Explicit :: also works.
+	for i := end - 1; i >= 0; i-- {
+		if r[i] == ':' {
+			if i > 0 && r[i-1] == ':' {
+				return completionState{kind: "emoji", query: string(r[i+1 : end]), start: i - 1, end: end}
+			}
+			if i == 0 || unicode.IsSpace(r[i-1]) || strings.ContainsRune("([{\"':", r[i-1]) {
+				return completionState{kind: "emoji", query: string(r[i+1 : end]), start: i, end: end}
+			}
+			break
+		}
+		if !unicode.IsLetter(r[i]) && !unicode.IsNumber(r[i]) && !strings.ContainsRune("_+-", r[i]) {
+			break
+		}
+	}
 	for i := end - 1; i >= 0; i-- {
 		if unicode.IsSpace(r[i]) {
 			break
 		}
 		if r[i] == '@' && (i == 0 || !mentionWord(r[i-1])) {
 			return completionState{kind: "mention", query: string(r[i+1 : end]), start: i, end: end}
-		}
-		if r[i] == ':' && i > 0 && r[i-1] == ':' {
-			return completionState{kind: "emoji", query: string(r[i+1 : end]), start: i - 1, end: end}
 		}
 		if r[i] == '[' {
 			return completionState{kind: "sticker", query: string(r[i+1 : end]), start: i, end: end}

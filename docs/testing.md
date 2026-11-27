@@ -76,4 +76,7 @@ Linux 开发机需安装 `libopus0`，以执行真实 Opus 编解码与注入 PC
 
 ```sh
 NIGHTCORD_CAPTURE_DIR="$PWD/.qa/account-panels" go test ./internal/desktop -run TestAccountPanelsNavigationAndLayout -count=1
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/conversation-media" go test ./internal/desktop -run 'TestPrivateTypingCompletion|TestPrivateHistoryAnchorAndGroups|TestImageViewerRetryZoomAndNaturalSize' -count=1
 ```
+
+会话与媒体回归覆盖 Unicode／光标范围、候选键盘与鼠标操作、回复保留、账号隔离、历史插入后的滚动锚点、分组复制、图片失败重试、自然比例校正，以及缩放／滚轮／捏合／拖动／键盘／Escape。图片测试通过 loopback HTTP 服务返回 PNG，不依赖生产图片上传；可选截图路径请使用绝对路径。

@@ -246,9 +246,11 @@ func (a *desktop) privateMessageBody(c *ui.Context, m dmMessage, managed bool) {
 		src, err := netimage.Load(c, srcURL, netimage.Options{MaxSide: 512})
 		if err != nil {
 			ui.Text(c, "[贴纸] "+m.Text).Wrap().Selectable()
+			ui.Button(c, "重试加载贴纸图片").OnClick(func() { netimage.Forget(srcURL) })
 			return
 		}
-		box := ui.Box(c).Label("贴纸 "+m.Text).Tooltip(m.Text).Size(120, 120).Transition(ui.ElementTransition{Duration: 150 * time.Millisecond})
+		w, h := stickerSize(src, true, true)
+		box := ui.ButtonBase(c).Label("贴纸 "+m.Text).Tooltip("查看贴纸 · "+m.Text).Size(w, h).OnClick(func() { a.openImage(srcURL, true) }).Transition(ui.ElementTransition{Duration: 150 * time.Millisecond})
 		if box.Hovered() {
 			box.Scale(1.02, 1.02)
 		}

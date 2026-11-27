@@ -39,6 +39,7 @@ type managedChatState struct {
 }
 
 func (a *desktop) closeManagedChat() {
+	a.closePrivateImage("room-chat")
 	if a.privatePicker.source == "room-chat" {
 		a.privatePicker = privatePickerState{}
 	}
@@ -365,28 +366,30 @@ func (a *desktop) managedChatPanel(c *ui.Context) {
 			a.empty(c, "无法访问当前房间", "请在房间管理中核对成员资格后重新进入。")
 			return
 		}
+		d.list.Key = func(i int) any { return d.messages[i].Seq }
+		d.list.FollowAnimation = &privateFollowMotion
 		ui.List(c.Key("managed-log"), &d.list, len(d.messages), func(i int) {
 			m := d.messages[i]
-			ui.Column(c.Key(fmt.Sprintf("room-msg-%d", m.Seq))).Padding(10, 16).Gap(4).Children(func() {
-				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, m.Sender.DisplayName).FontSize(13).Bold()
-					ui.Text(c, time.UnixMilli(m.Timestamp).Local().Format("01-02 15:04")).FontSize(11).TextColor(a.theme.TextMuted)
-					ui.Spacer(c)
-					ui.Button(c, "回复").Label(fmt.Sprintf("回复用户房消息 %d", m.Seq)).Disabled(!d.ready || d.mode != "on" || d.room.Status != "active" || a.managedDraft().ClientID != "").OnClick(func() { a.setPrivateReply(a.managedDraft(), m.dmMessage, m.Sender.DisplayName); d.focusDraft = true })
-					ui.Button(c, "复制").Label(fmt.Sprintf("复制用户房消息 %d", m.Seq)).OnClick(func() { c.Services().WriteClipboard(m.Text) })
-				})
-				if m.ReplyTo > 0 {
-					a.privateQuote(c, m.ReplyTo, a.managedMessages(), a.managedMemberName, &d.list, true)
-				}
-				a.privateMessageBody(c, m.dmMessage, true)
-
-			})
+			var previous *dmMessage
+			if i > 0 {
+				previous = &d.messages[i-1].dmMessage
+			}
+			a.privateMessageRow(c, m.dmMessage, previous, m.Sender.DisplayName, m.SenderID == d.auth.profile.ID, true,
+				d.ready && d.mode == "on" && d.room.Status == "active" && a.managedDraft().ClientID == "",
+				func() { a.setPrivateReply(a.managedDraft(), m.dmMessage, m.Sender.DisplayName); d.focusDraft = true },
+				func() { a.privateQuote(c, m.ReplyTo, a.managedMessages(), a.managedMemberName, &d.list, true) })
 		}).Grow(1).MinHeight(0)
+		a.privateLatestButton(c, &d.list, len(d.messages))
 		draft := a.managedDraft()
-		ui.Column(c).Padding(12, 16).Gap(8).Children(func() {
+		composer := ui.Column(c).Padding(12, 16).Gap(8)
+		composer.Children(func() {
 			a.privateReplyPreview(c, draft, func() { d.focusDraft = true })
 			input := ui.TextArea(c, &draft.Text).Bind(&d.composer).Label("用户房消息输入").FillWidth().Lines(2, 4).MaxHeight(100).Disabled(draft.ClientID != "").Placeholder("发送文字到用户房").OnTextKey(func(k ui.TextKey) bool {
+				if a.privateCompletionKey(c, draft, k) {
+					return true
+				}
 				if k.Key == ui.KeyEnter && k.Mods == 0 {
+					draft.Text = k.Text()
 					a.sendManagedChat()
 					return true
 				}
@@ -413,6 +416,7 @@ func (a *desktop) managedChatPanel(c *ui.Context) {
 			if draft.ClientID != "" {
 				a.muted(c, "等待确认或使用原编号重试；重新编辑前请先核对历史。")
 			}
+			a.privateCompletionPanel(c, draft, d.composer.Focused(c), composer.FocusWithin())
 		})
 	})
 }
