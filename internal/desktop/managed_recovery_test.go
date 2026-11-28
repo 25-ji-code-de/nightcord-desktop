@@ -158,7 +158,7 @@ func TestManagedAutomaticReconnect(t *testing.T) {
 		}).ServeHTTP(w, r)
 	}))
 	defer server.Close()
-	a := newDesktop()
+	a := newDevDesktop()
 	s := dmTestSession(server.URL, "sekai:self")
 	a.pass = s
 	a.openManagedChat(room)

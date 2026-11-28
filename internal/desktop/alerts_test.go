@@ -239,7 +239,7 @@ func TestAlertAssetsAreBoundedStereoPCM(t *testing.T) {
 }
 
 func TestPrivateAlertsClearWhenAccessIsLost(t *testing.T) {
-	a := newDesktop()
+	a := newDevDesktop()
 	s := dmTestSession("http://127.0.0.1:1", "sekai:self")
 	a.pass = s
 	a.panel = "room-chat"

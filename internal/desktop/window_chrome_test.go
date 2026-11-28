@@ -22,6 +22,9 @@ func TestWindowControlsAcrossRoutesAndDialogs(t *testing.T) {
 		for _, route := range []string{"chat", "dm", "rooms", "room-chat", "search", "inbox", "tasks", "help", "settings", "profile", "voice", "login", "image", "drawer", "stacked"} {
 			t.Run(fmt.Sprintf("%s-%d", route, width), func(t *testing.T) {
 				a := newDesktop()
+				if route == "dm" || route == "rooms" || route == "room-chat" {
+					a.devFeatures = true
+				}
 				w := &testWindow{}
 				a.window, a.draft = w, "未发送的草稿"
 				switch route {

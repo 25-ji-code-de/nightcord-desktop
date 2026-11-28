@@ -97,7 +97,7 @@ func TestRoomsCreateRetryCancelAndAccountIsolation(t *testing.T) {
 		close(canceled)
 	}))
 	defer server.Close()
-	a := newDesktop()
+	a := newDevDesktop()
 	s := dmTestSession(server.URL, "sekai:self")
 	a.pass = s
 	a.rooms = roomsState{auth: s, origin: "https://nightcord.de5.net", config: roomsResponse{Mode: "on", Create: true}, form: roomSettings{Name: "retry", Discoverability: "unlisted", JoinPolicy: "open"}}
@@ -143,7 +143,7 @@ func TestRoomsCreateRetryCancelAndAccountIsolation(t *testing.T) {
 func TestRoomsNativeControlsAndSyncState(t *testing.T) {
 	id := "r_" + strings.Repeat("c", 32)
 	for _, size := range [][2]int{{760, 540}, {1200, 780}} {
-		a := newDesktop()
+		a := newDevDesktop()
 		s := dmTestSession("http://127.0.0.1:1", "sekai:self")
 		a.pass = s
 		a.panel = "rooms"

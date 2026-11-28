@@ -72,11 +72,15 @@ func (a *desktop) memberList(c *ui.Context) {
 				}
 			})
 		})
-		a.roomNavigation(c)
+		if a.devFeatures {
+			a.roomNavigation(c)
+		}
 		if !a.classicMembers {
 			a.memberHeading(c, "text", "文字聊天", len(a.members))
 		}
-		a.messageTabs(c)
+		if a.devFeatures {
+			a.messageTabs(c)
+		}
 		voiceIDs := map[string]bool{}
 		for _, v := range a.voiceState.Members {
 			voiceIDs[v.User.ID] = true

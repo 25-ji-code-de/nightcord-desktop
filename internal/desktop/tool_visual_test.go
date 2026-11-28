@@ -80,11 +80,11 @@ func TestToolVisualLayoutAndKeyboard(t *testing.T) {
 			}
 			focusToolWithTab(t, tt, "搜索聊天记录")
 			tt.Key(0, ui.KeyEnter)
-			if !a.helpExpanded[1] {
+			if !a.helpExpanded[0] {
 				t.Fatal("keyboard did not expand help")
 			}
 			tt.Key(0, ui.KeyEnter)
-			if a.helpExpanded[1] {
+			if a.helpExpanded[0] {
 				t.Fatal("keyboard did not collapse help")
 			}
 			tt.Key(0, ui.KeyEscape)

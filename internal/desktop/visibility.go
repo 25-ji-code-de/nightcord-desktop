@@ -53,6 +53,9 @@ func (n *chatClient) setVisibility(ctx context.Context, value string) (serverEve
 }
 
 func (a *desktop) changeVisibility(value string) {
+	if !a.devFeatures {
+		return
+	}
 	if !a.connected || a.client == nil || a.visibility.pending != "" || !validVisibility(value) || len(a.members) == 0 {
 		return
 	}

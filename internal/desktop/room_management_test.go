@@ -18,7 +18,7 @@ func TestRoomModerationConfirmationAndRoleChanges(t *testing.T) {
 		json.NewEncoder(w).Encode(roomsResponse{Room: &managedRoom{ID: id, OwnerID: "sekai:self", Status: "active", Revision: 2}, Role: "owner"})
 	}))
 	defer server.Close()
-	a := newDesktop()
+	a := newDevDesktop()
 	s := dmTestSession(server.URL, "sekai:self")
 	a.pass = s
 	a.rooms = roomsState{auth: s, config: roomsResponse{Mode: "on"}, current: &managedRoom{ID: id, Name: "Room", OwnerID: s.profile.ID, Status: "active", Revision: 1}, role: "owner"}
@@ -47,7 +47,7 @@ func TestRoomModerationConfirmationAndRoleChanges(t *testing.T) {
 }
 
 func TestRoomMetadataRejectsOlderHTTPAndWS(t *testing.T) {
-	a := newDesktop()
+	a := newDevDesktop()
 	s := dmTestSession("http://127.0.0.1:1", "sekai:self")
 	a.pass = s
 	id := "r_" + strings.Repeat("c", 32)

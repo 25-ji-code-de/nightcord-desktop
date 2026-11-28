@@ -48,7 +48,7 @@ func (a *desktop) messageRow(c *ui.Context, m message) {
 		a.toolJumpFocusID = 0
 	}
 	row.ContextMenu(func(menu *ui.Menu) {
-		if menu.Item("回复").Chosen() {
+		if !m.system && menu.Item("回复").Chosen() {
 			a.replyTo(m, c)
 		}
 		if menu.Item("复制文本").Chosen() {
@@ -79,10 +79,18 @@ func (a *desktop) messageRow(c *ui.Context, m message) {
 		row.Background(alpha(a.theme.Accent, opacity))
 	}
 	row.Children(func() {
-		ui.ButtonBase(c.Key("message-avatar")).Label("查看资料 "+m.author.name).Tooltip("查看 "+m.author.name+" 的资料").Size(avatarSize, avatarSize).Shrink(0).Radius(a.radius(avatarSize / 2)).OnClick(func() { a.openMessageProfile(m) }).Children(func() { a.avatarText(c, m.author, avatarSize, avatarFont) })
+		if m.system {
+			ui.Box(c).Size(avatarSize, avatarSize).Shrink(0).Radius(a.radius(avatarSize / 2)).Background(m.author.color).Center().Children(func() { ui.Icon(c, icons["channel"]).Size(24, 24) })
+		} else {
+			ui.ButtonBase(c.Key("message-avatar")).Label("查看资料 "+m.author.name).Tooltip("查看 "+m.author.name+" 的资料").Size(avatarSize, avatarSize).Shrink(0).Radius(a.radius(avatarSize / 2)).OnClick(func() { a.openMessageProfile(m) }).Children(func() { a.avatarText(c, m.author, avatarSize, avatarFont) })
+		}
 		ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
 			ui.Row(c).Label(fmt.Sprintf("消息头 %d", m.id)).Gap(headerGap).AlignItems(ui.Baseline).Wrap().Children(func() {
-				ui.ButtonBase(c.Key("message-author")).Label(fmt.Sprintf("消息作者 %d", m.id)).Tooltip(m.author.name).MinWidth(0).MaxWidthPercent(70).Padding(0).OnClick(func() { a.openMessageProfile(m) }).Children(func() {
+				ui.ButtonBase(c.Key("message-author")).Label(fmt.Sprintf("消息作者 %d", m.id)).Tooltip(m.author.name).MinWidth(0).MaxWidthPercent(70).Padding(0).OnClick(func() {
+					if !m.system {
+						a.openMessageProfile(m)
+					}
+				}).Children(func() {
 					ui.Text(c, m.author.name).FontWeight(600).FontSize(nameSize).SingleLine()
 				})
 				verifiedBadge(c, m.author.profile)
@@ -90,6 +98,9 @@ func (a *desktop) messageRow(c *ui.Context, m message) {
 			})
 			ui.Column(c.Key("message-body")).Label(fmt.Sprintf("消息正文 %d", m.id)).FillWidth().MinWidth(0).Children(func() { a.messageBody(c, m.body) })
 		})
+		if m.system {
+			return
+		}
 		shown := hovered || row.FocusWithin()
 		target := float32(0)
 		if shown {

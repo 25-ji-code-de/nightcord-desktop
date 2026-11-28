@@ -15,7 +15,7 @@ import (
 )
 
 func TestDMBackgroundRevisionsHideAndNavigation(t *testing.T) {
-	a := newDesktop()
+	a := newDevDesktop()
 	defer a.closeAccountFeatures()
 	s := dmTestSession("http://127.0.0.1:1", "sekai:self")
 	a.pass = s
@@ -117,7 +117,7 @@ func TestDMBackgroundConnectRetryAndExpiry(t *testing.T) {
 		}).ServeHTTP(w, r)
 	}))
 	defer server.Close()
-	a := newDesktop()
+	a := newDevDesktop()
 	defer a.closeAccountFeatures()
 	s := dmTestSession(server.URL, "sekai:self")
 	a.oauth = s.oauth

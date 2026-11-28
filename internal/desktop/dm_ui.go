@@ -72,6 +72,9 @@ func (a *desktop) closeDM() {
 	a.dm = dmState{}
 }
 func (a *desktop) openDM() {
+	if !a.devFeatures {
+		return
+	}
 	if a.managedChat.auth != nil {
 		a.closeManagedChat()
 	}
@@ -80,6 +83,9 @@ func (a *desktop) openDM() {
 	a.ensureDM()
 }
 func (a *desktop) ensureDM() {
+	if !a.devFeatures {
+		return
+	}
 	if a.pass == nil {
 		return
 	}
@@ -94,6 +100,9 @@ func (a *desktop) ensureDM() {
 	}
 }
 func (a *desktop) reconnectDM() {
+	if !a.devFeatures {
+		return
+	}
 	d := &a.dm
 	if d.auth == nil {
 		return
@@ -153,6 +162,9 @@ func (a *desktop) selectDM(id string) {
 }
 func (a *desktop) createDM(peer member) { a.createDMFrom(peer, a.roomName, "") }
 func (a *desktop) createDMFrom(peer member, room, sourceType string) {
+	if !a.devFeatures {
+		return
+	}
 	a.openDM()
 	if a.pass == nil {
 		return

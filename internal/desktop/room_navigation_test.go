@@ -25,6 +25,7 @@ func TestRoomNavigationLayoutAndDestinations(t *testing.T) {
 		for _, classic := range []bool{true, false} {
 			t.Run(fmt.Sprintf("%d-%t", width, classic), func(t *testing.T) {
 				a := navigationFixture()
+				a.devFeatures = true
 				defer a.closeAccountFeatures()
 				a.classicMembers = classic
 				tt := ui.NewTester(a.view, width, 540)
@@ -107,7 +108,7 @@ func TestRoomNavigationLayoutAndDestinations(t *testing.T) {
 	}
 }
 func TestRoomActivityScopeAndBound(t *testing.T) {
-	a := newDesktop()
+	a := newDevDesktop()
 	defer a.closeAccountFeatures()
 	original := len(a.messages)
 	a.receive(serverEvent{Ready: true})
@@ -170,6 +171,7 @@ func TestRoomActivityScopeAndBound(t *testing.T) {
 
 func TestRoomNavigationShortWindowKeyboard(t *testing.T) {
 	a := navigationFixture()
+	a.devFeatures = true
 	defer a.closeAccountFeatures()
 	tt := ui.NewTester(a.view, 760, 350)
 	click(t, tt, "切换成员列表")

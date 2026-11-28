@@ -10,6 +10,11 @@ import (
 
 func (a *desktop) saveAlertSettings() {
 	a.stopAlertSound()
+	if !a.devFeatures {
+		a.alerts.notice = nil
+		a.alerts.transitions = map[string]presenceChange{}
+		a.observePresence(true)
+	}
 	if a.alertsFor(a.currentAlertScope()).PausedUntil > time.Now().UnixMilli() {
 		a.alerts.notice = nil
 	}
@@ -104,7 +109,9 @@ func (a *desktop) alertSettings(c *ui.Context, page string) {
 			})
 		}
 	case "presence":
-		a.visibilitySettings(c)
+		if a.devFeatures {
+			a.visibilitySettings(c)
+		}
 		a.alertChoices(c, "成员动态提醒范围", &p.Presence, [][2]string{{"off", "关闭"}, {"followed", "关注的人"}, {"all", "所有人"}})
 		for _, kind := range []struct {
 			key, label, detail string
@@ -122,7 +129,7 @@ func (a *desktop) alertSettings(c *ui.Context, page string) {
 		}
 		sort.Strings(ids)
 		if len(ids) == 0 {
-			a.muted(c, "在成员资料卡或用户房正式成员页关注上线／下线动态。")
+			a.muted(c, "在成员资料卡关注上线／下线动态。")
 		}
 		for _, id := range ids {
 			follow := p.Followed[id]

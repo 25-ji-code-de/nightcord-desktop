@@ -5,16 +5,15 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 )
 
-func TestLatestWebMessagesPreserveReadingPosition(t *testing.T) {
+func TestArchivedDevMessagesPreserveReadingPosition(t *testing.T) {
 	a := toolPageFixture(100)
+	a.devFeatures = true
 	defer a.closeAccountFeatures()
 	tt := ui.NewTester(a.view, 1200, 780)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true})
@@ -38,7 +37,7 @@ func TestLatestWebMessagesPreserveReadingPosition(t *testing.T) {
 	}
 }
 
-func TestLatestWebDMNavigationAndCompactLayout(t *testing.T) {
+func TestArchivedDevDMNavigationAndCompactLayout(t *testing.T) {
 	for _, width := range []int{360, 900, 1200} {
 		t.Run(fmt.Sprint(width), func(t *testing.T) {
 			a := privateFixture("dm")
@@ -80,7 +79,7 @@ func TestLatestWebDMNavigationAndCompactLayout(t *testing.T) {
 	}
 }
 
-func TestLatestWebDMFilters(t *testing.T) {
+func TestArchivedDevDMFilters(t *testing.T) {
 	a := privateFixture("dm")
 	defer a.closeAccountFeatures()
 	accepted := a.dm.conversations[0]
@@ -118,7 +117,7 @@ func TestLatestWebDMFilters(t *testing.T) {
 	}
 }
 
-func TestLatestWebDMRequestDoesNotExposeComposer(t *testing.T) {
+func TestArchivedDevDMRequestDoesNotExposeComposer(t *testing.T) {
 	a := privateFixture("dm")
 	defer a.closeAccountFeatures()
 	a.dm.conversations[0].State = "pending"
@@ -138,47 +137,7 @@ func TestLatestWebDMRequestDoesNotExposeComposer(t *testing.T) {
 	}
 }
 
-func TestLatestWebLocalCommandsAndStampBudget(t *testing.T) {
-	a := newDesktop()
-	defer a.closeAccountFeatures()
-	count := len(a.messages)
-	a.draft = "/CLEAR"
-	if !a.send(a.draft) || a.draft != "" || len(a.messages) != count || a.aiClearTimestamp == 0 || len(a.activity.items) != 1 {
-		t.Fatal("clear should be local and visible in activity")
-	}
-	if !strings.Contains(a.activity.items[0].text, "上下文已清除") {
-		t.Fatal("clear feedback missing")
-	}
-	if !a.send("[STAMP_0806] [stamp0042]") || a.messages[len(a.messages)-1].body != "[stamp:0806] [stamp:0042]" {
-		t.Fatal("wire stamp normalization")
-	}
-	a.draft = strings.Repeat("a", 244) + "[stamp0001]"
-	if !a.send(a.draft) || utf16Length(a.messages[len(a.messages)-1].body) != 256 {
-		t.Fatal("256-unit boundary")
-	}
-	a.draft = strings.Repeat("a", 245) + "[stamp0001]"
-	count = len(a.messages)
-	if a.send(a.draft) || a.draft == "" || len(a.messages) != count {
-		t.Fatal("format expansion bypassed budget or lost draft")
-	}
-}
-
-func TestLatestWebHistoryRetention(t *testing.T) {
-	a := toolPageFixture(2005)
-	defer a.closeAccountFeatures()
-	a.storagePath = filepath.Join(t.TempDir(), "state.json")
-	a.persist()
-	b := newDesktop()
-	defer b.closeAccountFeatures()
-	if err := b.loadState(a.storagePath); err != nil {
-		t.Fatal(err)
-	}
-	if len(b.messages) != 2000 || b.messages[0].id != 6 || b.messages[1999].id != 2005 || b.draft != a.draft {
-		t.Fatal("latest 2000 messages or draft lost on restart")
-	}
-}
-
-func TestLatestWebRoomTransportDestinations(t *testing.T) {
+func TestArchivedDevRoomTransportDestinations(t *testing.T) {
 	// All requests are confined to this local server, using a synthetic session.
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "fixture unavailable", http.StatusServiceUnavailable)
@@ -235,7 +194,7 @@ func TestLatestWebRoomTransportDestinations(t *testing.T) {
 	}
 }
 
-func TestLatestWebRoomMessageLayout(t *testing.T) {
+func TestArchivedDevRoomMessageLayout(t *testing.T) {
 	a := privateFixture("room-chat")
 	defer a.closeAccountFeatures()
 	m := a.managedChat.messages[0]

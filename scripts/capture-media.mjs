@@ -1,3 +1,4 @@
+import {webReference, browserOptions} from './web-reference.mjs';
 import {createServer} from 'node:http';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
@@ -5,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 
 const project=fileURLToPath(new URL('..',import.meta.url));
-const root=resolve(process.env.NIGHTCORD_WEB_SOURCE || resolve(project,'../nightcord')),out=resolve(project,'.qa/web'),fixtures=resolve(project,'.qa/fixtures');
+const root=webReference(project),out=resolve(project,'.qa/web'),fixtures=resolve(project,'.qa/fixtures');
 await mkdir(out,{recursive:true});await mkdir(fixtures,{recursive:true});
 const resources={
  'https://emojis.nightcord.de5.net/smileys_%26_emotion/joy.png':'joy.png',
@@ -28,7 +29,7 @@ const server=createServer(async(req,res)=>{
  }catch{res.writeHead(404).end();}
 });
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
-const origin=`http://127.0.0.1:${server.address().port}`, browser=await chromium.launch(process.env.NIGHTCORD_BROWSER_CHANNEL ? {channel:process.env.NIGHTCORD_BROWSER_CHANNEL} : {});
+const origin=`http://127.0.0.1:${server.address().port}`, browser=await chromium.launch(browserOptions());
 try{
  for(const width of [1200,900,760]){
   const page=await browser.newPage({viewport:{width,height:width===760?540:780},serviceWorkers:'block',reducedMotion:'reduce'});

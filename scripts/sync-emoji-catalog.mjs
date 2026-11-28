@@ -1,12 +1,10 @@
 // Metadata only. Emoji images are fetched from the reference CDN at runtime.
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import vm from 'node:vm';
-import {resolve} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {pathToFileURL, fileURLToPath} from 'node:url';
+import {webReference} from './web-reference.mjs';
 const project = new URL('../', import.meta.url);
-const source = process.env.NIGHTCORD_WEB_SOURCE
-  ? pathToFileURL(resolve(process.env.NIGHTCORD_WEB_SOURCE) + '/')
-  : new URL('../nightcord/', project);
+const source = pathToFileURL(webReference(fileURLToPath(project)) + '/');
 const context = vm.createContext({window: {}});
 for (const name of ['emoji-data.js', 'emoji-unicode-data.js']) {
   vm.runInContext(await readFile(new URL(name, source), 'utf8'), context, {filename: name});

@@ -99,7 +99,7 @@ func TestManagedSocketIdentityRenewalAndCancellation(t *testing.T) {
 }
 func TestManagedChatDraftHistoryAndNativeIsolation(t *testing.T) {
 	for _, size := range [][2]int{{760, 540}, {1200, 780}} {
-		a := newDesktop()
+		a := newDevDesktop()
 		s := dmTestSession("http://127.0.0.1:1", "sekai:self")
 		a.pass = s
 		a.draft = "public draft"

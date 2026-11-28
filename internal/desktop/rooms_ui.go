@@ -54,6 +54,9 @@ func (a *desktop) closeRooms() {
 	a.roomsEpoch++
 }
 func (a *desktop) openRoomLobby() {
+	if !a.devFeatures {
+		return
+	}
 	if a.managedChat.auth != nil {
 		a.closeManagedChat()
 	}
@@ -72,6 +75,9 @@ func (a *desktop) openRoomLobby() {
 // Opening settings/members within a room keeps its transport and draft.
 // Only the lobby, another destination or account revocation leaves the room.
 func (a *desktop) openRooms() {
+	if !a.devFeatures {
+		return
+	}
 	a.loginOpen = false
 	a.panel = "rooms"
 	a.mentionPicker = false
@@ -86,6 +92,9 @@ func (a *desktop) openRooms() {
 	}
 }
 func (a *desktop) roomsDo(action, id string, body any) {
+	if !a.devFeatures {
+		return
+	}
 	r := &a.rooms
 	if r.auth == nil || r.job != nil {
 		return

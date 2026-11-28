@@ -66,6 +66,9 @@ func (a *desktop) managedDraft() *dmDraft {
 	return draft
 }
 func (a *desktop) openManagedChat(room managedRoom) {
+	if !a.devFeatures {
+		return
+	}
 	if a.pass == nil || !managedRoomID.MatchString(room.ID) {
 		return
 	}
@@ -92,6 +95,9 @@ func (a *desktop) openManagedChat(room managedRoom) {
 	}
 }
 func (a *desktop) reconnectManagedChat() {
+	if !a.devFeatures {
+		return
+	}
 	a.clearManagedMentions()
 	a.managedChat.jump = privateHistoryJump{}
 	d := &a.managedChat

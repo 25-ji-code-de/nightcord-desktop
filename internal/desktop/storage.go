@@ -180,8 +180,7 @@ func (a *desktop) activateIdentity(id string) {
 }
 func (a *desktop) snapshotScope() savedScope {
 	s := savedScope{Tasks: a.tasks, ReadMessages: a.readMessages, Draft: a.draft, DraftMentions: a.draftMentions, Slips: a.slips, NextTaskID: a.nextTaskID, NextSlipID: a.nextSlipID, AIClearTimestamp: a.aiClearTimestamp}
-	start := max(0, len(a.messages)-2000)
-	for _, m := range a.messages[start:] {
+	for _, m := range a.messages {
 		if m.id < 0 {
 			continue
 		}
@@ -191,6 +190,9 @@ func (a *desktop) snapshotScope() savedScope {
 			user.Name = m.author.name
 		}
 		s.Messages = append(s.Messages, savedMessage{ID: m.id, User: user, When: m.when, Date: m.date, Body: m.body})
+	}
+	if len(s.Messages) > 2000 {
+		s.Messages = s.Messages[len(s.Messages)-2000:]
 	}
 	return s
 }

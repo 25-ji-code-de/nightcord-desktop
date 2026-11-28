@@ -54,6 +54,7 @@ func (a *desktop) shutdown() {
 }
 func (a *desktop) connect() {
 	a.publicSuspended = false
+	a.welcomeShown = false
 	a.activity = roomActivity{}
 	a.resetAlertFeedback()
 	if a.connecting {
@@ -106,6 +107,9 @@ func (a *desktop) connect() {
 // The web leaves the official room before entering a managed room. Keep its
 // draft/history and the account-wide DM watcher, but stop presence and retries.
 func (a *desktop) suspendPublicRoom() {
+	if !a.devFeatures {
+		return
+	}
 	if !a.live || a.client == nil {
 		return
 	}
@@ -123,6 +127,9 @@ func (a *desktop) suspendPublicRoom() {
 }
 
 func (a *desktop) returnToOfficialRoom() {
+	if !a.devFeatures {
+		return
+	}
 	if a.managedChat.auth != nil {
 		a.closeManagedChat()
 	}
@@ -151,6 +158,9 @@ func memberFor(user serverUser) member {
 }
 func (a *desktop) receive(e serverEvent) {
 	if e.Type == "room:visibility" {
+		if !a.devFeatures {
+			return
+		}
 		if len(a.members) > 0 && e.UserID == a.members[0].id && validVisibility(e.Visibility) {
 			a.visibility.value = e.Visibility
 			a.visibility.pending = ""
@@ -201,7 +211,7 @@ func (a *desktop) receive(e serverEvent) {
 	}
 	if e.Type == "session" && e.User.ID != "" {
 		a.bindAccountFeatures(e.User)
-		if validVisibility(e.Visibility) {
+		if a.devFeatures && validVisibility(e.Visibility) {
 			a.visibility.value = e.Visibility
 		}
 		me := memberFor(e.User)
@@ -228,9 +238,16 @@ func (a *desktop) receive(e serverEvent) {
 	if e.Ready {
 		if !a.connected {
 			a.observePresence(true)
-			a.addActivity("提示: 聊天记录会被保存。账号标记表示通过 SEKAI Pass 验证；访客昵称不代表经过验证的账号身份。", "system", "welcome:0")
-			a.addActivity("提示: 点击头像或成员可查看其身份和个性签名；点击你的昵称可管理登录和资料。", "system", "welcome:1")
-			a.addActivity("欢迎来到聊天室: "+a.publicRoomName(), "system", "welcome:2")
+			if a.devFeatures {
+				a.addActivity("提示: 聊天记录会被保存。账号标记表示通过 SEKAI Pass 验证；访客昵称不代表经过验证的账号身份。", "system", "welcome:0")
+				a.addActivity("提示: 点击头像或成员可查看其身份和个性签名；点击你的昵称可管理登录和资料。", "system", "welcome:1")
+				a.addActivity("欢迎来到聊天室: "+a.publicRoomName(), "system", "welcome:2")
+			} else if !a.welcomeShown {
+				a.welcomeShown = true
+				a.systemNotice("警告: 此聊天室的参与者是互联网上的随机用户。用户名未经认证，任何人都可以冒充任何人。聊天记录将被保存。")
+				a.systemNotice("提示: 点击头像或成员可查看其身份和个性签名；点击左侧在线用户列表中你的昵称可管理登录和资料。")
+				a.systemNotice("欢迎来到聊天室: " + a.roomName)
+			}
 			a.entryEffect("enter")
 		}
 		a.connected = true
@@ -275,6 +292,10 @@ func (a *desktop) receive(e serverEvent) {
 			}
 		}
 		a.observePresence(false)
+	}
+	if e.Message != "" && (e.Name == "系统" || e.User.Name == "系统") && !a.devFeatures {
+		a.systemNotice(e.Message)
+		return
 	}
 	if e.Message != "" && e.Timestamp > 0 {
 		acknowledged := a.connected && a.sending && len(a.members) > 0 && e.User.ID == a.members[0].id && e.Message == a.pendingMessage

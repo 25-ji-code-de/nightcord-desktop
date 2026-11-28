@@ -1,3 +1,4 @@
+import {webReference, browserOptions} from './web-reference.mjs';
 // Focused chat fixtures and computed layout metrics for native parity review.
 import {createServer} from 'node:http';
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
@@ -5,7 +6,7 @@ import {resolve, extname, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 const project = fileURLToPath(new URL('..', import.meta.url));
-const root = resolve(process.env.NIGHTCORD_WEB_SOURCE || resolve(project, '../nightcord-work'));
+const root = webReference(project);
 const out = resolve(project, process.env.NIGHTCORD_WEB_OUT || '.qa/chat-web');
 await mkdir(out, {recursive:true});
 const server = createServer(async(req,res)=>{
@@ -21,7 +22,7 @@ const origin=`http://127.0.0.1:${server.address().port}`;
 let browser;
 const metrics=[];
 try {
- browser=await chromium.launch(process.env.NIGHTCORD_BROWSER_CHANNEL ? {channel:process.env.NIGHTCORD_BROWSER_CHANNEL} : {});
+ browser=await chromium.launch(browserOptions());
  for (const width of [360,760,1200]) {
   const page=await browser.newPage({viewport:{width,height:540},locale:'zh-CN',timezoneId:'Asia/Shanghai',serviceWorkers:'block',reducedMotion:'reduce'});
   await page.route('**/*',route=>{

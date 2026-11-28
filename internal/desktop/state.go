@@ -16,6 +16,7 @@ type member struct {
 }
 
 type message struct {
+	system   bool
 	id       int
 	author   member
 	when     string
@@ -31,6 +32,10 @@ type completionState struct {
 }
 
 type desktop struct {
+	// Off in every application constructor; only archived dev protocol tests opt in.
+	devFeatures                           bool
+	systemSequence                        int
+	welcomeShown                          bool
 	profileReturn                         string
 	profileWasOpen, profileRestore        bool
 	voiceReturn                           string
@@ -245,7 +250,7 @@ func (a *desktop) send(text string) bool {
 		a.draft = ""
 		a.completion = completionState{}
 		a.draftMentions = make(map[string]string)
-		a.addActivity("Nako 的对话上下文已清除。下次对话将不携带历史消息。", "system", "")
+		a.systemNotice("Nako 的对话上下文已清除。下次对话将不携带历史消息。")
 		a.persist()
 		return true
 	}
@@ -355,7 +360,9 @@ type taskDrag struct {
 type taskSession struct{ Start, End int64 }
 
 func (a *desktop) goChat(bottom bool) {
-	a.returnToOfficialRoom()
+	if a.devFeatures {
+		a.returnToOfficialRoom()
+	}
 	a.panel = "chat"
 	a.mentionPicker = false
 	a.completion = completionState{}
@@ -416,6 +423,9 @@ func (a *desktop) searchResults() []message {
 	author := strings.ToLower(strings.TrimSpace(a.searchSender))
 	for _, m := range a.messages {
 		if q != "" && !strings.Contains(strings.ToLower(m.body), q) && !strings.Contains(strings.ToLower(toolMessagePreview(m.body)), q) {
+			continue
+		}
+		if m.system {
 			continue
 		}
 		if !strings.Contains(strings.ToLower(m.author.name+"\n"+m.author.id), author) {

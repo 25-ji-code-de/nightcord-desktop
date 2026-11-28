@@ -55,7 +55,7 @@ func TestDMHTTPIdentityRedirectAndErrors(t *testing.T) {
 }
 func TestDMUIIsolationRetryAndLiteralText(t *testing.T) {
 	for _, size := range [][2]int{{760, 540}, {1200, 780}} {
-		a := newDesktop()
+		a := newDevDesktop()
 		s := dmTestSession("http://127.0.0.1:1", "sekai:self")
 		a.pass = s
 		id := strings.Repeat("b", 64)
@@ -304,7 +304,7 @@ func TestDMPaginationCancellationAndRetry(t *testing.T) {
 		close(canceled)
 	}))
 	defer server.Close()
-	a := newDesktop()
+	a := newDevDesktop()
 	s := dmTestSession(server.URL, "sekai:self")
 	a.pass = s
 	a.dm = dmState{auth: s, origin: "https://nightcord.de5.net", ready: true, mode: "on", drafts: map[string]*dmDraft{}}

@@ -12,7 +12,7 @@ import (
 )
 
 func TestAccountBindingReusesOAuthAndCancelsPrivateWork(t *testing.T) {
-	a := newDesktop()
+	a := newDevDesktop()
 	defer a.closeAccountFeatures()
 	s := dmTestSession("http://127.0.0.1:1", "sekai:self")
 	a.oauth, a.serverURL = s.oauth, s.server
@@ -52,7 +52,7 @@ func TestAccountBindingReusesOAuthAndCancelsPrivateWork(t *testing.T) {
 }
 
 func TestMemberSnapshotKeepsOfflineAccountsSeparate(t *testing.T) {
-	a := newDesktop()
+	a := newDevDesktop()
 	self := a.members[0]
 	a.members = a.members[:1]
 	a.receive(serverEvent{Type: "room:members", Users: []serverUser{{ID: "sekai:one", Name: "Same", Authenticated: true}, {ID: "sekai:two", Name: "Same", Authenticated: true}, {ID: "sekai:one", Name: "Duplicate"}}})
@@ -69,7 +69,7 @@ func TestAccountPanelsNavigationAndLayout(t *testing.T) {
 	for _, width := range []int{760, 1200} {
 		for _, panel := range []string{"dm", "rooms", "room-chat"} {
 			t.Run(fmt.Sprintf("%s-%d", panel, width), func(t *testing.T) {
-				a := newDesktop()
+				a := newDevDesktop()
 				s := dmTestSession("http://127.0.0.1:1", "sekai:self")
 				a.pass, a.panel = s, panel
 				a.window = &testWindow{}

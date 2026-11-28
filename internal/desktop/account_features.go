@@ -40,6 +40,9 @@ func passHTTP() *http.Client {
 }
 
 func (a *desktop) bindAccountFeatures(user serverUser) {
+	if !a.devFeatures {
+		return
+	}
 	server := strings.TrimRight(a.serverURL, "/")
 	if a.oauth == nil || !user.Authenticated || !strings.HasPrefix(user.ID, "sekai:") {
 		a.closeAccountFeatures()

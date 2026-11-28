@@ -14,7 +14,7 @@ import (
 )
 
 func TestManagedPresenceScopeAndMemberActions(t *testing.T) {
-	a := newDesktop()
+	a := newDevDesktop()
 	defer a.closeAccountFeatures()
 	payload := make(chan map[string]string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -77,7 +77,7 @@ func TestManagedPresenceScopeAndMemberActions(t *testing.T) {
 
 func TestInviteControlsNativeLayout(t *testing.T) {
 	for _, width := range []int{760, 1200} {
-		a := newDesktop()
+		a := newDevDesktop()
 		s := dmTestSession("http://127.0.0.1:1", "sekai:self")
 		a.pass = s
 		room := managedRoom{ID: "r_" + strings.Repeat("a", 32), Name: "深夜作业室", OwnerID: s.profile.ID, Status: "active"}

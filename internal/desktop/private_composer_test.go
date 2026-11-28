@@ -17,7 +17,7 @@ import (
 )
 
 func privateFixture(source string) *desktop {
-	a := newDesktop()
+	a := newDevDesktop()
 	s := dmTestSession("http://127.0.0.1:1", "sekai:self")
 	a.pass = s
 	a.panel = source
@@ -204,7 +204,7 @@ func TestDMReadOnlyWhenViewed(t *testing.T) {
 }
 
 func TestPrivateLiteralMediaCopy(t *testing.T) {
-	a := newDesktop()
+	a := newDevDesktop()
 	text := "**literal** [knd_你好] :smiley: <$SEKAI:Image::https://other.invalid/image>"
 	rendered := a.renderPrivateText(text)
 	if got := rendered.selectedText(0, len(rendered.originals)); got != text {

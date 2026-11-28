@@ -10,7 +10,7 @@ import (
 )
 
 func TestVisibilityRosterSilentChangesAndSelfIdentity(t *testing.T) {
-	a := newDesktop()
+	a := newDevDesktop()
 	a.live = true
 	a.connected = true
 	self := serverUser{ID: "sekai:self", Name: "自己", Authenticated: true}

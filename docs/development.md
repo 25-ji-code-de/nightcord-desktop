@@ -50,9 +50,9 @@ python scripts/build-icon.py
 网页源码在独立的 Nightcord 检出中读取；本仓库只保留应用需要的资源及其许可。同步脚本可将对照源码与逐文件 SHA256 保存到忽略的 `.qa/reference/nightcord`，它不参与构建和打包。实际网页截图需要完整 Nightcord，见[测试说明](testing.md)。
 
 ```powershell
-python scripts/sync-reference.py --source ../nightcord
-$env:NIGHTCORD_WEB_SOURCE = (Resolve-Path ../nightcord).Path
+python scripts/sync-reference.py --source .qa/web-main
+$env:NIGHTCORD_WEB_SOURCE = (Resolve-Path .qa/web-main).Path
 node scripts/sync-emoji-catalog.mjs
 ```
 
-同步操作会更新参考快照和提取的 SVG／表情元数据，应与来源变更一并审查。开发历史和旧验证结论见 [development-history.md](development-history.md)。
+参考源必须为干净的线上 `main@eb5499b` 独立检出，脚本会拒绝 dev 或其他提交。同步操作会更新参考快照和提取的 SVG／表情元数据，应与来源变更一并审查。开发历史和旧验证结论见 [development-history.md](development-history.md)。

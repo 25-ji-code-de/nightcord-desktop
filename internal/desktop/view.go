@@ -32,17 +32,23 @@ drained:
 	a.pollMessageHighlight(c)
 	a.pollAttachmentAudio(c)
 	a.beginImageMediaFrame(c)
-	a.pollDM(c)
-	a.pollRooms(c)
-	a.pollManagedChat(c)
-	a.pollPrivateJumps(c)
+	if a.devFeatures {
+		a.pollDM(c)
+		a.pollRooms(c)
+		a.pollManagedChat(c)
+		a.pollPrivateJumps(c)
+	} else if a.panel == "dm" || a.panel == "rooms" || a.panel == "room-chat" || a.panel == "activity" {
+		a.panel = "chat"
+	}
 	a.pollAlerts(c)
 	if c.Preferences().ReduceMotion {
 		c.DisableAnimations()
 	}
 	width, _ := c.Size()
 	a.mobile = width <= 768 || a.iosLayout && width <= 1024 && c.Preferences().Pointer == ui.PointerCoarse
-	a.syncActivity()
+	if a.devFeatures {
+		a.syncActivity()
+	}
 	a.syncToolResults()
 	if a.profileWasOpen && !a.profileOpen {
 		a.profileRestore = true
@@ -114,13 +120,17 @@ drained:
 		})
 	}
 	a.notificationOverlay(c)
-	a.dmNotification(c)
+	if a.devFeatures {
+		a.dmNotification(c)
+	}
 	a.settingsPanel(c)
 	a.profileDialog(c)
 	a.voiceDialog(c)
 	a.loginDialog(c)
 	a.imageDialog(c)
-	a.privateMediaDialog(c)
+	if a.devFeatures {
+		a.privateMediaDialog(c)
+	}
 	// A removed/hidden opener must not steal focus on a later visit.
 	if a.profileRestore {
 		a.profileReturn, a.profileRestore = "", false
@@ -151,15 +161,25 @@ func (a *desktop) navigation(c *ui.Context) {
 					if item.panel == "rooms" && (a.mobile || a.showMembers && a.panel != "dm" && a.panel != "rooms" && a.panel != "room-chat") {
 						continue
 					}
+					if item.panel == "rooms" && !a.devFeatures {
+						continue
+					}
 					label := item.label
 					if item.panel == "members" && !a.showMembers {
 						label = "展开成员列表"
 					}
-					b := a.navigationButton(c, item.icon, label, false)
-					if item.panel == "dm" && a.dmUnread() > 0 {
+					disabled := item.panel == "dm" && !a.devFeatures
+					if disabled {
+						label = "私信（暂未开放）"
+					}
+					b := a.navigationButton(c, item.icon, label, disabled)
+					if a.devFeatures && item.panel == "dm" && a.dmUnread() > 0 {
 						b.Tooltip(fmt.Sprintf("私信 · %d 条未读", a.dmUnread()))
 					}
 					b.OnClick(func() {
+						if disabled {
+							return
+						}
 						if a.mobile && item.panel != "mentions" && item.panel != "members" {
 							a.drawerOpen = false
 						}
@@ -206,11 +226,7 @@ func (a *desktop) navigation(c *ui.Context) {
 }
 
 func (a *desktop) navigationButton(c *ui.Context, icon, label string, disabled bool) ui.Element {
-	tip := label
-	if disabled {
-		tip += "（暂未开放）"
-	}
-	b := ui.ButtonBase(c.Key(icon)).Label(label).Tooltip(tip).Disabled(disabled).
+	b := ui.ButtonBase(c.Key(icon)).Label(label).Tooltip(label).Disabled(disabled).
 		Size(44, 44).Shrink(0).Center().Radius(a.radius(2)).TextColor(a.colors.icon)
 	active := map[string]string{"house": "chat", "plane": "dm", "channel": "rooms", "search": "search", "envelope": "inbox", "check": "tasks", "help": "help"}[icon] == a.panel && !a.mentionPicker
 	active = active || icon == "at" && a.mentionPicker
@@ -231,7 +247,10 @@ func (a *desktop) navigationButton(c *ui.Context, icon, label string, disabled b
 		ui.Icon(c, icons[icon]).Size(28, 28)
 		count, badge := a.unreadCount(), "未读角标"
 		if icon == "plane" {
-			count, badge = a.dmUnread(), "私信未读角标"
+			count, badge = 0, "私信未读角标"
+			if a.devFeatures {
+				count = a.dmUnread()
+			}
 		}
 		if (icon == "envelope" || icon == "plane") && count > 0 {
 			b.Tooltip(fmt.Sprintf("%s · %d 条未读", label, count))
