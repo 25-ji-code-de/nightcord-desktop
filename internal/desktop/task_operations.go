@@ -183,12 +183,12 @@ func (a *desktop) moveTask(id, before int) {
 	a.tasks[to] = item
 	a.persist()
 }
-func (a *desktop) taskPocket(c *ui.Context, station string) {
+func (a *desktop) taskPocket(c *ui.Context, station string, size float32) {
 	for _, t := range a.tasks {
 		if t.Station != station {
 			continue
 		}
-		ui.Column(c.Key(fmt.Sprintf("%s-pocket-%d", station, t.ID))).Width(144).AlignItems(ui.Center).ZIndex(1).Children(func() {
+		ui.Column(c.Key(fmt.Sprintf("%s-pocket-%d", station, t.ID))).Width(size).AlignItems(ui.Center).ZIndex(1).Children(func() {
 			label := "取单上轨"
 			if station == "clock" {
 				label = "取回挂单"
@@ -199,30 +199,26 @@ func (a *desktop) taskPocket(c *ui.Context, station string) {
 					a.taskButton(c, "收入抽屉", "收入抽屉", "", func() { a.archiveTask(t.ID) }).Height(44).Padding(6, 8).FontSize(12)
 				}
 			})
-			overlap := float32(47.52)
-			if station == "clock" {
-				overlap = 15.84
-			}
-			a.miniaturePaper(c, overlap, func() ui.Element { return a.taskSheet(c, t, false) })
+			a.miniaturePaper(c, station, size, func() ui.Element { return a.taskSheet(c, t, false) })
 		})
 	}
 	if station == "printer" {
 		for _, s := range a.slips {
 			if s.Station == "printer" {
-				ui.Column(c.Key(fmt.Sprintf("red-pocket-%d", s.ID))).Width(144).AlignItems(ui.Center).ZIndex(1).Children(func() {
+				ui.Column(c.Key(fmt.Sprintf("red-pocket-%d", s.ID))).Width(size).AlignItems(ui.Center).ZIndex(1).Children(func() {
 					a.taskButton(c, "取下红单", "取下红单", "", func() { a.collectSlip(s.ID) }).Height(44).Padding(6, 8).FontSize(12).Margin(4, 0, 8, 0)
-					a.miniaturePaper(c, 47.52, func() ui.Element { return a.redSlip(c, s, false, 0).Width(276) })
+					a.miniaturePaper(c, station, size, func() ui.Element { return a.redSlip(c, s, false, 0).Width(276) })
 				})
 			}
 		}
 	}
 }
 
-func (a *desktop) miniaturePaper(c *ui.Context, overlap float32, draw func() ui.Element) {
-	scale := float32(1.0 / 3)
-	clock := overlap < 40
+func (a *desktop) miniaturePaper(c *ui.Context, station string, size float32, draw func() ui.Element) {
+	scale, overlap := float32(1.0/3), size*.33
+	clock := station == "clock"
 	if clock {
-		scale = .2
+		scale, overlap = .2, size*.11
 	}
 	container := ui.Box(c).Width(276*scale).Margin(0, 0, -overlap, 0).ZIndex(1)
 	container.Children(func() {
@@ -234,11 +230,11 @@ func (a *desktop) miniaturePaper(c *ui.Context, overlap float32, draw func() ui.
 		if height == 0 {
 			height = 320
 			c.After(0)
-			if overlap > 40 {
+			if !clock {
 				paper.Jump("issue", 88)
 			}
 		}
-		if overlap > 40 {
+		if !clock {
 			paper.ClipInsetPercent(paper.AnimateTo("issue", 0, ui.Animation{Duration: 240 * time.Millisecond, Ease: ui.CubicBezier(0, 0, .58, 1)}), 0, 0, 0, 0)
 		}
 		container.Height(height * scale)
@@ -275,7 +271,7 @@ func (a *desktop) taskClock(c *ui.Context, size float32) {
 		a.clockMinute = minute
 	}
 	clock := ui.Box(c).Label("打卡钟").Size(size, size)
-	if drag, ok := ui.Drop[taskDrag](clock); ok && drag.Scope == a.activeScope && !drag.Slip {
+	if drag, ok := ui.Drop[taskDrag](clock); ok && drag.Scope == a.currentTaskScope() && !drag.Slip {
 		a.stampTask(drag.ID)
 	}
 	clock.Children(func() {

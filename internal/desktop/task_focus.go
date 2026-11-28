@@ -17,7 +17,7 @@ func (a *desktop) focusTaskControl(e ui.Element, key string) ui.Element {
 	return e
 }
 func (a *desktop) taskButtonFocus(e ui.Element, label string) {
-	key := map[string]string{"开单": "open", "取单上轨": "printer", "取下红单": "printer", "取回挂单": "clock"}[label]
+	key := map[string]string{"添加任务": "open", "取单上轨": "printer", "取下红单": "printer", "取回挂单": "clock"}[label]
 	if strings.HasPrefix(label, "完成任务 ") {
 		key = "ticket:" + strings.TrimPrefix(label, "完成任务 ")
 	}

@@ -21,7 +21,7 @@ func TestTaskFocusRoundTrip(t *testing.T) {
 					t.Fatalf("want focus %q; pending %q", label, a.taskFocus)
 				}
 			}
-			click(t, tt, "开单")
+			click(t, tt, "添加任务")
 			tt.Type("验证任务")
 			tt.Key(0, ui.KeyEnter)
 			expect("取单上轨")
@@ -37,7 +37,7 @@ func TestTaskFocusRoundTrip(t *testing.T) {
 			tt.Key(ui.Cmd, ui.KeyA)
 			tt.Type("修改后的任务")
 			tt.Key(0, ui.KeyEnter)
-			expect("开单")
+			expect("添加任务")
 			// Re-enter with the existing ticket selected, then follow its station changes.
 			a.taskFocus = fmt.Sprintf("ticket:%d", id)
 			tt.Frame()
@@ -132,7 +132,7 @@ func TestTaskPrinterConflictAndRedSlipFocus(t *testing.T) {
 	a.panel = "tasks"
 	a.tasks = []task{{ID: 20, Title: "待取单", Station: "printer"}}
 	tt := ui.NewTester(a.view, 760, 780)
-	click(t, tt, "开单")
+	click(t, tt, "添加任务")
 	tt.Type("保留输入")
 	tt.Key(0, ui.KeyEnter)
 	if !tt.Focused("取单上轨") || a.taskTitle != "保留输入" || !a.taskEditorOpen || len(a.tasks) != 1 {
@@ -142,7 +142,7 @@ func TestTaskPrinterConflictAndRedSlipFocus(t *testing.T) {
 	a.tasks = nil
 	a.taskFocus = ""
 	tt.Frame()
-	click(t, tt, "开单")
+	click(t, tt, "添加任务")
 	click(t, tt, "红单 · 贴条")
 	click(t, tt, "任务内容")
 	tt.Type("补充说明")

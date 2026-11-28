@@ -109,7 +109,7 @@ func TestTasksEditCompleteDeleteUndo(t *testing.T) {
 	a.tasks = nil
 	tt := ui.NewTester(a.view, 1200, 780)
 	taskClick(t, tt, "任务")
-	taskClick(t, tt, "开单")
+	taskClick(t, tt, "添加任务")
 	taskClick(t, tt, "任务内容")
 	tt.Type("检查新曲")
 	taskClick(t, tt, "截止日期")

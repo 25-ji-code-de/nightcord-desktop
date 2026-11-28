@@ -28,13 +28,13 @@ func TestToolsFocusAndInboxKinds(t *testing.T) {
 			}
 			a.panel = "tasks"
 			tt.Frame()
-			click(t, tt, "开单")
+			click(t, tt, "添加任务")
 			if !tt.Focused("任务内容") {
 				t.Fatal("task entry focus")
 			}
 			tt.Type("暂存任务")
 			tt.Key(0, ui.KeyEscape)
-			if a.panel != "tasks" || a.taskEditorOpen || !tt.Focused("开单") {
+			if a.panel != "tasks" || a.taskEditorOpen || !tt.Focused("添加任务") {
 				t.Fatal("task escape depth/focus")
 			}
 			a.panel = "inbox"

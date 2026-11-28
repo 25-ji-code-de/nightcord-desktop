@@ -47,14 +47,14 @@ func (a *desktop) tasksPanel(c *ui.Context) {
 							titleSize, bodySize, gap = 18, 12, 4
 						}
 						ui.Text(c, "任务台").FontSize(titleSize).FontWeight(600).LineHeight(1.4)
-						ui.Text(c, "黑单记任务，红单贴补充。").FontSize(bodySize).LineHeight(1.6).TextColor(a.theme.TextMuted).Margin(gap, 0, 0, 0)
+						ui.Text(c, "记下接下来要做的事。").FontSize(bodySize).LineHeight(1.6).TextColor(a.theme.TextMuted).Margin(gap, 0, 0, 0)
 					})
 					row := ui.Row(c).Gap(12).AlignItems(ui.Center)
 					if !narrow {
 						row.Margin(20, 0, 0, 0)
 					}
 					row.Children(func() {
-						a.taskButton(c, "开单", "开单", "edit", func() { a.taskEditorOpen = !a.taskEditorOpen }).Bind(&a.taskOpenHandle)
+						a.taskButton(c, "添加任务", "添加任务", "edit", func() { a.taskEditorOpen = true }).Height(a.taskControlHeight(c)).Bind(&a.taskOpenHandle)
 						if !narrow {
 							ui.Text(c, "仅保存在此设备").FontSize(11).TextColor(a.theme.TextMuted)
 						}
@@ -65,19 +65,24 @@ func (a *desktop) tasksPanel(c *ui.Context) {
 				}
 			})
 			size := float32(144)
-			if narrow && !a.stationOccupied("printer") && !a.stationOccupied("clock") {
+			if narrow && !a.stationOccupied("printer") {
 				size = 120
 			}
-			ui.Row(c).Gap(24).AlignItems(ui.End).AlignSelf(ui.Center).Padding(0, 0, 4, 0).Children(func() {
+			gap := float32(24)
+			if a.taskContentWidth(c) <= 440 {
+				gap = 16
+			}
+			size = min(size, max(0, (a.taskContentWidth(c)-gap)/2))
+			ui.Row(c).Label("任务设备台").Gap(gap).AlignItems(ui.End).AlignSelf(ui.Center).Padding(0, 0, 4, 0).Children(func() {
 				ui.Column(c).Width(size).AlignItems(ui.Center).Children(func() {
-					a.taskPocket(c, "printer")
+					a.taskPocket(c, "printer", size)
 					ui.ButtonBase(c).Label("出单机").Size(size, size).OnClick(func() { a.taskEditorOpen = true }).Children(func() { ui.Image(c, icons["task-printer"]).Size(size, size) })
 					status := "就绪"
 					if a.stationOccupied("printer") {
 						status = "待取单"
 					}
 					ui.Row(c).Gap(6).Margin(6, 0, 0, 0).AlignItems(ui.Center).Children(func() {
-						ui.Text(c, "出单").FontSize(11).TextColor(a.theme.TextMuted)
+						ui.Text(c, "添加任务").FontSize(11).TextColor(a.theme.TextMuted)
 						ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
 							ui.Box(c).Size(4, 4).Radius(2).Background(ui.Hex("#B0C4B5"))
 							ui.Text(c, status).FontSize(11).TextColor(a.theme.TextMuted)
@@ -85,7 +90,7 @@ func (a *desktop) tasksPanel(c *ui.Context) {
 					})
 				})
 				ui.Column(c).Width(size).AlignItems(ui.Center).Children(func() {
-					a.taskPocket(c, "clock")
+					a.taskPocket(c, "clock", size)
 					a.taskClock(c, size)
 					ui.Text(c, "打卡钟").FontSize(11).TextColor(a.theme.TextMuted).Margin(6, 0, 0, 0)
 				})
@@ -134,8 +139,6 @@ func (a *desktop) tasksPanel(c *ui.Context) {
 			for i, label := range []string{"全部任务", "未完成", "已完成"} {
 				a.filterTab(c, label, a.taskFilter == i, func() { a.taskFilter = i; a.taskScroll.X = 0 }).FontSize(12)
 			}
-			ui.Spacer(c)
-			ui.Text(c, "拖动横杆 · 方向键移动").FontSize(11).TextColor(a.theme.TextMuted).AlignSelf(ui.Center)
 		})
 		a.taskRail(c)
 		rail := ui.ScrollHorizontal(c.Key("task-rail")).Label("任务横向轨道").Focusable().TrackScroll(&a.taskScroll).Padding(42, 10, 12, 10).Margin(-28, 0, 0, 0)

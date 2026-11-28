@@ -6,6 +6,13 @@ import (
 	"time"
 )
 
+func (a *desktop) taskControlHeight(c *ui.Context) float32 {
+	if a.taskContentWidth(c) <= 440 {
+		return 44
+	}
+	return 40
+}
+
 func (a *desktop) taskButton(c *ui.Context, text, label, icon string, action func()) ui.Element {
 	b := ui.ButtonBase(c).Label(label).Height(40).Padding(8, 14).Radius(a.radius(4)).Border(1, ui.Hex("#1E1E24")).Gradient(ui.Hex("#3C3C3C"), ui.Hex("#313131"), 145).TextColor(ui.Hex("#D0D0D0")).FontSize(13).Shadow(0, 2, 0, 0, ui.RGBA(23, 21, 29, .5)).Transition(hoverMotion(100)).OnClick(action)
 	a.taskButtonFocus(b, label)
@@ -66,10 +73,10 @@ func (a *desktop) taskSheet(c *ui.Context, t task, interactive bool) ui.Element 
 			}
 			head := ui.Row(c).Padding(0, 0, 10, 0).BorderWidth(0, 0, 1, 0).BorderColor(ui.Hex("#D8D7CD")).AlignItems(ui.Center)
 			if interactive {
-				head.Drag(taskDrag{ID: t.ID, Scope: a.activeScope})
+				head.Label(fmt.Sprintf("拖动任务纸 %d", t.ID)).Drag(taskDrag{ID: t.ID, Scope: a.currentTaskScope()})
 			}
 			head.Children(func() {
-				ui.Text(c, "作业").FontSize(11).TextColor(ui.Hex("#686962")).Grow(1)
+				ui.Text(c, a.currentRoomLabel()).FontSize(11).TextColor(ui.Hex("#686962")).SingleLine().MinWidth(0).Grow(1)
 				ui.Textf(c, "#%03d", t.ID).Font(referenceMono()).FontSize(18).LineHeight(1)
 			})
 			ui.Text(c, t.Title).FontSize(18).FontWeight(600).LineHeight(1.5).Margin(12, 0)
@@ -103,7 +110,7 @@ func (a *desktop) taskSheet(c *ui.Context, t task, interactive bool) ui.Element 
 			}
 			for i, item := range t.Items {
 				height := float32(32)
-				if !interactive {
+				if !interactive || a.taskContentWidth(c) <= 440 {
 					height = 44
 				}
 				entry := ui.Row(c).MinHeight(height).AlignItems(ui.Center)
@@ -227,7 +234,7 @@ func taskTimecard(c *ui.Context, t task) {
 func (a *desktop) redSlip(c *ui.Context, s taskSlip, draggable bool, attached int) ui.Element {
 	paper := ui.Column(c).Padding(10, 12, 6, 12).Background(ui.Hex("#F3E5DC")).Border(1, ui.RGBA(184, 140, 125, .4)).TextColor(ui.Hex("#963E36")).FontSize(13).LineHeight(1.6).Shadow(1, 2, 2, 0, ui.RGBA(68, 38, 31, .13))
 	if draggable {
-		paper.Label(fmt.Sprintf("拖动红单 %d", s.ID)).Drag(taskDrag{ID: s.ID, Scope: a.activeScope, Slip: true})
+		paper.Label(fmt.Sprintf("拖动红单 %d", s.ID)).Drag(taskDrag{ID: s.ID, Scope: a.currentTaskScope(), Slip: true})
 	}
 	return paper.Children(func() {
 		ui.Text(c, "红单").FontSize(11).FontWeight(500).Padding(0, 0, 5, 0).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGBA(184, 140, 125, .63))
