@@ -61,6 +61,18 @@ func (a *desktop) fileCard(c *ui.Context, p sekaiPart) {
 		return
 	}
 	width, _ := c.Size()
+	optIn := a.paletteName == "indigo" || a.paletteName == "plum-orchid"
+	iconBG, iconInk := ui.RGBA(167, 139, 250, .15), ui.Hex("#A78BFA")
+	nameInk, metaInk, actionInk := ui.Hex("#EEEEEE"), ui.RGBA(136, 136, 136, .55), ui.RGBA(136, 136, 136, .33)
+	attachment := ui.Hex("#515687")
+	if optIn {
+		iconBG, iconInk = alpha(a.settingsPanelColor(), .25), a.colors.icon
+		nameInk, metaInk = a.theme.Text, ui.Hex("#D0D5ED")
+		if a.paletteName == "plum-orchid" {
+			attachment, metaInk = ui.Hex("#362B47"), ui.Hex("#C2B8D3")
+		}
+		actionInk = metaInk
+	}
 	nameWidth, _ := c.MeasureText(0, ui.Span{Text: title, Font: a.theme.Font, Size: messageFontSize(c) * .95, Weight: 600})
 	card := ui.Row(c).Label("文件附件 "+title).AlignSelf(ui.Start).Width(min(float32(476), max(float32(326), nameWidth+130))).MinWidth(0).MaxWidthPercent(100).Padding(12).Margin(0, 0, 6, 0).Gap(14).AlignItems(ui.Center).Radius(a.radius(8)).Gradient(ui.RGBA(255, 255, 255, .06), ui.RGBA(255, 255, 255, .02), 100).Border(1, ui.RGBA(255, 255, 255, .1)).Transition(hoverMotion(200)).OnClick(func() { a.openLink(c, source) })
 	if width <= 600 {
@@ -78,21 +90,27 @@ func (a *desktop) fileCard(c *ui.Context, p sekaiPart) {
 	if card.Hovered() {
 		card.Gradient(ui.RGBA(255, 255, 255, .1), ui.RGBA(255, 255, 255, .04), 100).BorderColor(ui.RGBA(255, 255, 255, .2))
 	}
+	if optIn {
+		card.Background(attachment)
+		if card.Hovered() {
+			card.Background(alpha(attachment, .85))
+		}
+	}
 	lift := float32(0)
 	if card.Hovered() && !c.Preferences().ReduceMotion {
 		lift = -1
 	}
 	card.Translate(0, card.Animate("lift", lift, 200*time.Millisecond))
 	card.Children(func() {
-		ui.Box(c).Size(48, 48).Shrink(0).Radius(a.radius(8)).Background(ui.RGBA(167, 139, 250, .15)).Center().Children(func() { ui.Icon(c, fileCardIcon(title)).Size(24, 24).TextColor(ui.Hex("#A78BFA")) })
-		ui.ButtonBase(c).Label("打开文件 " + title).Tooltip(title).Grow(1).MinWidth(0).Padding(0).OnClick(func() { a.openLink(c, source) }).Children(func() {
+		ui.Box(c).Size(48, 48).Shrink(0).Radius(a.radius(8)).Background(iconBG).Center().Children(func() { ui.Icon(c, fileCardIcon(title)).Size(24, 24).TextColor(iconInk) })
+		ui.ButtonBase(c).Label("打开文件 " + title).Tooltip(title).Grow(1).MinWidth(0).Padding(0).FocusRingColor(ui.Hex("#D1C1F2")).FocusRingOffset(3).OnClick(func() { a.openLink(c, source) }).Children(func() {
 			ui.Column(c).FillWidth().MinWidth(0).Gap(2).Children(func() {
-				ui.Text(c, title).FontSize(messageFontSize(c) * .95).LineHeight(1.5).FontWeight(600).TextColor(ui.Hex("#EEEEEE")).SingleLine().MinWidth(0)
-				ui.Text(c, fileCardMeta(p.desc, title)).Margin(2, 0, 0, 0).Tooltip(p.desc["type"]).Font(referenceMono()).FontSize(messageFontSize(c) * .75).LineHeight(1.5).TextColor(ui.RGBA(90, 90, 96, .55)).SingleLine().MinWidth(0)
+				ui.Text(c, title).FontSize(messageFontSize(c) * .95).LineHeight(0).FontWeight(600).TextColor(nameInk).SingleLine().MinWidth(0)
+				ui.Text(c, fileCardMeta(p.desc, title)).Margin(2, 0, 0, 0).Tooltip(p.desc["type"]).Font(referenceMono()).FontSize(messageFontSize(c) * .75).LineHeight(0).TextColor(metaInk).SingleLine().MinWidth(0)
 			})
 		})
-		download := ui.ButtonBase(c).Label("下载 "+title).Tooltip("下载").Shrink(0).Padding(4).Size(28, 28).OnClick(func() { a.openLink(c, source) }).TextColor(ui.RGBA(90, 90, 96, .33)).Transition(hoverMotion(200))
-		if download.Hovered() {
+		download := ui.ButtonBase(c).Label("下载 "+title).Tooltip("下载").Shrink(0).Padding(4).Size(28, 28).OnClick(func() { a.openLink(c, source) }).TextColor(actionInk).Transition(hoverMotion(200))
+		if download.Hovered() && !optIn {
 			download.TextColor(ui.Hex("#FFFFFF"))
 		}
 		download.Children(func() { ui.Icon(c, icons["file-download"]).Size(20, 20) })
