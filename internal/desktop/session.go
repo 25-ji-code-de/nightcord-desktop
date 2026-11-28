@@ -331,7 +331,7 @@ func (a *desktop) receive(e serverEvent) {
 			a.noteReadingArrival(m, reasons)
 			a.deliverAlert(a.alertScopeFor("chat", a.roomName), "chat", m.id, m.author.name, m.body, reasons)
 		}
-		if a.list.AtEnd() {
+		if readingNearBottom(&a.list, &a.reading) {
 			a.list.ScrollToEnd()
 		}
 		if a.connected {

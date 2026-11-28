@@ -76,6 +76,21 @@ try {
    ui.elements.chatlog.scrollTop=ui.elements.chatlog.scrollHeight;r.render();
   });
   await page.screenshot({path:resolve(out,`managed-reading-${width}.png`)});
+  for(const distance of [149,220]) {
+   await page.evaluate(()=>{ui.readingPosition.previous=null;ui.alerts.unread=0;ui.elements.chatlog.scrollTop=ui.elements.chatlog.scrollHeight;});
+   // Let main's deferred message batches acquire their real heights before
+   // positioning near the end. Do not override its scroll listener or styles.
+   for(let frame=0;frame<6;frame++) {
+    await page.evaluate(distance=>{const log=ui.elements.chatlog;log.scrollTop=log.scrollHeight-log.clientHeight-distance;log.dispatchEvent(new Event('scroll'));},distance);
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(done)));
+   }
+   await page.evaluate(()=>{ui.alerts.renderUnread();document.activeElement?.blur();});
+   const measured=await page.evaluate(({width,distance})=>{const log=ui.elements.chatlog;return {width,state:'threshold',distance,actual:log.scrollHeight-log.clientHeight-log.scrollTop,atBottom:ui.isAtBottom,latestVisible:!ui.alerts.unreadButton.hidden};},{width,distance});
+   metrics.push(measured);
+   if(measured.atBottom!==(distance<150)||measured.latestVisible===(distance<150))throw new Error('main threshold mismatch: '+JSON.stringify(measured));
+   await page.screenshot({path:resolve(out,`managed-threshold-${distance}-${width}.png`)});
+  }
+  await page.evaluate(()=>{ui.readingPosition.previous={seq:40,timestamp:1795910440000,offset:16};});
   await page.evaluate(()=>{
    const log=ui.elements.chatlog,row=ui.messageIndex.get(70);
    log.scrollTop+=row.getBoundingClientRect().top-log.getBoundingClientRect().top;

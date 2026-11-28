@@ -127,3 +127,72 @@ func TestReadingComposerOverlayAndMutedCounter(t *testing.T) {
 		capturePrivateRound(t, tt, fmt.Sprintf("reading-multiline-%d", width))
 	}
 }
+
+func TestReadingNearBottomAttentionFollowAndHistory(t *testing.T) {
+	for _, managed := range []bool{false, true} {
+		for _, distance := range []float32{149, 150, 220} {
+			t.Run(fmt.Sprintf("managed=%t/distance=%g", managed, distance), func(t *testing.T) {
+				a := readingFixture()
+				if managed {
+					a = managedReadingFixture()
+					defer a.closeAccountFeatures()
+				}
+				tt := ui.NewTester(a.view, 760, 640)
+				tt.SetPreferences(ui.Preferences{ReduceMotion: true})
+				tt.Frame()
+				tt.Frame()
+				r, list, source := &a.reading, &a.list, "chat"
+				if managed {
+					r, list, source = &a.managedChat.reading.chatReadingState, &a.managedChat.list, "room-chat"
+				}
+				list.ScrollToEnd()
+				tt.Frame()
+				tt.Frame()
+				if r.scroll.MaxY < 500 {
+					t.Fatal("fixture did not overflow", r.scroll.MaxY)
+				}
+				r.scroll.Y = r.scroll.MaxY - distance
+				tt.Frame()
+				tt.Frame()
+				actual := r.scroll.MaxY - r.scroll.Y
+				if math.Abs(float64(actual-distance)) > .1 {
+					t.Fatal("unexpected test scroll", actual, distance)
+				}
+				near := distance < 150
+				if list.AtEnd() || a.viewingMessages(source) != near || tt.HasText("跳到最新消息") == near {
+					t.Fatal("physical end / attention / latest visibility", list.AtEnd(), a.viewingMessages(source), near)
+				}
+				before := r.scroll.Y
+				if managed {
+					m := recoveryMessage(101)
+					a.managedChat.conn.events <- managedEvent{frame: managedFrame{Type: "message", Message: &m}}
+				} else {
+					a.receive(serverEvent{User: serverUser{ID: "yuki", Name: "雪"}, Message: "距底部阈值消息", Timestamp: 1001})
+				}
+				tt.Frame()
+				tt.Frame()
+				if near {
+					if !list.AtEnd() || r.unread != 0 || tt.HasText("1 条新消息") {
+						t.Fatal("near-bottom did not follow silently", list.AtEnd(), r.unread)
+					}
+				} else {
+					if list.AtEnd() || r.unread != 1 || math.Abs(float64(r.scroll.Y-before)) > 1 || !tt.HasText("1 条新消息") {
+						t.Fatal("history was moved or arrival lost", list.AtEnd(), r.unread, r.scroll.Y, before)
+					}
+					// Re-entering the 150px region clears unread without forcibly
+					// moving to the physical bottom until the next arrival.
+					r.scroll.Y = r.scroll.MaxY - 100
+					tt.Frame()
+					tt.Frame()
+					if r.unread != 0 || !a.viewingMessages(source) || list.AtEnd() {
+						t.Fatal("near-bottom scroll attention", r.unread, list.AtEnd())
+					}
+				}
+				a.windowAway = true
+				if a.viewingMessages(source) {
+					t.Fatal("background counted as attention")
+				}
+			})
+		}
+	}
+}

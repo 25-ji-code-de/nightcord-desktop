@@ -115,9 +115,9 @@ func (a *desktop) viewingMessages(source string) bool {
 	case "dm":
 		return (!a.dm.listOnly || !a.dm.compact) && !a.dm.manageOpen && !a.dm.settingsMenuOpen && !a.dm.jump.active && a.dm.list.AtEnd()
 	case "room-chat":
-		return !a.managedChat.jump.active && a.managedChat.list.AtEnd()
+		return !a.managedChat.jump.active && readingNearBottom(&a.managedChat.list, &a.managedChat.reading.chatReadingState)
 	default:
-		return a.list.AtEnd()
+		return readingNearBottom(&a.list, &a.reading)
 	}
 }
 

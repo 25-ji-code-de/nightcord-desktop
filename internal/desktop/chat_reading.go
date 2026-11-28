@@ -31,6 +31,15 @@ type chatReadingState struct {
 	pendingAt           time.Time
 }
 
+// main's scroll listener uses a strict 150px threshold for attention and
+// following new messages. Keep ListState.AtEnd for physical scroll/bookmarks.
+func readingNearBottom(list *ui.ListState, r *chatReadingState) bool {
+	if r.pending.ID > 0 {
+		return false
+	}
+	return list.AtEnd() || r.mounted && r.bounds.H > 0 && r.scroll.MaxY-r.scroll.Y < 150
+}
+
 func validReadingBookmark(p readingBookmark) bool {
 	return p.ID > 0 && !math.IsNaN(float64(p.Offset)) && !math.IsInf(float64(p.Offset), 0) && math.Abs(float64(p.Offset)) <= 100000
 }
@@ -86,7 +95,7 @@ func (a *desktop) observeReading(c *ui.Context) {
 	}
 	r.mounted = true
 	r.lastY = r.scroll.Y
-	if a.list.AtEnd() {
+	if readingNearBottom(&a.list, r) {
 		r.unread, r.firstUnread = 0, 0
 	}
 	if !r.dirtyAt.IsZero() {
@@ -177,7 +186,7 @@ func (a *desktop) readingTab(c *ui.Context, label string, up bool) ui.Element {
 	})
 }
 func (a *desktop) readingBottom(c *ui.Context) {
-	if a.list.AtEnd() {
+	if readingNearBottom(&a.list, &a.reading) {
 		return
 	}
 	if a.reading.unread > 0 {

@@ -99,6 +99,32 @@ func TestManagedReadingArrivalsAndLatest(t *testing.T) {
 	}
 }
 
+func TestManagedReadingThresholdScreens(t *testing.T) {
+	for _, width := range []int{320, 360, 760, 1200} {
+		t.Run(fmt.Sprint(width), func(t *testing.T) {
+			a := managedReadingFixture()
+			defer a.closeAccountFeatures()
+			d := &a.managedChat
+			tt := ui.NewTester(a.view, width, 640)
+			tt.SetPreferences(ui.Preferences{ReduceMotion: true})
+			tt.Frame()
+			tt.Frame()
+			for _, distance := range []float32{149, 220} {
+				d.list.ScrollToEnd()
+				tt.Frame()
+				tt.Frame()
+				d.reading.scroll.Y = d.reading.scroll.MaxY - distance
+				tt.Frame()
+				tt.Frame()
+				if tt.HasText("跳到最新消息") != (distance >= 150) {
+					t.Fatal("threshold button visibility", distance)
+				}
+				capturePrivateRound(t, tt, fmt.Sprintf("managed-threshold-%g-%d", distance, width))
+			}
+		})
+	}
+}
+
 func TestManagedReadingHistoryAndAwayCounts(t *testing.T) {
 	a := managedReadingFixture()
 	defer a.closeAccountFeatures()

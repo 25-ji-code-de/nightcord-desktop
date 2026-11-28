@@ -207,6 +207,12 @@ func (a *desktop) managedHistory(after bool) {
 }
 func (a *desktop) mergeManaged(messages []managedMessage) {
 	d := &a.managedChat
+	follow := !d.jump.active && readingNearBottom(&d.list, &d.reading.chatReadingState)
+	tail := int64(0)
+	if len(d.messages) > 0 {
+		tail = d.messages[len(d.messages)-1].Seq
+	}
+	appended := false
 	draft := a.managedDraft()
 	known := map[int64]bool{}
 	for _, m := range d.messages {
@@ -214,6 +220,7 @@ func (a *desktop) mergeManaged(messages []managedMessage) {
 	}
 	for _, m := range messages {
 		if !known[m.Seq] {
+			appended = appended || m.Seq > tail
 			d.messages = append(d.messages, m)
 			known[m.Seq] = true
 		}
@@ -224,6 +231,9 @@ func (a *desktop) mergeManaged(messages []managedMessage) {
 		}
 	}
 	sort.Slice(d.messages, func(i, j int) bool { return d.messages[i].Seq < d.messages[j].Seq })
+	if follow && appended {
+		d.list.ScrollToEnd()
+	}
 	if d.loaded {
 		for known[d.syncedSeq+1] {
 			d.syncedSeq++

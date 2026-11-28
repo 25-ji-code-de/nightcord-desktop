@@ -123,7 +123,7 @@ func (a *desktop) observeManagedReading(c *ui.Context) {
 		r.dirtyAt = c.Now().Add(180 * time.Millisecond)
 	}
 	r.mounted, r.lastY = true, r.scroll.Y
-	if d.list.AtEnd() {
+	if readingNearBottom(&d.list, &r.chatReadingState) {
 		r.unread, r.firstUnread = 0, 0
 	}
 	if !r.dirtyAt.IsZero() {
@@ -187,7 +187,7 @@ func (a *desktop) latestManagedReading(c *ui.Context) {
 func (a *desktop) managedReadingBottom(c *ui.Context) {
 	d := &a.managedChat
 	r := &d.reading
-	if !d.ready || d.list.AtEnd() || len(d.messages) == 0 {
+	if !d.ready || readingNearBottom(&d.list, &r.chatReadingState) || len(d.messages) == 0 {
 		return
 	}
 	if r.unread > 0 {

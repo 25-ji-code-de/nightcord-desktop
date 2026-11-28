@@ -23,7 +23,7 @@ func (a *desktop) systemNotice(text string) {
 	a.messages = append(a.messages, message{system: true, id: -1000000000 - a.systemSequence,
 		author: member{id: "system", name: "系统", initial: "!", color: color}, body: text,
 		date: now.Format("2006-01-02"), when: now.Format("15:04:05")})
-	if a.list.AtEnd() {
+	if readingNearBottom(&a.list, &a.reading) {
 		a.list.ScrollToEnd()
 	}
 }
