@@ -25,6 +25,7 @@ names += [f'card-palette-{palette}-{width}' for width in [320,360,760,1200] for 
 names += [f'mention-chip{state}-{palette}-{width}' for state in ['', '-hover'] for width in [320,360,760,1200] for palette in ['gray-purple','indigo','plum-orchid']]
 names += [f'viewer-{state}-{width}' for state in ['fit','zoom','rotated','idle','loading'] for width in [320,360,760,1200]]
 names += [f'guest-name-{state}-{width}' for state in ['normal','invalid','submit-hover'] for width in [320,360,760,1200]]
+names += [f'dm-feedback-{state}-{width}' for state in ['status','error','long'] for width in [320,360,760,1200]]
 names += [f'dm-selected-{state}-{width}' for state in ['peer','own','grouped'] for width in [320,360,760,1200]]
 names += [f'dm-toast-{state}-{width}' for state in ['normal','long','hover'] for width in [320,360,760,1200]]
 names += [f'notice-{state}-{width}' for state in ['mention','everyone','reply','message','presence','both'] for width in [320,360,760,1200]]

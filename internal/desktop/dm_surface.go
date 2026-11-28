@@ -84,11 +84,13 @@ func (a *desktop) mainDMPanel(c *ui.Context) {
 			status = "请使用 SEKAI Pass 登录后查看私信。"
 		}
 		if status != "" {
-			ui.Text(c, status).FontSize(13).LineHeight(1.6).TextColor(a.theme.TextMuted).Padding(10, 24).Wrap()
+			ui.Text(c, status).Label("私信连接状态").Role(ui.RoleStatus).FontSize(13).LineHeight(1.6).TextColor(a.theme.TextMuted).Padding(10, 24).Wrap().FillWidth().Shrink(0)
 		}
 		if d.problem != "" {
-			ui.Text(c, d.problem).Label("私信错误").FontSize(13).Padding(10, 24).Wrap()
-			ui.Button(c, "重试同步").Disabled(d.job != nil).OnClick(func() {
+			ui.Column(c.Key("dm-error")).Label("私信错误").Role(ui.RoleAlert).FillWidth().Shrink(0).Padding(10, 24).Background(alpha(ui.Hex("#E57373"), .1)).BorderWidth(0, 0, 0, 2).BorderColor(ui.Hex("#E57373")).Children(func() {
+				ui.Text(c, d.problem).FontSize(13).LineHeight(1.6).TextColor(a.theme.Text).Wrap().FillWidth().MinWidth(0)
+			})
+			ui.Button(c, "重试同步").AlignSelf(ui.Start).Margin(6, 24).MinHeight(32).FontSize(13).FocusRingColor(a.theme.Accent).Disabled(d.job != nil).OnClick(func() {
 				if d.watch == nil {
 					a.reconnectDM()
 				} else {
@@ -241,7 +243,7 @@ func (a *desktop) mainDMRequestActions(c *ui.Context, cv *dmConversation) {
 func (a *desktop) mainDMComposer(c *ui.Context, cv *dmConversation) {
 	d := &a.dm
 	draft := a.dmDraft()
-	composer := ui.Column(c).Label("私信输入栏").Padding(a.mobileSize(16, 10), a.mobileSize(24, 12)).Gap(6)
+	composer := ui.Column(c.Key("dm-composer")).Label("私信输入栏").Padding(a.mobileSize(16, 10), a.mobileSize(24, 12)).Gap(6)
 	composer.Children(func() {
 		box := ui.Column(c).FillWidth().Padding(a.mobileSize(12, 10), a.mobileSize(12, 8), a.mobileSize(6, 4), a.mobileSize(12, 8)).Radius(a.radius(12)).Background(a.colors.composer)
 		if box.FocusWithin() {
@@ -249,7 +251,7 @@ func (a *desktop) mainDMComposer(c *ui.Context, cv *dmConversation) {
 		}
 		box.Children(func() {
 			a.privateReplyPreview(c, draft, func() { d.focusDraft = true })
-			input := ui.TextArea(c, &draft.Text).Bind(&d.composer).Label("私信输入框").Placeholder("写一条私信…").Lines(1, 6).MaxHeight(140).MinHeight(25).FillWidth().Padding(0, 4).FontSize(a.mobileSize(15, 16)).LineHeight(1.65).Background(ui.Transparent).Border(0, ui.Transparent).Disabled(draft.ClientID != "").OnTextKey(func(k ui.TextKey) bool {
+			input := ui.TextArea(c.Key("dm-draft"), &draft.Text).Bind(&d.composer).Label("私信输入框").Placeholder("写一条私信…").Lines(1, 6).MaxHeight(140).MinHeight(25).FillWidth().Padding(0, 4).FontSize(a.mobileSize(15, 16)).LineHeight(1.65).Background(ui.Transparent).Border(0, ui.Transparent).Disabled(draft.ClientID != "").OnTextKey(func(k ui.TextKey) bool {
 				if a.dmPickerKey(draft, k) {
 					return true
 				}
