@@ -14,6 +14,7 @@ const accountOrigin = "https://nightcord.de5.net"
 type roomProfile struct {
 	ID            string `json:"id"`
 	DisplayName   string `json:"displayName"`
+	Username      string `json:"username,omitempty"`
 	Authenticated bool   `json:"authenticated"`
 	IsMobile      bool   `json:"isMobile"`
 }
@@ -53,6 +54,7 @@ func (a *desktop) bindAccountFeatures(user serverUser) {
 }
 
 func (a *desktop) closeAccountFeatures() {
+	a.publicSuspended = false
 	a.resetAlertFeedback()
 	a.closeDM()
 	a.closeRooms()

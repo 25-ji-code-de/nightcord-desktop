@@ -56,7 +56,7 @@ func (a *desktop) memberList(c *ui.Context) {
 		if a.classicMembers {
 			r = 6
 		}
-		ui.ButtonBase(c.Key("channel")).Label("作业频道").Height(40).Shrink(0).Padding(8).Margin(0, 0, 8, 0).Radius(a.radius(r)).Background(a.colors.canvas).OnClick(func() { a.goChat(false); a.drawerOpen = false; a.composer.Focus(c) }).Children(func() {
+		ui.ButtonBase(c.Key("channel")).Label("作业频道").Height(40).Shrink(0).Padding(8).Margin(0, 0, 8, 0).Radius(a.radius(r)).Background(a.colors.canvas).OnClick(func() { a.goChat(true); a.drawerOpen = false; a.composer.Focus(c) }).Children(func() {
 			ui.Row(c).Fill().Gap(8).AlignItems(ui.Center).Children(func() {
 				logo := ui.Icon(c, icons["channel"]).Size(24, 24)
 				if a.classicMembers {

@@ -18,6 +18,7 @@ type sekaiPart struct {
 
 var legacyToken = regexp.MustCompile(`^\[(\w+):([^\]]+)\]`)
 var legacyStamp = regexp.MustCompile(`(?i)^\[stamp_?(\d+)\]`)
+var outgoingStamp = regexp.MustCompile(`(?i)\[stamp_?(\d+)\]`)
 var librarySticker = regexp.MustCompile(`^\[([A-Za-z0-9-]+_[^\[\]:\r\n]+)\]`)
 
 const maxSEKAITokens = 50

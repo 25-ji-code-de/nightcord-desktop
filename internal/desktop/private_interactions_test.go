@@ -176,8 +176,8 @@ func TestPrivateHistoryAnchorAndGroups(t *testing.T) {
 		if !ok || math.Abs(float64(after.Y-before.Y)) > 1 {
 			t.Fatal("prepend lost anchor", before, after)
 		}
-		if tt.HasText("消息发送者 56") {
-			t.Fatal("group repeats sender")
+		if tt.HasText("消息发送者 56") != (source == "room-chat") {
+			t.Fatal("only DM groups consecutive senders; rooms repeat each sender")
 		}
 		click(t, tt, "复制"+row+" 56")
 		if tt.Clipboard() != messages[45].Text {

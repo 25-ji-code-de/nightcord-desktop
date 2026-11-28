@@ -4,6 +4,7 @@ import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import {resolve, extname, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
 const project = fileURLToPath(new URL('..', import.meta.url));
 const root = resolve(process.env.NIGHTCORD_WEB_SOURCE || resolve(project, '../nightcord-work'));
 const out = resolve(project, process.env.NIGHTCORD_WEB_OUT || '.qa/navigation/web');
@@ -21,7 +22,7 @@ const origin=`http://127.0.0.1:${server.address().port}`;
 let browser;
 const metrics=[];
 try {
- browser=await chromium.launch(process.env.NIGHTCORD_BROWSER_CHANNEL ? {channel:process.env.NIGHTCORD_BROWSER_CHANNEL} : {});
+ browser=await chromium.launch({channel:process.env.NIGHTCORD_BROWSER_CHANNEL || undefined, executablePath:process.env.NIGHTCORD_TEST_CHROMIUM || undefined});
  for (const width of [320,360,760,1200]) {
  for (const classic of [true,false]) {
   const page=await browser.newPage({viewport:{width,height:540},locale:'zh-CN',timezoneId:'Asia/Shanghai',serviceWorkers:'block',reducedMotion:'reduce'});
@@ -31,8 +32,11 @@ try {
    return url.origin===origin?route.continue():route.fulfill({contentType:'application/json',body:'{}'});
   });
   await page.goto(origin);
+  // Check the real initial configuration before exercising the other supported
+  // layout; "modern" is not an appearance preference in dev@c3fc4a3.
+  assert.equal(await page.evaluate(()=>document.documentElement.dataset.memberList), 'classic');
   await page.evaluate(classic=>{
-   document.documentElement.dataset.memberList=classic?'classic':'modern';
+   document.documentElement.dataset.memberList=classic?'classic':'current';
    window.ui=new UIManager(new EventBus());ui.setupChatRoom(()=>{},()=>{});ui.setCurrentRoom('nightcord-default');
    ui.elements.roomName.textContent='作业';
    const users=['K','雪','えななん','Amia'].map((displayName,i)=>({id:['k','yuki','ena','amia'][i],displayName,authenticated:false,isMobile:i===1}));
@@ -63,6 +67,37 @@ try {
    });
    await page.mouse.move(width-1,539);await page.evaluate(()=>document.activeElement?.blur());
    await page.screenshot({path:resolve(out,`activity-${width}.png`)});
+   // Exercise the current room/DM views, not an independently recreated UI.
+   // Managers contain synthetic in-memory state; no account or device exists.
+   await page.evaluate(()=>{
+    const sender={id:'sekai:peer',displayName:'雪'}, self={id:'sekai:self',displayName:'K'};
+    const timestamp=new Date('2026-11-25T20:00:00+08:00').getTime();
+    const messages=[1,2].map(seq=>({seq,senderId:seq===1?sender.id:self.id,sender,text:'新曲完成，一起听吧。',kind:'text',timestamp}));
+    const room={id:'r_'+'b'.repeat(32),name:'深夜作业室',status:'active',description:''};
+    window.roomFixture={user:self,room,role:'owner',mode:'on',ready:true,loaded:true,syncedSeq:2,messages:new Map(messages.map(m=>[m.seq,m])),pending:new Map(),
+     transport:{isConnected:()=>false},protocol:{expiresAt:Infinity},disconnect(){this.ready=false;this.room=null;},status:''};
+    window.roomView=new RoomsView(ui,roomFixture);roomView.open();roomView.renderRoom();
+    window.dmFixture={user:self,mode:'on',ready:true,status:'',generation:0,
+     conversations:new Map([['a'.repeat(64),{id:'a'.repeat(64),peer:sender,state:'accepted',lastSeq:1,updatedAt:timestamp}]]),
+     messages:new Map([['a'.repeat(64),[messages[0]]]]),pending:new Map(),drafts:new Map(),moreBefore:new Map(),syncedSeq:new Map([['a'.repeat(64),1]]),
+     flushReads:async()=>{},read:async()=>{},history:async()=>{},resume:async()=>{}};
+   });
+   await page.screenshot({path:resolve(out,`latest-room-${width}.png`)});
+   assert.equal(await page.locator('.rooms-message').count(),2);
+   await page.locator('.main button[aria-controls="member-sidebar"]:visible').first().click();
+   assert.equal(await page.locator('.sidebar').evaluate(el=>el.classList.contains('show')),true);
+   await page.locator('#navigation-activity').click();
+   assert.equal(await page.locator('#managed-rooms').isVisible(),false);
+   if(width<=768) await page.locator('.main button[aria-controls="member-sidebar"]:visible').first().click();
+   await page.locator('#navigation-messages').click();
+   assert.equal(await page.locator('#messages').isVisible(),true);
+   await page.evaluate(()=>{ui.directMessageView=new DirectMessageView(ui,dmFixture);ui.directMessageView.open('a'.repeat(64));});
+   await page.locator('#dm-input').waitFor({state:'visible'});
+   await page.screenshot({path:resolve(out,`latest-dm-${width}.png`)});
+   const rail=page.locator('.dm-sidebar');
+   assert.equal(await rail.isVisible(),width>768);
+   if(width>768) assert.equal((await rail.boundingBox()).width,280);
+   metrics.push({width,contracts:['default-classic','rooms-navigation-activity-messages','room-independent-rows','dm-responsive-columns']});
   }
   await page.close();
  }

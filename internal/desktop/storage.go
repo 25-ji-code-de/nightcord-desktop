@@ -180,7 +180,7 @@ func (a *desktop) activateIdentity(id string) {
 }
 func (a *desktop) snapshotScope() savedScope {
 	s := savedScope{Tasks: a.tasks, ReadMessages: a.readMessages, Draft: a.draft, DraftMentions: a.draftMentions, Slips: a.slips, NextTaskID: a.nextTaskID, NextSlipID: a.nextSlipID, AIClearTimestamp: a.aiClearTimestamp}
-	start := max(0, len(a.messages)-1000)
+	start := max(0, len(a.messages)-2000)
 	for _, m := range a.messages[start:] {
 		if m.id < 0 {
 			continue

@@ -53,6 +53,24 @@ func (a *desktop) closeRooms() {
 	a.rooms = roomsState{}
 	a.roomsEpoch++
 }
+func (a *desktop) openRoomLobby() {
+	if a.managedChat.auth != nil {
+		a.closeManagedChat()
+	}
+	if a.rooms.job != nil {
+		a.rooms.job.cancel()
+		a.rooms.job = nil
+	}
+	a.rooms.current = nil
+	a.rooms.screen, a.rooms.role = "list", ""
+	a.rooms.generatedSecret, a.rooms.previewSecret, a.rooms.joinSecret = "", "", ""
+	a.rooms.confirm = nil
+	a.roomsEpoch++
+	a.openRooms()
+}
+
+// Opening settings/members within a room keeps its transport and draft.
+// Only the lobby, another destination or account revocation leaves the room.
 func (a *desktop) openRooms() {
 	a.loginOpen = false
 	a.panel = "rooms"
@@ -345,6 +363,7 @@ func (a *desktop) roomsPanel(c *ui.Context) {
 			write := !busy && r.config.Mode == "on"
 			if r.screen != "list" {
 				ui.Button(c, "返回房间列表").Disabled(busy).OnClick(func() {
+					a.closeManagedChat()
 					r.current = nil
 					r.generatedSecret = ""
 					r.previewSecret = ""

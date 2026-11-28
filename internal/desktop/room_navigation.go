@@ -23,7 +23,7 @@ func (a *desktop) roomNavigation(c *ui.Context) {
 	if a.classicMembers {
 		bottom = 8
 	}
-	b := ui.ButtonBase(c.Key("room-lobby")).Label("用户房").Tooltip("房间大厅").AlignSelf(ui.Start).Height(41).Padding(8).Margin(0, 0, bottom, 0).Radius(a.radius(6)).Border(2, a.theme.Text).Background(a.colors.canvas).OnClick(func() { a.drawerOpen = false; a.openRooms() })
+	b := ui.ButtonBase(c.Key("room-lobby")).Label("用户房").Tooltip("房间大厅").AlignSelf(ui.Start).Height(41).Padding(8).Margin(0, 0, bottom, 0).Radius(a.radius(6)).Border(2, a.theme.Text).Background(a.colors.canvas).OnClick(func() { a.drawerOpen = false; a.openRoomLobby() })
 	b.Children(func() { ui.Text(c, "房间大厅").FontSize(15) })
 }
 
@@ -34,9 +34,10 @@ func (a *desktop) messageTabs(c *ui.Context) {
 				a.drawerOpen = false
 				a.mentionPicker = false
 				if tab.panel == "chat" {
-					a.goChat(true)
+					a.goChat(false)
 					a.composer.Focus(c)
 				} else {
+					a.returnToOfficialRoom()
 					a.panel = "activity"
 				}
 			})

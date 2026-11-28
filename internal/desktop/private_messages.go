@@ -19,12 +19,9 @@ func privateMessageGroup(current dmMessage, previous *dmMessage) (newDay, groupe
 	return
 }
 
-func (a *desktop) privateMessageRow(c *ui.Context, m dmMessage, previous *dmMessage, name string, own, managed, canReply bool, reply, quote func()) {
+func (a *desktop) dmMessageRow(c *ui.Context, m dmMessage, previous *dmMessage, name string, own, canReply bool, reply, quote func()) {
 	newDay, grouped := privateMessageGroup(m, previous)
 	label := "私信"
-	if managed {
-		label = "用户房消息"
-	}
 	ui.Column(c.Key(m.Seq)).Label(fmt.Sprintf("%s %d", label, m.Seq)).FillWidth().Children(func() {
 		if newDay {
 			day := time.UnixMilli(m.Timestamp).Local().Format("2006年1月2日")
@@ -57,9 +54,6 @@ func (a *desktop) privateMessageRow(c *ui.Context, m dmMessage, previous *dmMess
 				bg = alpha(a.theme.Accent, .12)
 			}
 			j := &a.dm.jump
-			if managed {
-				j = &a.managedChat.jump
-			}
 			border := ui.Transparent
 			if j.highlight == m.Seq && time.Now().Before(j.until) {
 				border = a.theme.Accent
@@ -72,7 +66,7 @@ func (a *desktop) privateMessageRow(c *ui.Context, m dmMessage, previous *dmMess
 				}
 				if grouped {
 					ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-						ui.Column(c).MinWidth(0).Grow(1).Children(func() { a.privateMessageBody(c, m, managed) })
+						ui.Column(c).MinWidth(0).Grow(1).Children(func() { a.privateMessageBody(c, m, false) })
 						actions()
 					})
 					return
@@ -86,7 +80,7 @@ func (a *desktop) privateMessageRow(c *ui.Context, m dmMessage, previous *dmMess
 				if m.ReplyTo > 0 {
 					quote()
 				}
-				a.privateMessageBody(c, m, managed)
+				a.privateMessageBody(c, m, false)
 			})
 			if own {
 				avatar()

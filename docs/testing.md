@@ -224,3 +224,15 @@ Remove-Item Env:NIGHTCORD_AUDIO_PROBE
 ```
 
 探针生成一秒静音 WAV，实际打开输出设备，验证播放位置前进、暂停定位和自然结束；仍需手工听检 MP3、设备拔插／默认设备切换及与语音同时播放。本轮未进行这些实机验证。
+
+
+## 指定最新版复核
+
+第 23 轮固定参考 `nightcord-work` 的 `dev@c3fc4a3`。`capture-navigation.mjs` 验证实际默认成员栏后，分别使用 `classic` 和 `current`；另挂载真实 `RoomsView`／`DirectMessageView` 与内存 manager，验证用户房导航、独立消息行及私信双栏。所有外部请求被拦截，boot 不启动，不访问真实账号或媒体设备。
+
+```sh
+NIGHTCORD_WEB_OUT=.qa/round23/web node scripts/capture-navigation.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round23/native" go test ./internal/desktop -run 'TestLatestWeb|TestRoomNavigation' -count=1
+```
+
+若环境有预装 Chromium，可用 `NIGHTCORD_TEST_CHROMIUM` 指定可执行文件。网页截图高度 540px，原生私信夹具高度 640px，因此只比较已记录的结构和尺寸，不对这组整图计算误差百分比。核查结论与未完成项见[最新版核对报告](latest-web-audit.md)。

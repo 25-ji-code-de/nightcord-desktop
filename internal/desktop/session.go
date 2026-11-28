@@ -53,6 +53,7 @@ func (a *desktop) shutdown() {
 	})
 }
 func (a *desktop) connect() {
+	a.publicSuspended = false
 	a.activity = roomActivity{}
 	a.resetAlertFeedback()
 	if a.connecting {
@@ -100,6 +101,34 @@ func (a *desktop) connect() {
 			})
 		}
 	}()
+}
+
+// The web leaves the official room before entering a managed room. Keep its
+// draft/history and the account-wide DM watcher, but stop presence and retries.
+func (a *desktop) suspendPublicRoom() {
+	if !a.live || a.client == nil {
+		return
+	}
+	client := a.client
+	a.client = nil // queued events from this connection are no longer current
+	client.close()
+	a.publicSuspended = true
+	a.connected, a.connecting, a.sending = false, false, false
+	a.sendSequence++
+	a.resetVisibility()
+	a.resetAlertFeedback()
+	if a.voice != nil {
+		a.leaveVoice()
+	}
+}
+
+func (a *desktop) returnToOfficialRoom() {
+	if a.managedChat.auth != nil {
+		a.closeManagedChat()
+	}
+	if a.publicSuspended {
+		a.connect()
+	}
 }
 func avatarColor(name string) ui.Color {
 	colors := []string{"#D42F85", "#8062CD", "#00B8A5", "#E362A6", "#7C3AED", "#00B453", "#DD3135", "#9A559B"}

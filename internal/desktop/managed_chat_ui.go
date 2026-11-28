@@ -69,6 +69,7 @@ func (a *desktop) openManagedChat(room managedRoom) {
 	if a.pass == nil || !managedRoomID.MatchString(room.ID) {
 		return
 	}
+	a.suspendPublicRoom()
 	d := &a.managedChat
 	if d.auth != a.pass {
 		a.closeManagedChat()
@@ -390,11 +391,7 @@ func (a *desktop) managedChatPanel(c *ui.Context) {
 		d.list.FollowAnimation = &privateFollowMotion
 		ui.List(c.Key("managed-log"), &d.list, len(d.messages), func(i int) {
 			m := d.messages[i]
-			var previous *dmMessage
-			if i > 0 {
-				previous = &d.messages[i-1].dmMessage
-			}
-			a.privateMessageRow(c, m.dmMessage, previous, m.Sender.DisplayName, m.SenderID == d.auth.profile.ID, true,
+			a.managedMessageRow(c, m,
 				d.ready && d.mode == "on" && d.room.Status == "active" && a.managedDraft().ClientID == "",
 				func() { a.setPrivateReply(a.managedDraft(), m.dmMessage, m.Sender.DisplayName); d.focusDraft = true },
 				func() { a.privateQuote(c, m.ReplyTo, a.managedMessages(), a.managedMemberName, &d.list, true) })

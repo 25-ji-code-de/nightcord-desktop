@@ -64,6 +64,7 @@ type desktop struct {
 	roomsEpoch                                                  int
 	window                                                      windowControls
 	live                                                        bool
+	publicSuspended                                             bool
 	loginOpen, connecting, connected                            bool
 	nickname, roomName, serverURL, accessToken, connectionError string
 	authError, oauthClient, oauthRedirect                       string
@@ -235,13 +236,23 @@ func (a *desktop) send(text string) bool {
 		return false
 	}
 	text = a.serializeMentions(text)
+	if utf16Length(text) > 256 {
+		a.connectionError = "消息不能超过 256 个字符（含格式与提及标记）"
+		return false
+	}
 	if strings.EqualFold(text, "/clear") {
 		a.aiClearTimestamp = time.Now().UnixMilli()
 		a.draft = ""
+		a.completion = completionState{}
+		a.draftMentions = make(map[string]string)
+		a.addActivity("Nako 的对话上下文已清除。下次对话将不携带历史消息。", "system", "")
 		a.persist()
 		return true
 	}
 	trigger := detectAI(text)
+	if trigger.persona == "" {
+		text = outgoingStamp.ReplaceAllString(text, "[stamp:${1}]")
+	}
 	if trigger.persona != "" && a.live {
 		if trigger.prompt == "" {
 			a.connectionError = "请输入要问 " + trigger.name + " 的问题"
@@ -344,6 +355,7 @@ type taskDrag struct {
 type taskSession struct{ Start, End int64 }
 
 func (a *desktop) goChat(bottom bool) {
+	a.returnToOfficialRoom()
 	a.panel = "chat"
 	a.mentionPicker = false
 	a.completion = completionState{}

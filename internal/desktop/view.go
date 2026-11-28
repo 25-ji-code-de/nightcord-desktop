@@ -41,7 +41,7 @@ drained:
 		c.DisableAnimations()
 	}
 	width, _ := c.Size()
-	a.mobile = width <= 768
+	a.mobile = width <= 768 || a.iosLayout && width <= 1024 && c.Preferences().Pointer == ui.PointerCoarse
 	a.syncActivity()
 	a.syncToolResults()
 	if a.profileWasOpen && !a.profileOpen {
@@ -170,14 +170,21 @@ func (a *desktop) navigation(c *ui.Context) {
 						case "dm":
 							a.openDM()
 						case "rooms":
-							a.openRooms()
+							a.openRoomLobby()
 						case "members":
+							if a.panel == "dm" {
+								a.goChat(false)
+							}
+							a.mentionPicker = false
 							if a.mobile {
 								a.drawerOpen = false
 							} else {
 								a.showMembers = !a.showMembers
 							}
 						case "mentions":
+							if a.panel == "dm" {
+								a.goChat(false)
+							}
 							a.mentionPicker = !a.mentionPicker
 							a.showMembers = true
 							if a.mentionPicker {
