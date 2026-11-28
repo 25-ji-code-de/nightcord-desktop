@@ -75,7 +75,7 @@ drained:
 			if a.dismissPrivateCompletion() {
 				return
 			} else if a.dm.toast != nil {
-				a.dm.toast = nil
+				a.dismissDMToast(c, true)
 			} else if a.devFeatures && a.alerts.notice != nil {
 				a.dismissMainNotice(c, a.alerts.notice, false)
 			} else if a.panel == "dm" && !a.devFeatures && a.dmCompact(c) && a.dm.selected != "" && !a.dm.listOnly {
@@ -191,6 +191,11 @@ func (a *desktop) navigation(c *ui.Context) {
 						label = "私信（暂未开放）"
 					}
 					b := a.navigationButton(c, item.icon, label, disabled)
+					if item.panel == "dm" {
+						handle := ui.Local(b, "dm-navigation-focus", func() ui.Handle { return ui.Handle{} })
+						b.Bind(handle)
+						a.dm.nav = *handle
+					}
 					if item.panel == "dm" && a.dmUnread() > 0 {
 						b.Tooltip(fmt.Sprintf("私信 · %d 条未读", a.dmUnread()))
 					}

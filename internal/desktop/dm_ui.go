@@ -48,7 +48,8 @@ type dmState struct {
 	readAt                        time.Time
 	focusDraft                    bool
 	focusList, focusThread        bool
-	composer                      ui.Handle
+	composer, nav                 ui.Handle
+	toastReturnFocus              bool
 	expiresAt                     int64
 	toast                         *dmToast
 	retryAt, refreshAt, toastTick time.Time
