@@ -95,6 +95,7 @@ func (a *desktop) openManagedChat(room managedRoom) {
 	a.panel = "room-chat"
 	if d.room.ID != room.ID || d.conn == nil {
 		if d.room.ID != room.ID {
+			a.clearManagedMessageMedia()
 			d.readMessages = nil
 			d.messages = nil
 			d.retained = nil

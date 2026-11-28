@@ -15,10 +15,10 @@ func (a *desktop) codeBlock(c *ui.Context, p sekaiPart, key string) {
 	}).Children(func() {
 		ui.Row(c).Padding(4, 10).Gap(8).AlignItems(ui.Center).Background(ui.RGBA(0, 0, 0, .25)).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGBA(255, 255, 255, .06)).Children(func() {
 			if p.desc["name"] != "" {
-				ui.Text(c, p.desc["name"]).FontSize(12).LineHeight(1.6).FontWeight(600).TextColor(ui.RGBA(255, 255, 255, .85))
+				ui.Text(c, p.desc["name"]).FontSize(12).LineHeight(0).FontWeight(600).TextColor(ui.RGBA(255, 255, 255, .85))
 			}
 			if lang := p.desc["lang"]; lang != "" && lang != "plain" {
-				ui.Text(c, strings.ToLower(lang)).Font(referenceMono()).FontSize(12).LineHeight(1.6).TextColor(ui.RGBA(255, 255, 255, .385))
+				ui.Text(c, strings.ToLower(lang)).Font(referenceMono()).FontSize(12).LineHeight(0).TextColor(ui.RGBA(255, 255, 255, .385))
 			}
 			ui.Spacer(c)
 			if descBool(p, "collapse") {
@@ -26,7 +26,7 @@ func (a *desktop) codeBlock(c *ui.Context, p sekaiPart, key string) {
 				if collapsed {
 					text, label = "Expand", "展开代码"
 				}
-				ui.Button(c, text).Label(label).FontSize(11).LineHeight(1.6).Padding(1, 8).Height(22).Radius(a.radius(4)).Background(ui.Transparent).Border(1, ui.RGBA(255, 255, 255, .15)).TextColor(ui.RGBA(255, 255, 255, .55)).OnClick(func() { a.revealed[revealKey] = !a.revealed[revealKey] })
+				ui.Button(c, text).Label(label).FontSize(11).LineHeight(1).Padding(1, 8).Height(16).Radius(a.radius(4)).Background(ui.Transparent).Border(1, ui.RGBA(255, 255, 255, .15)).TextColor(ui.RGBA(255, 255, 255, .55)).OnClick(func() { a.revealed[revealKey] = !a.revealed[revealKey] })
 			}
 		})
 		viewport := ui.Box(c).FillWidth().Clip()

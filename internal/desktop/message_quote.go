@@ -16,8 +16,14 @@ func (a *desktop) quotedText(c *ui.Context, text, key string) {
 				return
 			}
 			value := strings.TrimSuffix(plain.String(), "\n")
-			ui.RichText(c).FontSize(messageFontSize(c)).LineHeight(1.6).Selectable().Children(func() { a.inlineMarkdown(c, value, key, 0) })
+			// A block already starts a new layout line. The newline separating
+			// it from adjacent inline tokens must not become an empty paragraph.
+			value = strings.TrimSuffix(value, "\n")
 			plain.Reset()
+			if value == "" {
+				return
+			}
+			a.richMessageLine(c, func() { a.inlineMarkdown(c, value, key, 0) })
 		}
 		for i, line := range strings.Split(text, "\n") {
 			if strings.HasPrefix(line, "```") {
@@ -27,7 +33,7 @@ func (a *desktop) quotedText(c *ui.Context, text, key string) {
 				flush()
 				quote := strings.TrimPrefix(line, "> ")
 				ui.Column(c.Key(i)).Label("引用块").Margin(10, 0).Padding(8, 16).BorderWidth(0, 0, 0, 4).BorderColor(a.theme.Accent).Background(alpha(a.theme.Accent, .08)).Radius(0, a.radius(8), a.radius(8), 0).TextColor(ui.Hex("#EEEFF1")).Children(func() {
-					ui.RichText(c).FontSize(messageFontSize(c)).LineHeight(1.6).Selectable().Children(func() { a.inlineMarkdown(c, quote, key, 0) })
+					a.richMessageLine(c, func() { a.inlineMarkdown(c, quote, key, 0) })
 				})
 			} else {
 				plain.WriteString(line)

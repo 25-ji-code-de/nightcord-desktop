@@ -78,6 +78,7 @@ try {
   });
   await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
   await page.screenshot({path:resolve(out,`managed-rich-${width}.png`)});
+  metrics.push(await page.evaluate(width=>({width,state:'managed-rich',items:[...document.querySelectorAll('.message-header,.message-user,.message-text,blockquote,.sekai-code-wrapper,.sekai-code-header,.sekai-code-lang,.sekai-code-toggle,.sekai-code-block')].map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {label:el.className||el.tagName,x:r.x,y:r.y,w:r.width,h:r.height,font:s.font,lineHeight:s.lineHeight,padding:s.padding,margin:s.margin};})}),width));
   await page.locator('.sekai-spoiler').click();
   await page.getByRole('button',{name:'Expand code',exact:true}).click();
   await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());

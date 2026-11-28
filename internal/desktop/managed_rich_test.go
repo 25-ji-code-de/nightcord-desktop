@@ -193,6 +193,11 @@ func TestManagedRichScreenshots(t *testing.T) {
 			tt := ui.NewTester(a.view, width, 640)
 			tt.SetPreferences(ui.Preferences{ReduceMotion: true})
 			tt.Advance(200 * time.Millisecond)
+			for _, label := range []string{"用户房消息头 1", "消息发送者 1", "用户房消息正文 1", "引用块", "展开代码", "fmt.Println(1)"} {
+				if r, ok := tt.Find(label); ok {
+					t.Log(label, r)
+				}
+			}
 			capturePrivateRound(t, tt, fmt.Sprintf("managed-rich-%d", width))
 			click(t, tt, "显示剧透")
 			click(t, tt, "展开代码")

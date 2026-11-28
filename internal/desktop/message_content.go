@@ -125,28 +125,22 @@ func (a *desktop) messageBody(c *ui.Context, body string) {
 		a.plainMessageBody(c, body)
 		return
 	}
-	ui.Column(c).Gap(4).MinWidth(0).Children(func() {
+	ui.Column(c).MinWidth(0).Children(func() {
 		var inline []sekaiPart
 		flush := func() {
+			if n := len(inline); n > 0 && inline[n-1].kind == "" {
+				inline[n-1].text = strings.TrimSuffix(inline[n-1].text, "\n")
+				if inline[n-1].text == "" {
+					inline = inline[:n-1]
+				}
+			}
 			if len(inline) == 0 {
 				return
 			}
-			r := renderedMessage{objects: map[int]inlineImage{}}
-			ui.Column(c).Selectable().CopyData(func(parts []ui.SelectedText) transfer.Data {
-				var texts []string
-				for _, part := range parts {
-					texts = append(texts, r.selectedText(part.Start, part.End))
+			a.richMessageLine(c, func() {
+				for i, p := range inline {
+					a.inlinePart(c.Key(i), p, body, 0)
 				}
-				return transfer.TextData(strings.Join(texts, "\n"))
-			}).Children(func() {
-				ui.RichText(c).FontSize(messageFontSize(c)).LineHeight(1.6).Children(func() {
-					previous := a.inlineRender
-					a.inlineRender = &r
-					defer func() { a.inlineRender = previous }()
-					for i, p := range inline {
-						a.inlinePart(c.Key(i), p, body, 0)
-					}
-				}).DrawObjects(r.draw)
 			})
 			inline = nil
 		}
@@ -192,20 +186,14 @@ func (a *desktop) inlinePart(c *ui.Context, p sekaiPart, key string, depth int) 
 		if text == "" && p.desc["color"] != "" {
 			text = p.desc["color"]
 		}
-		a.collectText(text)
 		var e ui.Element
 		if descBool(p, "spoiler") {
-			label := "显示剧透"
-			if a.revealed[revealKey] {
-				label = "隐藏剧透"
-			}
-			e = ui.Link(c, text, "").Label(label).Radius(a.radius(4)).OnClick(func() { a.revealed[revealKey] = !a.revealed[revealKey] })
+			e = a.spoilerText(c, text, revealKey)
 			if !a.revealed[revealKey] {
-				e.TextColor(ui.Transparent).TextBackground(ui.Hex("#2A2635"))
 				return
 			}
-			e.TextBackground(alpha(a.theme.Accent, .15))
 		} else {
+			a.collectText(text)
 			e = ui.Text(c, text)
 		}
 		if color := p.desc["color"]; color != "" {
@@ -346,4 +334,24 @@ func (a *desktop) messageBlock(c *ui.Context, p sekaiPart, key string) {
 func (a *desktop) replyTo(m message, c *ui.Context) {
 	a.goChat(false)
 	a.insertDraft(fmt.Sprintf("<$SEKAI:Reply::%d> ", m.id), c)
+}
+
+// Every Markdown text run shares inline object drawing and source selection,
+// including runs before/after blockquotes and text inside a quote.
+func (a *desktop) richMessageLine(c *ui.Context, body func()) {
+	r := renderedMessage{objects: map[int]inlineImage{}}
+	ui.Column(c).Selectable().CopyData(func(parts []ui.SelectedText) transfer.Data {
+		var texts []string
+		for _, part := range parts {
+			texts = append(texts, r.selectedText(part.Start, part.End))
+		}
+		return transfer.TextData(strings.Join(texts, "\n"))
+	}).Children(func() {
+		ui.RichText(c).FontSize(messageFontSize(c)).LineHeight(1.6).Children(func() {
+			previous := a.inlineRender
+			a.inlineRender = &r
+			defer func() { a.inlineRender = previous }()
+			body()
+		}).DrawObjects(r.draw)
+	})
 }

@@ -38,6 +38,13 @@ func (a *desktop) clearManagedMessageMedia() {
 		a.clearInlineAnimation()
 	}
 	if a.managedChat.auth != nil {
+		d := &a.managedChat
+		prefix := scopeKey(d.auth.server, "managed-render:"+d.room.ID, d.auth.profile.ID) + "/"
+		for key := range a.revealed {
+			if strings.HasPrefix(key, prefix) {
+				delete(a.revealed, key)
+			}
+		}
 		a.closePrivateImage("room-chat")
 		a.clearImageMedia()
 	}

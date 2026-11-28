@@ -54,10 +54,12 @@ func indexEmoji() (map[string]*emoji, map[string]*emoji) {
 	return names, unicode
 }
 
+type inlineDecoration struct{ paint func(*ui.Painter, ui.Rect) }
 type inlineImage struct {
-	url    string
-	source ui.ImageSource
-	inset  float32
+	decoration *inlineDecoration
+	url        string
+	source     ui.ImageSource
+	inset      float32
 }
 
 type renderedMessage struct {
@@ -131,7 +133,9 @@ func encodeURIComponent(value string) string {
 }
 
 func (r renderedMessage) draw(p *ui.Painter, at int, rect ui.Rect) {
-	if obj, ok := r.objects[at]; ok && obj.source != nil {
+	if obj, ok := r.objects[at]; ok && obj.decoration != nil {
+		obj.decoration.paint(p, rect)
+	} else if ok && obj.source != nil {
 		rect.X += obj.inset
 		rect.W -= 2 * obj.inset
 		p.Image(obj.source, rect, ui.Contain)
