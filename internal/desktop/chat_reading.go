@@ -14,6 +14,10 @@ type readingBookmark struct {
 	ID     int     `json:"id"`
 	Offset float32 `json:"offset"`
 }
+
+var readingUpIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-5 5 5-5 5 5"/></svg>`))
+var readingDownIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-5-5 5 5 5-5"/></svg>`))
+
 type chatReadingState struct {
 	previous, current   readingBookmark
 	unread, firstUnread int
@@ -157,17 +161,17 @@ func (a *desktop) readingTop(c *ui.Context) {
 	a.readingTab(c, "回到上次读到的位置", true).Top(12).OnClick(func() { a.resumeReading(r.previous); r.previous = readingBookmark{} })
 }
 func (a *desktop) readingTab(c *ui.Context, label string, up bool) ui.Element {
-	b := ui.ButtonBase(c.Key(label)).Label(label).Absolute().Right(0).ZIndex(4).MinHeight(36).MaxWidthPercent(95).Padding(7, 14, 7, 12).Radius(18, 0, 0, 18).Border(1, alpha(a.theme.Accent, .3)).Background(mix(a.theme.Text, a.theme.Accent, .06)).TextColor(a.colors.composer).Shadow(0, 2, 8, 0, alpha(a.colors.navigation, .16)).FocusRingColor(a.theme.Accent).FocusRingOffset(-2).Transition(hoverMotion(150))
+	b := ui.ButtonBase(c.Key(label)).Label(label).Absolute().Right(0).ZIndex(4).MinHeight(36).MaxWidthPercent(95).Padding(7, 14, 7, 12).Radius(18, 0, 0, 18).BorderWidth(1, 0, 1, 1).BorderColor(alpha(a.theme.AccentHover, .3)).Background(mix(a.theme.Text, a.theme.Accent, .06)).TextColor(a.colors.composer).Shadow(0, 2, 8, 0, alpha(a.colors.navigation, .16)).FocusRingColor(a.theme.AccentHover).FocusRingOffset(3).Transition(hoverMotion(150))
 	if b.Hovered() {
-		b.Background(a.theme.Text)
+		b.Background(mix(a.theme.Text, a.theme.Accent, .2))
 	}
 	return b.Children(func() {
 		ui.Row(c).Gap(7).AlignItems(ui.Center).Children(func() {
-			icon := "↓"
+			icon := readingDownIcon
 			if up {
-				icon = "↑"
+				icon = readingUpIcon
 			}
-			ui.Text(c, icon).FontSize(16)
+			ui.Icon(c, icon).Size(15, 15)
 			ui.Text(c, label).FontSize(13).FontWeight(500).LineHeight(20.0 / 13).Wrap()
 		})
 	})
@@ -188,15 +192,19 @@ func (a *desktop) readingBottom(c *ui.Context) {
 		})
 		return
 	}
+	a.readingLatestControl(c, func() { a.latestReading(c) })
+}
+
+func (a *desktop) readingLatestControl(c *ui.Context, action func()) {
 	ui.Row(c).Absolute().Left(0).Right(0).Bottom(8).ZIndex(4).Justify(ui.Center).Children(func() {
-		b := ui.ButtonBase(c.Key("latest")).Label("跳到最新消息").MinWidth(200).MaxWidthPercent(92).MinHeight(32).Padding(5, 20).Radius(999).Border(1, alpha(a.theme.Accent, .22)).Background(mix(a.colors.composer, a.theme.Accent, .1)).Shadow(0, 3, 12, 0, alpha(a.colors.navigation, .18)).FocusRingColor(a.theme.Accent).Transition(hoverMotion(150)).OnClick(func() { a.latestReading(c) })
+		b := ui.ButtonBase(c.Key("latest")).Label("跳到最新消息").MinWidth(200).MaxWidthPercent(92).MinHeight(32).Padding(5, 20).Radius(999).Border(1, alpha(a.theme.Accent, .22)).Background(mix(a.colors.composer, a.theme.Accent, .1)).Shadow(0, 3, 12, 0, alpha(a.colors.navigation, .18)).FocusRingColor(a.theme.Accent).Transition(hoverMotion(150)).OnClick(action)
 		if b.Hovered() {
 			b.Background(mix(a.colors.composer, a.theme.Accent, .25)).BorderColor(alpha(a.theme.Accent, .4))
 		}
 		b.Children(func() {
 			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, "跳到最新消息").FontSize(13).FontWeight(500)
-				ui.Text(c, "↓").FontSize(14).TextColor(a.theme.Accent)
+				ui.Icon(c, readingDownIcon).Size(14, 14).TextColor(a.theme.AccentHover)
 			})
 		})
 	})

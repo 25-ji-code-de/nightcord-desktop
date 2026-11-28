@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"fmt"
 	"math"
 	"time"
 
@@ -11,8 +12,9 @@ import (
 // offset are persisted; opening a room starts at latest until explicitly resumed.
 type managedReadingState struct {
 	chatReadingState
-	scope   string
-	visible bool
+	scope         string
+	visible       bool
+	resumePending bool
 }
 
 func (a *desktop) ensureManagedReading() {
@@ -84,11 +86,12 @@ func (a *desktop) observeManagedReading(c *ui.Context) {
 			return
 		}
 		if d.jump.problem != "" || d.jump.highlight != int64(r.pending.ID) {
-			if !d.more && (d.jump.problem == "原消息未找到，可能已不在保留的历史中" || d.jump.problem == "历史未向前推进，请稍后重试") {
+			if r.resumePending && !d.more && (d.jump.problem == "原消息未找到，可能已不在保留的历史中" || d.jump.problem == "历史未向前推进，请稍后重试") {
 				r.previous = readingBookmark{}
 				d.jump.problem = "上次阅读的消息已不在可用记录中。"
 			}
 			r.pending = readingBookmark{}
+			r.resumePending = false
 			return
 		}
 		if r.pendingAt.IsZero() {
@@ -102,8 +105,11 @@ func (a *desktop) observeManagedReading(c *ui.Context) {
 		}
 		if row, ok := r.rows[r.pending.ID]; ok {
 			r.scroll.Y += row.Y - r.bounds.Y - r.pending.Offset
-			r.previous = readingBookmark{}
+			if r.resumePending {
+				r.previous = readingBookmark{}
+			}
 			r.pending = readingBookmark{}
+			r.resumePending = false
 			r.pendingAt = time.Time{}
 			r.dirtyAt = c.Now().Add(180 * time.Millisecond)
 			c.Invalidate()
@@ -117,6 +123,9 @@ func (a *desktop) observeManagedReading(c *ui.Context) {
 		r.dirtyAt = c.Now().Add(180 * time.Millisecond)
 	}
 	r.mounted, r.lastY = true, r.scroll.Y
+	if d.list.AtEnd() {
+		r.unread, r.firstUnread = 0, 0
+	}
 	if !r.dirtyAt.IsZero() {
 		if c.Now().Before(r.dirtyAt) {
 			c.After(r.dirtyAt.Sub(c.Now()))
@@ -129,6 +138,10 @@ func (a *desktop) observeManagedReading(c *ui.Context) {
 func (a *desktop) managedReadingTab(c *ui.Context) {
 	d := &a.managedChat
 	r := &d.reading
+	if r.resumePending && r.pending.ID > 0 {
+		a.readingTab(c, "正在加载上次阅读的位置…", true).Top(12).Disabled(true)
+		return
+	}
 	if !validReadingBookmark(r.previous) || len(d.messages) == 0 || r.pending.ID != 0 {
 		return
 	}
@@ -141,7 +154,58 @@ func (a *desktop) managedReadingTab(c *ui.Context) {
 	}
 	a.readingTab(c, "回到上次读到的位置", true).Top(12).Disabled(!d.ready).OnClick(func() {
 		r.engaged = true
+		r.resumePending = true
 		r.pending, r.pendingAt = r.previous, time.Time{}
 		a.locatePrivateMessage(int64(r.previous.ID), true)
+		d.jump.reading = true
 	})
+}
+
+func (a *desktop) noteManagedReadingArrival(m managedMessage, reasons []string) {
+	if a.devFeatures || len(reasons) == 0 || a.viewingMessages("room-chat") {
+		return
+	}
+	a.ensureManagedReading()
+	r := &a.managedChat.reading
+	r.unread++
+	if r.firstUnread == 0 {
+		r.firstUnread = int(m.Seq)
+	}
+}
+
+func (a *desktop) latestManagedReading(c *ui.Context) {
+	d := &a.managedChat
+	d.reading.engaged = true
+	d.reading.unread, d.reading.firstUnread = 0, 0
+	d.reading.pending, d.reading.resumePending = readingBookmark{}, false
+	a.cancelPrivateJump(true)
+	d.jump = privateHistoryJump{}
+	d.list.ScrollToEnd()
+	d.composer.Focus(c)
+}
+
+func (a *desktop) managedReadingBottom(c *ui.Context) {
+	d := &a.managedChat
+	r := &d.reading
+	if !d.ready || d.list.AtEnd() || len(d.messages) == 0 {
+		return
+	}
+	if r.unread > 0 {
+		a.readingTab(c, fmt.Sprintf("%d 条新消息", r.unread), false).Bottom(10).OnClick(func() {
+			id := r.firstUnread
+			r.unread, r.firstUnread = 0, 0
+			for _, m := range d.messages {
+				if m.Seq == int64(id) {
+					r.engaged, r.resumePending = true, false
+					r.pending, r.pendingAt = readingBookmark{ID: id, Offset: 12}, time.Time{}
+					a.locatePrivateMessage(int64(id), true)
+					d.jump.reading = true
+					return
+				}
+			}
+			a.latestManagedReading(c)
+		})
+		return
+	}
+	a.readingLatestControl(c, func() { a.latestManagedReading(c) })
 }

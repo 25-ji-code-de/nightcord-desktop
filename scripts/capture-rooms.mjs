@@ -76,6 +76,28 @@ try {
    ui.elements.chatlog.scrollTop=ui.elements.chatlog.scrollHeight;r.render();
   });
   await page.screenshot({path:resolve(out,`managed-reading-${width}.png`)});
+  await page.evaluate(()=>{
+   const log=ui.elements.chatlog,row=ui.messageIndex.get(70);
+   log.scrollTop+=row.getBoundingClientRect().top-log.getBoundingClientRect().top;
+   ui.isAtBottom=false;ui.alerts.unread=0;ui.alerts.renderUnread();
+   ui.alerts.preferences.read=()=>({...AlertPreferences.defaults,pausedUntil:Date.now()+3600000});
+  });
+  await page.screenshot({path:resolve(out,`managed-latest-${width}.png`)});
+  await page.evaluate(()=>{
+   const m=roomsView.manager;
+   for(let seq=101;seq<=120;seq++)m.messages.set(seq,{seq,senderId:'sekai:peer',sender:m.members[1],clientMessageId:'fixture_'+seq,kind:'text',text:`只在服务端保留的消息 ${seq}`,timestamp:1795910400000+seq*1000});
+   m.syncedSeq=120;roomsView.renderRoom();
+  });
+  await page.getByRole('button',{name:'20 条新消息',exact:true}).waitFor();
+  await page.waitForFunction(()=>ui.messageIndex.get(101)?.isConnected && !ui.messageRenderPending && !ui.messageBuild);
+  await page.screenshot({path:resolve(out,`managed-unread-${width}.png`)});
+  await page.getByRole('button',{name:'20 条新消息',exact:true}).click();
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+  await page.waitForTimeout(250); // Allow deferred content-visibility layout to settle.
+  metrics.push(await page.evaluate(width=>({width,state:'first-unread',first:ui.readingPosition.firstUnread,focused:document.activeElement?.dataset?.seq,scroll:ui.elements.chatlog.scrollTop,targetY:ui.messageIndex.get(101)?.getBoundingClientRect().top,logY:ui.elements.chatlog.getBoundingClientRect().top}),width));
+  await page.mouse.move(width-1,0);
+  await page.screenshot({path:resolve(out,`managed-first-unread-${width}.png`)});
+  await page.getByRole('button',{name:'跳到最新消息',exact:true}).click();
   metrics.push(await page.evaluate(width=>({width,state:'managed-message',items:[...document.querySelectorAll('.message')].slice(-2).flatMap(row=>[row,...row.querySelectorAll('.message-header,.message-user,.message-time,.message-text')]).map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {label:el.className,x:r.x,y:r.y,w:r.width,h:r.height,font:s.font,lineHeight:s.lineHeight,gap:s.gap}})}),width));
   await page.evaluate(()=>roomsView.settings.form(true));
   await page.getByRole('textbox',{name:'房间名称',exact:true}).fill('深夜作业室');

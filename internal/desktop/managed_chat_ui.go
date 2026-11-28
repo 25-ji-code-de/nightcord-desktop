@@ -348,6 +348,9 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 			case "history":
 				if f.RequestID == d.historyRequest {
 					d.historyRequest = ""
+					if d.historyAfter && d.ready {
+						a.managedBatchAlerts(f.Messages)
+					}
 					a.mergeManaged(f.Messages)
 					if !d.historyAfter {
 						d.more = f.More
@@ -475,11 +478,12 @@ func (a *desktop) managedChatPanel(c *ui.Context) {
 			}
 		})
 		a.privateJumpBar(c, true)
-		a.privateLatestButton(c, &d.list, len(d.messages))
 		if !a.devFeatures {
+			ui.Box(c.Key("managed-reading-anchor")).Height(0).FillWidth().Children(func() { a.managedReadingBottom(c) })
 			a.managedComposer(c)
 			return
 		}
+		a.privateLatestButton(c, &d.list, len(d.messages))
 		draft := a.managedDraft()
 		composer := ui.Column(c).Padding(12, 16).Gap(8)
 		composer.Children(func() {

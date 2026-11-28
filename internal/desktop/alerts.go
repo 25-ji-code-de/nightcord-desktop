@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -210,7 +211,8 @@ func (a *desktop) deliverAlert(scope, source string, id int, name, body string, 
 	notice, sound := "", ""
 	for _, kind := range specific {
 		if kind == "message" {
-			if p.MessageNotice == "always" || p.MessageNotice == "away" && !viewing && !(source == "chat" && a.readingVisible()) {
+			readingChat := source == "chat" && a.readingVisible() || source == "room-chat" && a.panel == "room-chat" && !a.windowAway && a.windowDialog() == ""
+			if p.MessageNotice == "always" || p.MessageNotice == "away" && !viewing && !readingChat {
 				notice = kind
 			}
 			if p.Message == "always" || p.Message == "away" && !viewing {
@@ -225,7 +227,16 @@ func (a *desktop) deliverAlert(scope, source string, id int, name, body string, 
 			}
 		}
 	}
-	if notice != "" {
+	priorityOf := func(kind string) int {
+		if kind == "reply" || kind == "mention" {
+			return 2
+		}
+		if kind == "message" || kind == "everyone" {
+			return 1
+		}
+		return 0
+	}
+	if notice != "" && (a.alerts.notice == nil || a.alerts.notice.Scope != scope || priorityOf(notice) >= priorityOf(a.alerts.notice.Kind)) {
 		verbs := map[string]string{"message": "发来新消息", "mention": "提到了你", "reply": "回复了你", "everyone": "提及了所有人", "online": "进入了聊天室", "offline": "离开了聊天室"}
 		ttl := 8 * time.Second
 		if notice == "mention" || notice == "everyone" {
@@ -449,15 +460,21 @@ func (a *desktop) notificationOverlay(c *ui.Context) {
 }
 
 func (a *desktop) managedMessageAlert(m managedMessage) {
+	a.managedMessageAlertWithHistory(m, a.managedChat.messages)
+}
+
+func (a *desktop) managedMessageAlertWithHistory(m managedMessage, history []managedMessage) {
 	d := &a.managedChat
-	if d.auth == nil || m.SenderID == d.auth.profile.ID {
+	if d.auth == nil || m.Seq <= 0 || m.SenderID == "" || m.SenderID == d.auth.profile.ID {
+		return
+	}
+	// The deployed view classifies only arrivals newer than its rendered tail.
+	// Gap repair and older pages must never replay an attention backlog.
+	if len(d.messages) > 0 && m.Seq <= d.messages[len(d.messages)-1].Seq {
 		return
 	}
 	local := &desktop{members: []member{memberFor(serverUser{ID: d.auth.profile.ID, Name: d.auth.profile.DisplayName})}}
-	for _, old := range d.messages {
-		if old.Seq == m.Seq {
-			return
-		}
+	for _, old := range history {
 		local.messages = append(local.messages, message{id: int(old.Seq), author: member{id: old.SenderID}, body: old.Text})
 	}
 	body := m.Text
@@ -465,7 +482,29 @@ func (a *desktop) managedMessageAlert(m managedMessage) {
 		body = fmt.Sprintf("[re:%d] %s", m.ReplyTo, body)
 	}
 	reasons := local.messageAlertReasons(message{author: member{id: m.SenderID}, body: body})
+	a.noteManagedReadingArrival(m, reasons)
 	a.deliverAlert(a.alertScopeFor("room-chat", d.room.ID), "room-chat", int(m.Seq), m.Sender.DisplayName, m.Text, reasons)
+}
+
+func (a *desktop) managedBatchAlerts(messages []managedMessage) {
+	messages = slices.Clone(messages)
+	slices.SortFunc(messages, func(a, b managedMessage) int {
+		if a.Seq < b.Seq {
+			return -1
+		}
+		if a.Seq > b.Seq {
+			return 1
+		}
+		return 0
+	})
+	seen := make(map[int64]bool, len(messages))
+	history := append(slices.Clone(a.managedChat.messages), messages...)
+	for _, m := range messages {
+		if !seen[m.Seq] {
+			a.managedMessageAlertWithHistory(m, history)
+			seen[m.Seq] = true
+		}
+	}
 }
 
 func (a *desktop) directMessageAlerts(messages []dmMessage) {

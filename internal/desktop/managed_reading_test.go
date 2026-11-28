@@ -28,6 +28,151 @@ func managedReadingFixture() *desktop {
 	d.list = ui.ListState{FollowEnd: true}
 	return a
 }
+
+func TestManagedReadingArrivalsAndLatest(t *testing.T) {
+	for _, width := range []int{320, 360, 760, 1200} {
+		t.Run(fmt.Sprint(width), func(t *testing.T) {
+			a := managedReadingFixture()
+			defer a.closeAccountFeatures()
+			d := &a.managedChat
+			tt := ui.NewTester(a.view, width, 640)
+			tt.SetPreferences(ui.Preferences{ReduceMotion: true})
+			tt.Frame()
+			a.ensureManagedReading()
+			d.reading.previous = readingBookmark{ID: 40, Offset: 16}
+			d.list.ScrollTo(69, ui.Start)
+			tt.Frame()
+			tt.Frame()
+			before, _ := tt.Find("用户房消息输入")
+			capturePrivateRound(t, tt, fmt.Sprintf("managed-latest-%d", width))
+			prefs := a.alertsFor(a.alertScopeFor("room-chat", d.room.ID))
+			prefs.PausedUntil = time.Now().Add(time.Hour).UnixMilli()
+			// Paused feedback still counts actual arrivals. Initial/older history
+			// never enters this path, and duplicates must not inflate the edge tab.
+			for seq := int64(101); seq <= 120; seq++ {
+				m := recoveryMessage(seq)
+				m.Timestamp = 1795910400000 + seq*1000
+				m.Text = fmt.Sprintf("只在服务端保留的消息 %d", seq)
+				m.Sender.Authenticated = true
+				d.conn.events <- managedEvent{frame: managedFrame{Type: "message", Message: &m}}
+			}
+			tt.Frame()
+			tt.Frame()
+			if d.reading.unread != 20 || d.reading.firstUnread != 101 || a.alerts.notice != nil || !tt.HasText("20 条新消息") {
+				t.Fatal("arrival count", d.reading.unread, d.reading.firstUnread)
+			}
+			m := d.messages[len(d.messages)-1]
+			d.conn.events <- managedEvent{frame: managedFrame{Type: "message", Message: &m}}
+			tt.Frame()
+			if d.reading.unread != 20 {
+				t.Fatal("duplicate arrival")
+			}
+			after, _ := tt.Find("用户房消息输入")
+			if before != after {
+				t.Fatal("edge tab displaced composer", before, after)
+			}
+			capturePrivateRound(t, tt, fmt.Sprintf("managed-unread-%d", width))
+			click(t, tt, "20 条新消息")
+			tt.Frame()
+			tt.Advance(50 * time.Millisecond)
+			tt.Frame()
+			tt.Frame()
+			row, _ := tt.Find("用户房消息 101")
+			log, _ := tt.Find("用户房消息列表")
+			if d.reading.unread != 0 || d.reading.previous.ID != 40 || !tt.Focused("用户房消息 101") || math.Abs(float64(row.Y-log.Y-12)) > 3 {
+				t.Fatal("unread jump/old bookmark", row, log, d.reading.previous)
+			}
+			if tt.HasText("引用定位状态") {
+				t.Fatal("reading action exposed reference toolbar")
+			}
+			capturePrivateRound(t, tt, fmt.Sprintf("managed-first-unread-%d", width))
+			click(t, tt, "跳到最新消息")
+			tt.Frame()
+			tt.Frame()
+			if !d.list.AtEnd() || !tt.Focused("用户房消息输入") || d.jump.target != 0 {
+				t.Fatal("latest action/focus")
+			}
+			if a.reading.unread != 0 {
+				t.Fatal("managed arrivals leaked into public state")
+			}
+		})
+	}
+}
+
+func TestManagedReadingHistoryAndAwayCounts(t *testing.T) {
+	a := managedReadingFixture()
+	defer a.closeAccountFeatures()
+	d := &a.managedChat
+	tt := ui.NewTester(a.view, 1200, 640)
+	tt.SetPreferences(ui.Preferences{ReduceMotion: true})
+	tt.Frame()
+	a.windowAway = true
+	d.historyRequest = "new-history"
+	d.historyAfter = true
+	m := recoveryMessage(101)
+	d.conn.events <- managedEvent{frame: managedFrame{Type: "history", RequestID: "new-history", Messages: []managedMessage{m, m}, LatestSeq: 101}}
+	tt.Frame()
+	if d.reading.unread != 1 || d.reading.firstUnread != 101 {
+		t.Fatal("new history count/dedup", d.reading.unread)
+	}
+	// A delayed older gap and our own echo must not create an unread arrival.
+	old := recoveryMessage(50)
+	d.conn.events <- managedEvent{frame: managedFrame{Type: "message", Message: &old}}
+	self := recoveryMessage(102)
+	self.SenderID = a.pass.profile.ID
+	self.Sender = a.pass.profile
+	d.conn.events <- managedEvent{frame: managedFrame{Type: "message", Message: &self}}
+	tt.Frame()
+	if d.reading.unread != 1 {
+		t.Fatal("counted gap/self echo")
+	}
+	a.windowAway = false
+	tt.Frame()
+	tt.Frame()
+	if d.reading.unread != 0 {
+		t.Fatal("returning to latest failed to read arrivals")
+	}
+	d.list.ScrollTo(20, ui.Start)
+	tt.Frame()
+	tt.Frame()
+	a.panel = "tasks"
+	tt.Frame()
+	m = recoveryMessage(103)
+	d.conn.events <- managedEvent{frame: managedFrame{Type: "message", Message: &m}}
+	tt.Frame()
+	if d.reading.unread != 1 {
+		t.Fatal("background tool page lost arrival")
+	}
+	a.panel = "room-chat"
+	tt.Frame()
+	if d.reading.unread != 1 || !tt.HasText("1 条新消息") {
+		t.Fatal("returning to old position erased unread")
+	}
+}
+
+func TestManagedReadingBatchReplyAndOrder(t *testing.T) {
+	a := managedReadingFixture()
+	defer a.closeAccountFeatures()
+	tt := ui.NewTester(a.view, 760, 640)
+	tt.Frame()
+	a.windowAway = true
+	d := &a.managedChat
+	d.historyRequest, d.historyAfter = "batch", true
+	self := recoveryMessage(101)
+	self.SenderID = a.pass.profile.ID
+	self.Sender = a.pass.profile
+	reply := recoveryMessage(102)
+	reply.ReplyTo = 101
+	last := recoveryMessage(103)
+	d.conn.events <- managedEvent{frame: managedFrame{Type: "history", RequestID: "batch", Messages: []managedMessage{last, reply, self, reply}, LatestSeq: 103}}
+	tt.Frame()
+	if d.reading.unread != 2 || d.reading.firstUnread != 102 {
+		t.Fatal("batch ordering/dedup", d.reading.unread, d.reading.firstUnread)
+	}
+	if a.alerts.notice == nil || a.alerts.notice.Kind != "reply" {
+		t.Fatal("reply to own same-page message lost priority", a.alerts.notice)
+	}
+}
 func TestManagedReadingRestartOffsetAndIsolation(t *testing.T) {
 	a := managedReadingFixture()
 	defer a.closeAccountFeatures()
