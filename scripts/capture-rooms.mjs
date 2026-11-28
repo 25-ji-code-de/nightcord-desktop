@@ -61,6 +61,28 @@ try {
   });
   await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
   await page.screenshot({path:resolve(out,`main-managed-${width}.png`)});
+  await page.evaluate(()=>{
+   const m=roomsView.manager;
+   m.messages=new Map(Array.from({length:100},(_,index)=>{
+    const seq=index+1;
+    return [seq,{seq,senderId:'sekai:peer',sender:m.members[1],clientMessageId:'fixture_'+seq,kind:'text',text:`只在服务端保留的消息 ${seq}`,timestamp:1795910400000+seq*1000}];
+   }));
+   m.syncedSeq=100; roomsView.renderRoom();
+  });
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+  await page.evaluate(()=>{
+   const r=ui.readingPosition;
+   r.previous={seq:40,timestamp:1795910440000,offset:16};r.current=null;r.engaged=false;
+   ui.elements.chatlog.scrollTop=ui.elements.chatlog.scrollHeight;r.render();
+  });
+  await page.screenshot({path:resolve(out,`managed-reading-${width}.png`)});
+  await page.evaluate(()=>roomsView.settings.form(true));
+  await page.getByRole('textbox',{name:'房间名称',exact:true}).fill('深夜作业室');
+  await page.evaluate(()=>document.activeElement?.blur());
+  await page.screenshot({path:resolve(out,`room-fields-${width}.png`)});
+  await page.getByRole('radio',{name:'公开展示',exact:true}).check();
+  await page.getByRole('radio',{name:'公开展示',exact:true}).focus();
+  await page.screenshot({path:resolve(out,`room-fields-policy-${width}.png`)});
   await page.close();
  }
  await writeFile(resolve(out,'rooms-metrics.json'),JSON.stringify(metrics,null,2));

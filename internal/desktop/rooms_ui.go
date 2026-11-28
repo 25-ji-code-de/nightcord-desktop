@@ -26,6 +26,7 @@ type roomsJob struct {
 	action, id, secret string
 }
 type roomsState struct {
+	policyFocus                                        string
 	directoryMine                                      bool
 	enterID                                            string
 	inviteHours, inviteUses                            string
@@ -346,6 +347,10 @@ func (a *desktop) roomsCreate() {
 	a.roomsDo("create", "", *r.creation)
 }
 func (a *desktop) roomsSettings(c *ui.Context, disabled bool) {
+	if !a.devFeatures {
+		a.mainRoomSettings(c, disabled)
+		return
+	}
 	r := &a.rooms
 	ui.Text(c, "房间名称").FontSize(12)
 	ui.TextInput(c, &r.form.Name).Label("用户房名称").FillWidth().Disabled(disabled)
@@ -423,7 +428,7 @@ func (a *desktop) roomsPanel(c *ui.Context) {
 			switch r.screen {
 			case "create":
 				ui.Text(c, "创建用户房").FontSize(20).Bold()
-				a.roomsSettings(c, busy || r.creation != nil)
+				a.roomsSettings(c, !write || r.creation != nil)
 				label := "确认创建"
 				if r.creation != nil {
 					label = "沿用原编号重试创建"

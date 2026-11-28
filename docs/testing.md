@@ -253,3 +253,21 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round26/native" go test ./internal/desktop -run 
 ```
 
 网页截图使用当前 main 的真实 DirectMessageView、虚构 manager 并拦截外部请求，覆盖 320／360／760／1200px 的列表、会话、请求、隐藏、只读、菜单和关闭模式；没有真实账号或媒体设备调用。
+
+
+## 第 27 轮队列、已读与书签
+
+新增 `dm_outgoing_test.go` 和 `dm_reads_test.go`，以本机 HTTP 验证连续提交、乱序确认、缺口分页、编号重试、后台草稿／焦点保持、350ms 已读合并、在途目标提升、隐藏／退出取消与关窗提交。`dm_picker_test.go` 验证 320／360／760／1200px 和 760×320 的弹层边界、分类方向键与 Escape 焦点。
+
+`managed_reading_test.go` 使用临时状态文件和虚构房间连接，覆盖重启恢复、偏移校正、账号／房间／服务器隔离、正文不落盘、旧消息补查、网络失败、历史耗尽及权限变化。`rooms_form_test.go` 覆盖字段高度、策略单选键盘顺序、新建默认值与只读禁止编辑。
+
+```sh
+NIGHTCORD_WEB_OUT=.qa/round27/web node scripts/capture-dm.mjs
+NIGHTCORD_WEB_OUT=.qa/round27/web node scripts/capture-rooms.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round27/native" go test ./internal/desktop -run '^TestDMOptimistic|^TestMainDM|^TestManagedReading|^TestMainRoom|^TestMainManaged' -count=1
+python3 scripts/compare-screenshots.py --root .qa/round27
+```
+
+所有网页参考仍严格校验 main@336554a；截图不是全像素一致的自动判定。公共 CDN 图像也被网页脚本拦截，缺图区域不参与人工图片一致性判断。
+
+若未安装 Playwright 对应浏览器，可在命令前设置 `NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium` 使用本机已安装的 Chromium。

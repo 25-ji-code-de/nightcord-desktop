@@ -105,7 +105,7 @@ func TestMainDMRequestsSendReadHideAndPagination(t *testing.T) {
 	a.dmDraft().Text = "回复 😀"
 	a.dmDraft().ReplyTo = 2
 	a.dmSend()
-	awaitPrivateUI(t, tt, func() bool { return a.dm.job == nil && !a.dm.dirty })
+	awaitPrivateUI(t, tt, func() bool { return a.dm.job == nil && !a.dm.dirty && len(a.dm.outgoing[id]) == 0 })
 	if a.dmDraft().Text != "" || a.dm.messages[len(a.dm.messages)-1].ReplyTo != 2 {
 		t.Fatal("send acknowledgement lost reply or draft")
 	}
@@ -129,6 +129,8 @@ func TestMainDMRequestsSendReadHideAndPagination(t *testing.T) {
 	if len(a.dm.messages) == 0 {
 		t.Fatal("restore did not reload history")
 	}
+	a.flushDMReads()
+	awaitPrivateUI(t, tt, func() bool { return len(a.dm.reads) == 0 })
 	mu.Lock()
 	reads := readCalls
 	mu.Unlock()

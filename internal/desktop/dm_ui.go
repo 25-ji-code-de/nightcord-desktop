@@ -33,6 +33,12 @@ type dmJob struct {
 	kind, id string
 }
 type dmState struct {
+	reads                         map[string]*dmRead
+	readVisible                   bool
+	readConversation              string
+	outgoing                      map[string][]*dmOutgoing
+	syncedSeq                     int64
+	syncInitialized               bool
 	compact                       bool
 	manageOpen, settingsMenuOpen  bool
 	listOnly                      bool
@@ -41,6 +47,7 @@ type dmState struct {
 	jump                          privateHistoryJump
 	readAt                        time.Time
 	focusDraft                    bool
+	focusList, focusThread        bool
 	composer                      ui.Handle
 	expiresAt                     int64
 	toast                         *dmToast
@@ -61,6 +68,8 @@ type dmState struct {
 }
 
 func (a *desktop) closeDM() {
+	a.cancelDMSends()
+	a.cancelDMReads()
 	a.closePrivateImage("dm")
 	if a.privatePicker.source == "dm" {
 		a.privatePicker = privatePickerState{}
@@ -90,6 +99,7 @@ func (a *desktop) openDM() {
 	a.panel = "dm"
 	a.mentionPicker = false
 	a.ensureDM()
+	a.dm.focusList = true
 }
 func (a *desktop) ensureDM() {
 	if a.pass == nil {
@@ -141,11 +151,18 @@ func (a *desktop) dmSelected() *dmConversation {
 	return nil
 }
 func (a *desktop) selectDM(id string) {
-	if a.dm.job != nil {
-		return
+	a.flushDMReads()
+	if job := a.dm.job; job != nil {
+		if a.devFeatures || (job.kind != "refresh" && job.kind != "history" && job.kind != "older" && job.kind != "locate") {
+			return
+		}
+		job.cancel()
+		a.dm.job = nil
+		a.dm.dirty = true
 	}
 	a.privatePicker = privatePickerState{}
-	a.dm.focusDraft = true
+	a.dm.focusDraft = a.devFeatures || !a.dm.compact
+	a.dm.focusThread = !a.devFeatures && a.dm.compact
 	a.dm.listOnly = false
 	a.dm.settingsMenuOpen = false
 	a.dm.jump = privateHistoryJump{}
@@ -159,6 +176,8 @@ func (a *desktop) selectDM(id string) {
 		}
 	}
 	a.dm.historyLoaded = false
+	a.dm.syncedSeq = 0
+	a.dm.syncInitialized = false
 	a.dm.messages = nil
 	a.dm.more = false
 	a.dm.problem = ""
@@ -198,7 +217,9 @@ func (a *desktop) dmDo(kind, id, suffix string, body any) {
 	auth, origin := d.auth, d.origin
 	d.problem = ""
 	after := int64(0)
-	if len(d.messages) > 0 {
+	if !a.devFeatures {
+		after = d.syncedSeq
+	} else if len(d.messages) > 0 {
 		after = d.messages[len(d.messages)-1].Seq
 	}
 	go func() {
@@ -252,6 +273,10 @@ func (a *desktop) dmDo(kind, id, suffix string, body any) {
 	}()
 }
 func (a *desktop) dmSend() {
+	if !a.devFeatures {
+		a.enqueueDM()
+		return
+	}
 	d := &a.dm
 	draft := a.dmDraft()
 	c := a.dmSelected()
@@ -284,6 +309,11 @@ func (a *desktop) mergeDM(messages []dmMessage) {
 		}
 	}
 	sort.Slice(d.messages, func(i, j int) bool { return d.messages[i].Seq < d.messages[j].Seq })
+	if !a.devFeatures {
+		a.reconcileDMSends(d.selected, d.messages)
+		a.advanceDMSync()
+		return
+	}
 	// Only a confirmed sender/clientMessageId pair may clear an uncertain draft.
 	draft := a.dmDraft()
 	for _, m := range d.messages {
@@ -334,6 +364,7 @@ func (a *desktop) pollDM(c *ui.Context) {
 					d.retryAttempt = 0
 					d.mode = e.mode
 					d.status = ""
+					a.flushDMReads()
 					if d.mode == "read-only" {
 						d.status = "私信当前只读"
 					}
@@ -350,6 +381,9 @@ func (a *desktop) pollDM(c *ui.Context) {
 		}
 	}
 noticesDone:
+	if !a.devFeatures && !a.pollDMSends() {
+		return
+	}
 	if d.watch == nil && !d.retryAt.IsZero() && !time.Now().Before(d.retryAt) {
 		a.reconnectDM()
 	}
@@ -414,6 +448,14 @@ noticesDone:
 					a.directMessageAlerts(r.response.Messages)
 				}
 				a.mergeDM(r.response.Messages)
+				if !a.devFeatures && !d.syncInitialized && (job.kind == "history" || job.kind == "refresh") {
+					// The initial page is authoritative, even when an own-send ACK arrived first.
+					d.syncInitialized = true
+					for _, m := range r.response.Messages {
+						d.syncedSeq = max(d.syncedSeq, m.Seq)
+					}
+					a.advanceDMSync()
+				}
 				if r.response.Message != nil {
 					a.mergeDM([]dmMessage{*r.response.Message})
 					d.list.ScrollToEnd()
@@ -442,7 +484,7 @@ noticesDone:
 		d.dirty = false
 		a.dmDo("refresh", d.selected, "", nil)
 	}
-	if d.job == nil && !d.dirty && d.ready && d.historyLoaded && !a.privatePicker.open && a.viewingMessages("dm") && !time.Now().Before(d.readAt) {
+	if a.devFeatures && d.job == nil && !d.dirty && d.ready && d.historyLoaded && !a.privatePicker.open && a.viewingMessages("dm") && !time.Now().Before(d.readAt) {
 		if cv := a.dmSelected(); cv != nil && !cv.Hidden && cv.Unread > 0 && len(d.messages) > 0 {
 			seq := d.messages[len(d.messages)-1].Seq
 			if seq > cv.ReadSeq {
@@ -450,6 +492,9 @@ noticesDone:
 				a.dmDo("read", cv.ID, "/read", map[string]int64{"seq": seq})
 			}
 		}
+	}
+	if !a.devFeatures && !a.pollDMReads(c) {
+		return
 	}
 	c.After(50 * time.Millisecond)
 }

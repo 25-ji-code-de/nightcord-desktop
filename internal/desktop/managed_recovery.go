@@ -19,6 +19,7 @@ func managedTerminal(err error) bool {
 	return false
 }
 func (a *desktop) failManaged(err error) {
+	a.flushManagedReading()
 	a.clearManagedMentions()
 	a.managedChat.jump = privateHistoryJump{}
 	d := &a.managedChat
@@ -31,6 +32,8 @@ func (a *desktop) failManaged(err error) {
 		d.retained = append([]managedMessage(nil), d.messages...)
 	}
 	d.messages = nil
+	d.reading.visible, d.reading.mounted = false, false
+	d.reading.rows = nil
 	d.ready = false
 	d.members = nil
 	d.visibility = visibilityState{}

@@ -36,6 +36,7 @@ func (a *desktop) shutdown() {
 			}
 		}
 		a.resetAlertFeedback()
+		a.drainDMReads()
 		a.cancelOAuth()
 		a.closeAccountFeatures()
 		if a.browser != nil {

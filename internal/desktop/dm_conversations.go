@@ -102,7 +102,11 @@ func (a *desktop) dmConversationList(c *ui.Context, compact bool) {
 				if title == "" {
 					title = "最近会话"
 				}
-				ui.Text(c, title).FontSize(13).FontWeight(500).TextColor(a.theme.TextMuted)
+				heading := ui.Text(c, title).Label("私信筛选标题").TabStop(false).FontSize(13).FontWeight(500).TextColor(a.theme.TextMuted)
+				if d.focusList {
+					heading.Focus()
+					d.focusList = false
+				}
 			})
 		}
 		ui.Scroll(c.Key("dm-conversation-scroll")).TrackScroll(&d.conversationScroll).Grow(1).MinHeight(0).Padding(0, a.mobileSize(8, 12), 16, a.mobileSize(8, 12)).Children(func() {
@@ -119,7 +123,7 @@ func (a *desktop) dmConversationList(c *ui.Context, compact bool) {
 				ui.Text(c, label).FontSize(13).LineHeight(1.8).TextColor(a.theme.TextMuted).Margin(28, 12)
 			}
 			for _, cv := range found {
-				b := ui.ButtonBase(c.Key(cv.ID)).Label("私信会话 "+cv.Peer.ID).FillWidth().MinHeight(a.mobileSize(64, 72)).Padding(10, 8).Radius(a.radius(6)).Disabled(d.job != nil).AccessSelected(d.selected == cv.ID).Transition(hoverMotion(100)).OnClick(func() { a.selectDM(cv.ID) })
+				b := ui.ButtonBase(c.Key(cv.ID)).Label("私信会话 "+cv.Peer.ID).FillWidth().MinHeight(a.mobileSize(64, 72)).Padding(10, 8).Radius(a.radius(6)).Disabled(d.job != nil && (a.devFeatures || d.job.kind != "refresh" && d.job.kind != "history" && d.job.kind != "older" && d.job.kind != "locate")).AccessSelected(d.selected == cv.ID).Transition(hoverMotion(100)).OnClick(func() { a.selectDM(cv.ID) })
 				if d.selected == cv.ID {
 					b.Background(a.colors.canvas)
 				} else if b.Hovered() {

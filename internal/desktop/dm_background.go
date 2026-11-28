@@ -68,6 +68,8 @@ func (a *desktop) dmChanged(cv dmConversation, revision int64, silent bool) {
 			}
 			d.messages = nil
 			d.historyLoaded = false
+			d.syncInitialized = false
+			d.syncedSeq = 0
 		}
 		return
 	}

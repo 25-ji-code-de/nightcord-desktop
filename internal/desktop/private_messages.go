@@ -97,6 +97,11 @@ func (a *desktop) dmMessageRow(c *ui.Context, m dmMessage, previous *dmMessage, 
 
 func (a *desktop) privateLatestButton(c *ui.Context, list *ui.ListState, count int) {
 	if count > 0 && !list.AtEnd() {
-		ui.Button(c, "回到最新消息").AlignSelf(ui.Center).Height(28).FontSize(12).OnClick(func() { list.ScrollToEnd() })
+		ui.Button(c, "回到最新消息").AlignSelf(ui.Center).Height(28).FontSize(12).OnClick(func() {
+			if !a.devFeatures && list == &a.managedChat.list {
+				a.managedChat.reading.engaged = true
+			}
+			list.ScrollToEnd()
+		})
 	}
 }

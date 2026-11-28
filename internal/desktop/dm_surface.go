@@ -15,6 +15,7 @@ func (a *desktop) dmIcon(c *ui.Context, label, icon string) ui.Element {
 	return a.iconButton(c, label, icon, label, a.mobileSize(36, 44), 20).Radius(a.radius(6))
 }
 func (a *desktop) showDMList(filter string) {
+	a.flushDMReads()
 	d := &a.dm
 	if d.filter != filter {
 		d.selected = ""
@@ -27,6 +28,8 @@ func (a *desktop) showDMList(filter string) {
 	d.manageOpen = false
 	d.settingsMenuOpen = false
 	a.closePrivatePicker()
+	d.focusDraft = false
+	d.focusList = true
 }
 func (a *desktop) dmMenu(c *ui.Context, trigger ui.Element, open *bool, body func()) {
 	ui.PopoverBase(c, trigger, open, func(panel ui.Element) {
@@ -53,7 +56,11 @@ func (a *desktop) mainDMListHeader(c *ui.Context, compact bool) {
 		if compact {
 			a.dmIcon(c, "打开导航", "menu").OnClick(func() { a.drawerOpen = true })
 		}
-		ui.Text(c, "私信").FontSize(16).FontWeight(600).Grow(1)
+		title := ui.Text(c, "私信").Label("私信列表标题").TabStop(false).FontSize(16).FontWeight(600).Grow(1)
+		if d.focusList && (d.filter == "" || d.filter == "all") {
+			title.Focus()
+			d.focusList = false
+		}
 		trigger := a.dmIcon(c, "私信管理", "more").OnClick(func() { d.manageOpen = !d.manageOpen })
 		a.dmMenu(c, trigger, &d.manageOpen, func() {
 			a.dmMenuAction(c, "私信请求", "", func() { a.showDMList("requests") })
@@ -127,7 +134,11 @@ func (a *desktop) mainDMThread(c *ui.Context, compact bool) {
 		}
 		a.avatar(c, memberFor(serverUser{ID: cv.Peer.ID, Name: cv.Peer.DisplayName}), 28)
 		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-			ui.Text(c, cv.Peer.DisplayName).FontSize(a.mobileSize(14, 15)).FontWeight(600).SingleLine()
+			title := ui.Text(c, cv.Peer.DisplayName).Label("私信会话标题").TabStop(false).FontSize(a.mobileSize(14, 15)).FontWeight(600).SingleLine()
+			if d.focusThread {
+				title.Focus()
+				d.focusThread = false
+			}
 			label := "私信"
 			if cv.Peer.Username != "" {
 				label = "@" + cv.Peer.Username
@@ -167,11 +178,11 @@ func (a *desktop) mainDMThread(c *ui.Context, compact bool) {
 		a.mainDMRequestCard(c, cv)
 	}
 	a.mainDMLog(c, cv)
-	if len(d.messages) == 0 && cv.State == "accepted" && d.historyLoaded {
+	if len(d.messages) == 0 && len(a.visibleDMSends(cv.ID)) == 0 && cv.State == "accepted" && d.historyLoaded {
 		ui.Text(c, "发一条消息，打个招呼吧。").FontSize(14).Margin(24).TextColor(a.theme.TextMuted)
 	}
 	a.privateJumpBar(c, false)
-	a.privateLatestButton(c, &d.list, len(d.messages))
+	a.privateLatestButton(c, &d.list, len(d.messages)+len(a.visibleDMSends(cv.ID)))
 	if (cv.State == "pending" || cv.State == "rejected") && a.receivedDMRequest(*cv) {
 		a.mainDMRequestActions(c, cv)
 	}
@@ -232,9 +243,16 @@ func (a *desktop) mainDMComposer(c *ui.Context, cv *dmConversation) {
 	draft := a.dmDraft()
 	composer := ui.Column(c).Label("私信输入栏").Padding(a.mobileSize(16, 10), a.mobileSize(24, 12)).Gap(6)
 	composer.Children(func() {
-		a.privateReplyPreview(c, draft, func() { d.focusDraft = true })
-		ui.Column(c).FillWidth().Padding(a.mobileSize(12, 10), a.mobileSize(12, 8), a.mobileSize(6, 4), a.mobileSize(12, 8)).Radius(a.radius(12)).Background(a.colors.composer).Children(func() {
+		box := ui.Column(c).FillWidth().Padding(a.mobileSize(12, 10), a.mobileSize(12, 8), a.mobileSize(6, 4), a.mobileSize(12, 8)).Radius(a.radius(12)).Background(a.colors.composer)
+		if box.FocusWithin() {
+			box.InsetShadow(0, 0, 0, 1, alpha(a.theme.Accent, .35))
+		}
+		box.Children(func() {
+			a.privateReplyPreview(c, draft, func() { d.focusDraft = true })
 			input := ui.TextArea(c, &draft.Text).Bind(&d.composer).Label("私信输入框").Placeholder("写一条私信…").Lines(1, 6).MaxHeight(140).MinHeight(25).FillWidth().Padding(0, 4).FontSize(a.mobileSize(15, 16)).LineHeight(1.65).Background(ui.Transparent).Border(0, ui.Transparent).Disabled(draft.ClientID != "").OnTextKey(func(k ui.TextKey) bool {
+				if a.dmPickerKey(draft, k) {
+					return true
+				}
 				if a.privateCompletionKey(c, draft, k) {
 					return true
 				}
@@ -253,7 +271,11 @@ func (a *desktop) mainDMComposer(c *ui.Context, cv *dmConversation) {
 						label, icon = "选择贴纸", "sticker"
 					}
 					a.dmIcon(c, label, icon).Disabled(draft.ClientID != "" || !d.ready).OnClick(func() {
-						a.privatePicker = privatePickerState{open: true, focus: true, auth: a.pass, source: "dm", id: cv.ID, state: completionState{kind: kind}}
+						if a.privatePicker.open && a.privatePicker.state.kind == kind {
+							a.closePrivatePicker()
+							return
+						}
+						a.privatePicker = privatePickerState{open: true, focus: true, auth: a.pass, source: "dm", id: cv.ID, text: draft.Text, state: completionState{kind: kind}}
 						if kind == "sticker" {
 							a.loadStickers()
 						}
@@ -268,7 +290,7 @@ func (a *desktop) mainDMComposer(c *ui.Context, cv *dmConversation) {
 				if draft.ClientID != "" {
 					label = "重试发送"
 				}
-				a.dmIcon(c, label, "plane").TextColor(a.theme.Accent).Disabled(d.job != nil || !d.ready || strings.TrimSpace(draft.Text) == "" || count > 256).OnClick(a.dmSend)
+				a.dmIcon(c, label, "plane").TextColor(a.theme.Accent).Disabled(!d.ready || strings.TrimSpace(draft.Text) == "" || count > 256).OnClick(a.dmSend)
 			})
 		})
 		if draft.ClientID != "" && d.job == nil {
@@ -277,13 +299,24 @@ func (a *desktop) mainDMComposer(c *ui.Context, cv *dmConversation) {
 		}
 		a.privateCompletionPanel(c, draft, d.composer.Focused(c), composer.FocusWithin())
 	})
+	a.dmMediaPicker(c, composer)
 }
 
 func (a *desktop) mainDMLog(c *ui.Context, cv *dmConversation) {
 	d := &a.dm
-	d.list.Key = func(i int) any { return d.messages[i].Seq }
+	pending := a.visibleDMSends(d.selected)
+	d.list.Key = func(i int) any {
+		if i < len(d.messages) {
+			return d.messages[i].Seq
+		}
+		return pending[i-len(d.messages)].draft.ClientID
+	}
 	d.list.FollowAnimation = &privateFollowMotion
-	ui.List(c.Key("dm-log-"+d.selected), &d.list, len(d.messages), func(i int) {
+	ui.List(c.Key("dm-log-"+d.selected), &d.list, len(d.messages)+len(pending), func(i int) {
+		if i >= len(d.messages) {
+			a.dmOutgoingRow(c, pending[i-len(d.messages)])
+			return
+		}
 		m := d.messages[i]
 		name := cv.Peer.DisplayName
 		own := m.SenderID == d.auth.profile.ID
@@ -295,7 +328,7 @@ func (a *desktop) mainDMLog(c *ui.Context, cv *dmConversation) {
 			previous = &d.messages[i-1]
 		}
 		a.dmMessageRow(c, m, previous, name, own,
-			d.ready && d.job == nil && d.mode == "on" && cv.State == "accepted" && a.dmDraft().ClientID == "",
+			d.ready && d.mode == "on" && cv.State == "accepted" && a.dmDraft().ClientID == "",
 			func() { a.setPrivateReply(a.dmDraft(), m, name); d.focusDraft = true },
 			func() {
 				a.privateQuote(c, m.ReplyTo, d.messages, func(id string) string {

@@ -33,6 +33,7 @@ try {
   await page.goto(origin);
   await page.evaluate(()=>{
    window.ui=new UIManager(new EventBus());ui.setupChatRoom(()=>{},()=>{});ui.setCurrentRoom('nightcord-default');
+   ui.emojiService=new EmojiService();
    ui.eventBus.emit('session:updated',{user:{id:'fixture',displayName:'K',authenticated:false}});
    ui.eventBus.emit('room:synced');
   });
@@ -49,7 +50,7 @@ try {
    dmView.open();
    if(document.querySelector('#navigation-dm').disabled)throw Error('on mode remained disabled');
   });
-  for(const state of ['list','thread','request','hidden','read-only','menu','off']) {
+  for(const state of ['list','thread','request','hidden','read-only','menu','off','pending','picker','reply']) {
    await page.evaluate(state=>{
     const v=dmView,m=v.manager;
     v.settings?.removeAttribute('open');
@@ -59,11 +60,14 @@ try {
     if(state==='hidden')v.select(dmFixture.hidden);
     if(state==='read-only'){m.mode='read-only';v.select(dmFixture.id);}
     if(state==='menu'){m.mode='on';v.select(dmFixture.id);v.panel.querySelector('.dm-settings').open=true;}
+    if(state==='pending'){m.mode='on';m.pending.set(dmFixture.id,[{kind:'text',text:'第一条，正在发送…',clientMessageId:'pending-one',status:'sending'},{kind:'text',text:'第二条等待重试',replyTo:1,clientMessageId:'pending-two',status:'failed',error:'连接中断，发送结果未确认。'}]);v.select(dmFixture.id);}
+    if(state==='picker'){m.pending.clear();v.select(dmFixture.id);v.input.value='保留文字';v.autocomplete.openPicker('emoji');}
+    if(state==='reply'){v.autocomplete.hideList();v.input.value='';v.log.querySelector('.dm-reply-button').click();}
     if(state==='off'){m.mode='off';v.render();if(!document.querySelector('#navigation-dm').disabled)throw Error('off mode enabled');}
    },state);
-   await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
+   await page.mouse.move(width-1,639);if(state!=='picker')await page.evaluate(()=>document.activeElement?.blur());
    await page.screenshot({path:resolve(out,`dm-${state}-${width}.png`)});
-   metrics.push(await page.evaluate(({state,width})=>({state,width,items:[...document.querySelectorAll('.dm-layout,.dm-sidebar,.dm-thread-header,.dm-conversation,.dm-composer,.dm-input,.dm-message')].filter(el=>el.getBoundingClientRect().width).map(el=>{const r=el.getBoundingClientRect();return {label:el.className,x:r.x,y:r.y,w:r.width,h:r.height}})}),{state,width}));
+   metrics.push(await page.evaluate(({state,width})=>({state,width,items:[...document.querySelectorAll('.dm-layout,.dm-sidebar,.dm-thread-header,.dm-conversation,.dm-composer,.dm-input,.dm-message,.dm-picker')].filter(el=>el.getBoundingClientRect().width).map(el=>{const r=el.getBoundingClientRect();return {label:el.className,x:r.x,y:r.y,w:r.width,h:r.height}})}),{state,width}));
   }
   await page.close();
  }

@@ -6,6 +6,18 @@ import (
 	"time"
 )
 
+func (a *desktop) mainDMQuote(c *ui.Context, label string, seq int64) {
+	b := ui.ButtonBase(c).Label(fmt.Sprintf("引用消息 %d", seq)).Tooltip(label).FillWidth().MinWidth(0).
+		Margin(4, 0, 8, 0).Padding(0, 0, 0, 10).BorderWidth(0, 0, 0, 2).BorderColor(a.theme.Accent).
+		OnClick(func() { a.locatePrivateMessage(seq, false) })
+	b.Children(func() {
+		ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Icon(c, icons["message-reply"]).Size(14, 14).Shrink(0).TextColor(a.theme.TextMuted)
+			ui.Text(c, label).FontSize(12).Grow(1).MinWidth(0).SingleLine().TextColor(a.theme.TextMuted)
+		})
+	})
+}
+
 func (a *desktop) mainDMMessageRow(c *ui.Context, m dmMessage, previous *dmMessage, name string, own, canReply bool, reply, quote func()) {
 	newDay, grouped := privateMessageGroup(m, previous)
 	if own && a.pass != nil {
@@ -23,7 +35,8 @@ func (a *desktop) mainDMMessageRow(c *ui.Context, m dmMessage, previous *dmMessa
 		if grouped {
 			vertical = 2
 		}
-		row := ui.Row(c).Label(fmt.Sprintf("私信消息行 %d", m.Seq)).FillWidth().Padding(vertical, a.mobileSize(24, 16)).Gap(10).AlignItems(ui.Start)
+		row := ui.Row(c).Label(fmt.Sprintf("私信消息行 %d", m.Seq)).TabStop(true).FillWidth().Padding(vertical, a.mobileSize(24, 16)).Gap(10).AlignItems(ui.Start)
+		row.OnShortcut(0, ui.KeyEscape, func() { a.dm.composer.Focus(c) })
 		row.ContextMenu(func(menu *ui.Menu) {
 			if menu.Item("回复").Disabled(!canReply).Chosen() {
 				reply()

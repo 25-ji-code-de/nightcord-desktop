@@ -32,6 +32,7 @@ drained:
 	a.pollMessageHighlight(c)
 	a.pollAttachmentAudio(c)
 	a.beginImageMediaFrame(c)
+	a.dm.compact = a.dmCompact(c)
 	a.pollDMConfig(c)
 	a.pollDM(c)
 	if !a.devFeatures && a.panel == "activity" {
@@ -40,6 +41,7 @@ drained:
 	a.pollRooms(c)
 	a.pollManagedChat(c)
 	a.pollPrivateJumps(c)
+	a.observeManagedReading(c)
 	a.pollAlerts(c)
 	if c.Preferences().ReduceMotion {
 		c.DisableAnimations()

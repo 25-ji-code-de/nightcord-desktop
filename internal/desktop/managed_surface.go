@@ -120,6 +120,12 @@ func (a *desktop) mainManagedMessageRow(c *ui.Context, m managedMessage, canRepl
 	}
 	author := memberFor(serverUser{ID: m.Sender.ID, Name: m.Sender.DisplayName, Username: m.Sender.Username, Authenticated: m.Sender.Authenticated, IsMobile: m.Sender.IsMobile})
 	row := ui.Row(c.Key(m.Seq)).Label(fmt.Sprintf("用户房消息 %d", m.Seq)).TabStop(false).FillWidth().Padding(8, pad).Gap(12).AlignItems(ui.Start).Transition(hoverMotion(100))
+	if a.managedChat.reading.rows != nil {
+		a.managedChat.reading.rows[int(m.Seq)] = row.Bounds()
+	}
+	if a.managedChat.reading.pending.ID == int(m.Seq) && a.managedChat.jump.highlight == m.Seq {
+		row.Focus(ui.FocusOptions{PreventScroll: true})
+	}
 	row.ContextMenu(func(menu *ui.Menu) {
 		if menu.Item("回复").Disabled(!canReply).Chosen() {
 			reply()
@@ -140,7 +146,7 @@ func (a *desktop) mainManagedMessageRow(c *ui.Context, m managedMessage, canRepl
 			ui.Row(c).Wrap().Gap(8).AlignItems(ui.Baseline).Children(func() {
 				ui.Text(c, author.name).Label(fmt.Sprintf("消息发送者 %d", m.Seq)).FontSize(nameSize).FontWeight(600)
 				verifiedBadge(c, author.profile)
-				ui.Text(c, time.UnixMilli(m.Timestamp).Local().Format("15:04:05")).FontSize(timeSize).TextColor(a.theme.TextMuted)
+				ui.Text(c, roomTimeLabel(time.UnixMilli(m.Timestamp), c.Now())).FontSize(timeSize).TextColor(a.theme.TextMuted)
 			})
 			if m.ReplyTo > 0 {
 				quote()

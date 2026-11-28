@@ -32,8 +32,9 @@ type completionState struct {
 }
 
 type desktop struct {
-	managedTaskKey string
-	publicTasks    *savedScope
+	managedBookmarks map[string]readingBookmark
+	managedTaskKey   string
+	publicTasks      *savedScope
 	// Off in every application constructor; only archived dev protocol tests opt in.
 	devFeatures                           bool
 	systemSequence                        int

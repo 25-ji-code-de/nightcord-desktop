@@ -11,6 +11,7 @@ import (
 )
 
 type managedChatState struct {
+	reading                                        managedReadingState
 	readMessages                                   map[int]bool
 	visibility                                     visibilityState
 	visibilityRequired                             bool
@@ -47,6 +48,7 @@ type managedChatState struct {
 }
 
 func (a *desktop) closeManagedChat() {
+	a.flushManagedReading()
 	if a.managedChat.auth != nil {
 		a.formatOpen = false
 		a.format = formatEditor{}
@@ -80,6 +82,7 @@ func (a *desktop) openManagedChat(room managedRoom) {
 	if a.pass == nil || !managedRoomID.MatchString(room.ID) {
 		return
 	}
+	a.flushManagedReading()
 	a.suspendPublicRoom()
 	d := &a.managedChat
 	if d.auth != a.pass {
@@ -101,13 +104,16 @@ func (a *desktop) openManagedChat(room managedRoom) {
 			d.expiresAt = 0
 		}
 		d.room = room
+		a.ensureManagedReading()
 		a.reconnectManagedChat()
 	}
 }
 func (a *desktop) reconnectManagedChat() {
+	a.flushManagedReading()
 	a.clearManagedMentions()
 	a.managedChat.jump = privateHistoryJump{}
 	d := &a.managedChat
+	d.reading = managedReadingState{scope: d.reading.scope, chatReadingState: chatReadingState{previous: a.managedBookmarks[d.reading.scope]}}
 	if d.auth == nil {
 		return
 	}
@@ -454,13 +460,20 @@ func (a *desktop) managedChatPanel(c *ui.Context) {
 		}
 		d.list.Key = func(i int) any { return d.messages[i].Seq }
 		d.list.FollowAnimation = &privateFollowMotion
-		ui.List(c.Key("managed-log"), &d.list, len(d.messages), func(i int) {
-			m := d.messages[i]
-			a.managedMessageRow(c, m,
-				d.ready && d.mode == "on" && d.room.Status == "active" && a.managedDraft().ClientID == "",
-				func() { a.setPrivateReply(a.managedDraft(), m.dmMessage, m.Sender.DisplayName); d.focusDraft = true },
-				func() { a.privateQuote(c, m.ReplyTo, a.managedMessages(), a.managedMemberName, &d.list, true) })
-		}).Grow(1).MinHeight(0).Padding(a.mobileSize(16, 12), 0).Gap(2)
+		d.reading.rows = map[int]ui.Rect{}
+		ui.Column(c.Key("managed-log-area")).Grow(1).MinHeight(0).FillWidth().Children(func() {
+			list := ui.List(c.Key("managed-log"), &d.list, len(d.messages), func(i int) {
+				m := d.messages[i]
+				a.managedMessageRow(c, m,
+					d.ready && d.mode == "on" && d.room.Status == "active" && a.managedDraft().ClientID == "",
+					func() { a.setPrivateReply(a.managedDraft(), m.dmMessage, m.Sender.DisplayName); d.focusDraft = true },
+					func() { a.privateQuote(c, m.ReplyTo, a.managedMessages(), a.managedMemberName, &d.list, true) })
+			}).Label("用户房消息列表").Fill().TrackScroll(&d.reading.scroll).Padding(a.mobileSize(16, 12), 0).Gap(2)
+			d.reading.bounds = list.Bounds()
+			if !a.devFeatures {
+				a.managedReadingTab(c)
+			}
+		})
 		a.privateJumpBar(c, true)
 		a.privateLatestButton(c, &d.list, len(d.messages))
 		if !a.devFeatures {

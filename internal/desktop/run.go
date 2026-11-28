@@ -104,7 +104,15 @@ func Run() {
 		})
 		a.window = window
 		window.OnFocus(func() { a.post(func() { a.windowAway = false }) })
-		window.OnBlur(func() { a.post(func() { a.captureReading(); a.persist(); a.windowAway = true }) })
+		window.OnBlur(func() {
+			a.post(func() {
+				a.captureReading()
+				a.flushManagedReading()
+				a.persist()
+				a.flushDMReads()
+				a.windowAway = true
+			})
+		})
 		if err := window.SetIcon(applicationIcon); err != nil {
 			log.Printf("set application icon: %v", err)
 		}

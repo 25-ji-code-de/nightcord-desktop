@@ -16,6 +16,7 @@ type privatePickerState struct {
 	open, focus, reveal  bool
 	auth                 *passSession
 	source, id, category string
+	text                 string
 	state                completionState
 	list                 ui.ListState
 }
@@ -75,6 +76,14 @@ func (a *desktop) privateReplyPreview(c *ui.Context, d *dmDraft, focus func()) {
 	if d.ReplyTo == 0 {
 		return
 	}
+	if !a.devFeatures && a.panel == "dm" {
+		ui.Row(c).Label("正在回复").FillWidth().Gap(8).Margin(0, 0, 12, 0).Padding(0, 0, 8, 4).BorderWidth(0, 0, 1, 0).BorderColor(alpha(a.theme.Text, .12)).AlignItems(ui.Center).Children(func() {
+			ui.Icon(c, icons["message-reply"]).Size(16, 16).TextColor(a.theme.TextMuted)
+			ui.Text(c, d.ReplyLabel).FontSize(12).SingleLine().Grow(1).MinWidth(0).TextColor(a.theme.TextMuted)
+			a.dmIcon(c, "取消回复", "close").OnClick(func() { d.ReplyTo = 0; d.ReplyLabel = ""; focus() })
+		})
+		return
+	}
 	ui.Row(c).Label("正在回复").FillWidth().Gap(8).Padding(8, 12).Radius(a.radius(6)).Background(a.colors.sidebar).Transition(hoverMotion(150)).AlignItems(ui.Center).Children(func() {
 		ui.Text(c, "回复 · "+d.ReplyLabel).FontSize(12).MaxLines(2).Grow(1).MinWidth(0)
 		ui.Button(c, "取消回复").Disabled(d.ClientID != "").OnClick(func() { d.ReplyTo = 0; d.ReplyLabel = ""; focus() })
@@ -92,6 +101,10 @@ func (a *desktop) privateQuote(c *ui.Context, seq int64, messages []dmMessage, n
 			found = true
 			break
 		}
+	}
+	if !managed && !a.devFeatures {
+		a.mainDMQuote(c, label, seq)
+		return
 	}
 	b := ui.ButtonBase(c).Label(fmt.Sprintf("引用消息 %d", seq)).Tooltip(label).FillWidth().Padding(6, 10).BorderWidth(0, 0, 0, 2).BorderColor(a.theme.Accent).Background(alpha(a.theme.Accent, .08)).Radius(a.radius(4))
 	if !found {
@@ -130,6 +143,9 @@ func (a *desktop) pickerDraft() *dmDraft {
 	}
 	if p.source == "dm" {
 		cv := a.dmSelected()
+		if !a.devFeatures && (a.dm.mode != "on" || !a.dm.ready || cv == nil || cv.State != "none" && cv.State != "accepted") {
+			return nil
+		}
 		if cv != nil && !cv.Hidden && cv.ID == p.id && a.dm.auth == p.auth {
 			return a.dmDraft()
 		}
@@ -167,6 +183,9 @@ func (a *desktop) privateMediaDialog(c *ui.Context) {
 	if p.open && (a.pickerDraft() == nil || a.pickerDraft().ClientID != "") {
 		a.closePrivatePicker()
 		return
+	}
+	if !a.devFeatures && p.source == "dm" {
+		return // The main DM composer owns its inline popover.
 	}
 	open := p.open
 	a.dialog(c, "private-media", &open, func(backdrop, panel ui.Element) {

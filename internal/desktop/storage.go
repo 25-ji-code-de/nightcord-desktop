@@ -37,6 +37,7 @@ type savedGuest struct {
 	Cookies  []*http.Cookie `json:"cookies"`
 }
 type savedState struct {
+	ManagedReading map[string]readingBookmark   `json:"managed_reading,omitempty"`
 	Alerts         map[string]*alertPreferences `json:"alerts,omitempty"`
 	Version        int                          `json:"version"`
 	Palette        string                       `json:"palette"`
@@ -104,6 +105,12 @@ func (a *desktop) loadState(path string) error {
 		a.nickname = guest.Nickname
 	}
 	a.alertPreferences = saved.Alerts
+	a.managedBookmarks = map[string]readingBookmark{}
+	for key, p := range saved.ManagedReading {
+		if validReadingBookmark(p) {
+			a.managedBookmarks[key] = p
+		}
+	}
 	a.storagePath = path
 	a.applyAppearance()
 	return nil
@@ -219,7 +226,7 @@ func (a *desktop) persist() {
 	if key != "" {
 		a.scopes[key] = a.snapshotScope()
 	}
-	saved := savedState{Alerts: a.alertPreferences, Version: 2, Palette: a.paletteName, Rounded: a.rounded, ClassicMembers: a.classicMembers, IOSLayout: a.iosLayout, Scopes: a.scopes, Guests: a.guestSessions}
+	saved := savedState{ManagedReading: a.managedBookmarks, Alerts: a.alertPreferences, Version: 2, Palette: a.paletteName, Rounded: a.rounded, ClassicMembers: a.classicMembers, IOSLayout: a.iosLayout, Scopes: a.scopes, Guests: a.guestSessions}
 	data, err := json.MarshalIndent(saved, "", "  ")
 	if err == nil {
 		err = atomicSave(a.storagePath, data)

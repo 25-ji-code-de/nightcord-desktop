@@ -55,6 +55,11 @@ func (a *desktop) mediaPicker(c *ui.Context) {
 	})
 }
 func (a *desktop) mediaPickerContent(c *ui.Context, state *completionState, selectedCategory *string, list *ui.ListState, reveal *bool, choose func(completionOption)) {
+	mainDM := !a.devFeatures && a.privatePicker.open && a.privatePicker.source == "dm"
+	categoryHeight := float32(30)
+	if mainDM {
+		categoryHeight = a.mobileSize(30, 44)
+	}
 	categories := a.mediaCategories(state.kind)
 	valid := false
 	for _, category := range categories {
@@ -80,10 +85,27 @@ func (a *desktop) mediaPickerContent(c *ui.Context, state *completionState, sele
 		return
 	}
 	if grid {
-		ui.ScrollHorizontal(c.Key("media-categories")).Height(47).Shrink(0).Padding(8).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGBA(255, 255, 255, .08)).Children(func() {
+		ui.ScrollHorizontal(c.Key("media-categories")).Height(categoryHeight+17).Shrink(0).Padding(8).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGBA(255, 255, 255, .08)).Children(func() {
 			ui.Row(c).Gap(4).Children(func() {
-				for _, category := range categories {
-					b := ui.ButtonBase(c.Key(category)).Label("分类 "+mediaCategoryName(category)).Shrink(0).Height(30).Padding(5, 9).Radius(a.radius(4)).Center()
+				for index, category := range categories {
+					b := ui.ButtonBase(c.Key(category)).Label("分类 "+mediaCategoryName(category)).Shrink(0).Height(categoryHeight).Padding(5, 9).Radius(a.radius(4)).Center()
+					if mainDM {
+						b.TabStop(category == *selectedCategory).AccessSelected(category == *selectedCategory)
+						if category == *selectedCategory && a.privatePicker.focus {
+							b.Focus()
+							a.privatePicker.focus = false
+						}
+						selectCategory := func(next int) {
+							*selectedCategory = categories[(next+len(categories))%len(categories)]
+							state.selected = 0
+							list.ScrollTo(0, ui.Start)
+							a.privatePicker.focus = true
+						}
+						b.OnShortcut(0, ui.KeyRight, func() { selectCategory(index + 1) })
+						b.OnShortcut(0, ui.KeyLeft, func() { selectCategory(index - 1) })
+						b.OnShortcut(0, ui.KeyHome, func() { selectCategory(0) })
+						b.OnShortcut(0, ui.KeyEnd, func() { selectCategory(len(categories) - 1) })
+					}
 					if category == *selectedCategory || b.Hovered() {
 						b.Background(ui.Hex("#40444B"))
 					}
@@ -103,6 +125,11 @@ func (a *desktop) mediaPickerContent(c *ui.Context, state *completionState, sele
 		rowHeight = 70
 	}
 	rows := (len(options) + columns - 1) / columns
+	maxHeight := float32(292)
+	if mainDM {
+		_, h := c.Size()
+		maxHeight = min(maxHeight, min(float32(360), h*.45)-categoryHeight-19)
+	}
 	if *reveal {
 		list.ScrollTo(state.selected/columns, ui.Center)
 		*reveal = false
@@ -161,5 +188,5 @@ func (a *desktop) mediaPickerContent(c *ui.Context, state *completionState, sele
 				})
 			}
 		})
-	}).Height(min(float32(292), float32(rows)*rowHeight+12)).Padding(8).FillWidth()
+	}).Height(min(maxHeight, float32(rows)*rowHeight+12)).Padding(8).FillWidth()
 }

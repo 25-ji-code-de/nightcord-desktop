@@ -100,7 +100,7 @@ func dmRequest(ctx context.Context, session *passSession, origin, method, path s
 	}
 	res, err := passHTTP().Do(req)
 	if err != nil {
-		return result, errors.New("私信网络请求失败；草稿保留，发送可使用原消息编号重试")
+		return result, errors.New("私信网络请求失败；消息仍保留，可使用原消息编号重试")
 	}
 	defer res.Body.Close()
 	data, err = io.ReadAll(io.LimitReader(res.Body, (1<<20)+1))

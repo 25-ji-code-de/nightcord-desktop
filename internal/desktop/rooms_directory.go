@@ -49,7 +49,7 @@ func (a *desktop) roomDirectory(c *ui.Context) {
 						a.roomButton(c, "创建房间", true).OnClick(func() {
 							r.screen = "create"
 							if r.creation == nil {
-								r.form = roomSettings{Discoverability: "unlisted", JoinPolicy: "open"}
+								r.form = roomSettings{Discoverability: "unlisted", JoinPolicy: "invite", VisibilityPolicy: "hidden"}
 							} else {
 								r.form = r.creation.roomSettings
 							}

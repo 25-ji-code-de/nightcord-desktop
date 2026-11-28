@@ -31,6 +31,11 @@ func mainDMFixture() *desktop {
 	}
 	d.messages = []dmMessage{{Seq: 1, SenderID: "sekai:peer", Timestamp: 1795910400000, Kind: "text", Text: "一起完成今晚的计划。"}, {Seq: 2, SenderID: a.pass.profile.ID, Timestamp: 1795910460000, Kind: "text", Text: "好，我已经准备好了。"}}
 	d.readAt = time.Now().Add(time.Hour)
+	d.syncInitialized = true
+	d.syncedSeq = 2
+	for i := range d.conversations {
+		d.conversations[i].ReadSeq = d.conversations[i].LastSeq
+	}
 	return a
 }
 func TestMainDMModeNavigationAndSurface(t *testing.T) {
@@ -40,8 +45,11 @@ func TestMainDMModeNavigationAndSurface(t *testing.T) {
 			defer a.closeAccountFeatures()
 			tt := ui.NewTester(a.view, width, 640)
 			tt.SetPreferences(ui.Preferences{ReduceMotion: true})
+			messages := append([]dmMessage(nil), a.dm.messages...)
 			for _, state := range []string{"list", "thread", "request", "hidden", "read-only", "menu", "off"} {
 				d := &a.dm
+				d.messages = append([]dmMessage(nil), messages...)
+				d.filter = "all"
 				d.listOnly = state == "list"
 				d.selected = strings.Repeat("a", 64)
 				d.mode = "on"
