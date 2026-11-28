@@ -52,9 +52,9 @@ func TestManagedRichBodyKeepsPrivateActionsInRoom(t *testing.T) {
 	if !tt.HasText("显示剧透") || !tt.HasText("展开代码") {
 		t.Fatal("reveals crossed room boundary")
 	}
-	body = "<$SEKAI:Mention:type=ai;name=Nako:ai:nako>"
+	body = "<$SEKAI:Mention:type=ai;display=Nako:nako>"
 	tt.Frame()
-	click(t, tt, "提及 ai:nako")
+	click(t, tt, "提及 nako")
 	if a.draft != publicDraft || a.managedDraft().Text != body+" " {
 		t.Fatal("AI mention wrote wrong draft", a.managedDraft().Text)
 	}

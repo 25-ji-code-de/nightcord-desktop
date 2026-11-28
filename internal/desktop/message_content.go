@@ -170,18 +170,7 @@ func (a *desktop) inlinePart(c *ui.Context, p sekaiPart, key string, depth int) 
 		a.collectInline(r)
 		ui.RichText(c, r.spans...).Label(p.raw).Tooltip(p.text).DrawObjects(r.draw)
 	case "mention":
-		a.collectText(mentionDisplay(p))
-		link := ui.Link(c, mentionDisplay(p), "").Label("提及 " + p.text).TextColor(a.theme.Accent).TextBackground(alpha(a.theme.Accent, .2)).Radius(a.radius(3))
-		switch strings.ToLower(p.desc["type"]) {
-		case "ai":
-			link.TextColor(ui.Hex("#FFB48A")).TextBackground(ui.RGBA(255, 85, 0, .22))
-		case "all":
-			link.TextColor(ui.Hex("#FECACA")).TextBackground(ui.RGBA(239, 68, 68, .25)).FontWeight(700)
-		case "role":
-			link.TextColor(ui.Hex("#BAE6FD")).TextBackground(ui.RGBA(56, 189, 248, .22))
-		}
-		scope := a.messageScope
-		link.OnClick(func() { a.messageMention(c, p, scope) })
+		a.inlineMention(c, p)
 	case "format":
 		revealKey := a.messageRevealKey(key + "|" + p.raw)
 		text := p.text

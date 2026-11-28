@@ -60,37 +60,45 @@ func (a *desktop) openMessageImage(scope *messageRenderScope, source string) {
 	}
 }
 func (a *desktop) messageMention(c *ui.Context, p sekaiPart, scope *messageRenderScope) {
-	if !scope.valid(a) {
+	if !scope.valid(a) || !mentionInteractive(p) {
 		return
 	}
+	if mentionKind(p) == "ai" {
+		token := "<$SEKAI:Mention:type=ai;display=" + encodeDescription(strings.TrimPrefix(mentionDisplay(p), "@")) + ":" + p.text + "> "
+		if scope == nil {
+			a.insertDraft(token, c)
+		} else {
+			a.insertManagedText(token, c)
+		}
+		return
+	}
+	var resolved member
 	if scope != nil {
 		for _, m := range a.managedChat.members {
 			if m.ID == p.text {
-				a.profile = memberFor(serverUser{ID: m.ID, Name: m.DisplayName, Username: m.Username, Authenticated: m.Authenticated, IsMobile: m.IsMobile})
-				a.profileOpen = true
-				return
+				resolved = memberFor(serverUser{ID: m.ID, Name: m.DisplayName, Username: m.Username, Authenticated: m.Authenticated, IsMobile: m.IsMobile})
+				break
 			}
 		}
 	} else {
-		for _, m := range a.members {
-			if m.id == p.text {
-				a.profile = m
-				a.profileOpen = true
-				return
+		for _, list := range [][]member{a.members, a.knownMembers} {
+			for _, m := range list {
+				if m.id == p.text {
+					resolved = m
+					break
+				}
+			}
+			if resolved.id != "" {
+				break
 			}
 		}
 	}
-	if p.desc["type"] == "all" || p.desc["type"] == "ai" {
-		if scope == nil {
-			a.insertDraft(p.raw+" ", c)
-		} else {
-			a.insertManagedText(p.raw+" ", c)
-		}
-		return
+	if resolved.id == "" {
+		resolved = memberFor(serverUser{ID: p.text, Name: strings.TrimPrefix(mentionDisplay(p), "@")})
 	}
-	name := strings.TrimPrefix(mentionDisplay(p), "@")
-	a.profile = memberFor(serverUser{ID: p.text, Name: name})
+	a.profile = resolved
 	a.profileOpen = true
+	a.voiceOpen = false
 }
 func (a *desktop) insertManagedText(value string, c *ui.Context) {
 	d := a.managedDraft()

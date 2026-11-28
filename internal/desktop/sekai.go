@@ -258,6 +258,9 @@ func mentionDisplay(p sekaiPart) string {
 	if name == "" {
 		name = p.text
 	}
+	if name == "" {
+		name = mentionKind(p)
+	}
 	return "@" + name
 }
 func encodeDescription(value string) string {
