@@ -178,7 +178,13 @@ func (a *desktop) noticeLifetime(c *ui.Context, n *alertNotice, card ui.Element,
 				a.dismissMainNotice(c, n, false)
 			}
 		}
-		c.After(100 * time.Millisecond)
+		if !hovered && !n.focused && n.Remaining > 0 {
+			interval := 100 * time.Millisecond
+			if n.Kind == "reply" && !hidden && !c.Preferences().ReduceMotion {
+				interval = 16 * time.Millisecond
+			}
+			c.After(interval)
+		}
 	}
 	n.tick = now
 }

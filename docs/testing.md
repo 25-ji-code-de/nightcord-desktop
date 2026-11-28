@@ -8,7 +8,7 @@
 ./scripts/go.ps1 fmt ./...
 ./scripts/go.ps1 vet ./...
 ./scripts/go.ps1 test ./...
-./scripts/go.ps1 test -race ./...
+./scripts/go.ps1 test -race ./... -timeout=20m
 python scripts/check-source.py
 ```
 
@@ -305,3 +305,33 @@ go test -race ./internal/desktop -run 'TestProfile|TestGuestProfile' -count=1
 NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round29/web node scripts/capture-profiles.mjs
 NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round29/native" go test ./internal/desktop -run 'TestProfileCaptureAndShortWindow' -count=1
 ```
+
+## 2026-11-29 main 夜间对照复现
+
+第 29 轮始终使用 `main@336554a`，证据索引见 [核对报告](latest-web-audit.md)，每阶段测试结果见 [PROGRESS.md](../PROGRESS.md)。`.qa/round29/comparison.html` 包含本轮 452 组软件截图对照；文件未纳入发布源码。并排图、叠加图和误差数值用于定位差异，不代表通过像素验收。
+
+本轮新增的提醒和私信场景可独立复现：
+
+```sh
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round29/native" go test ./internal/desktop -run 'TestMainNotice|TestDMToast|TestDMMainSelectionCapture|TestDMMainFeedback' -count=1
+NIGHTCORD_WEB_OUT=.qa/round29/web node scripts/capture-main-notices.mjs
+NIGHTCORD_WEB_OUT=.qa/round29/web node scripts/capture-dm-toasts.mjs
+NIGHTCORD_WEB_OUT=.qa/round29/web node scripts/capture-dm-selection.mjs
+NIGHTCORD_WEB_OUT=.qa/round29/web node scripts/capture-dm-feedback.mjs
+python3 scripts/compare-screenshots.py --root .qa/round29
+```
+
+这些脚本运行原样 main 组件，拦截外部请求并阻止 Service Worker；会话、姓名、消息和时间均为夹具。私信提醒脚本还用浏览器模拟时钟验证计时重置和关闭焦点。原生使用 UI 软件渲染、模拟手指／键盘和本机传输替身；未启动真实媒体／音频设备。
+
+纯文本规则的预期值由固定 main 的真实函数生成，避免按桌面实现自证：
+
+```sh
+node scripts/generate-spacing-fixture.mjs
+node scripts/generate-reply-preview-fixture.mjs
+node scripts/generate-notice-preview-fixture.mjs
+go test ./internal/desktop -run 'Test.*Spacing|Test.*Reply.*Oracle|TestMainNoticePreviewOracle' -count=1
+```
+
+查看器和头像捕获需要先生成本机 PNG：先运行 `TestImageViewerMainLayoutAndCapture` 或 `TestProfileAvatarMainCapture` 并设置 `NIGHTCORD_CAPTURE_DIR`，再运行相应 `capture-image-viewer.mjs`／`capture-profile-avatars.mjs`；输出的网页目录必须与原生目录同级。夹具图片不包含真实用户素材。
+
+完整竞态在软件绘制大量窗口时可能超过 Go 默认 10 分钟，应设置 `-timeout=20m`。本轮完整竞态覆盖到 `b29a6c0` 的 1,048 个测试及子用例，之后私信选中、错误布局和提醒刷新使用相应专项竞态及最终全量普通测试验证；不将中途停止的旧修订运行或默认超时记为通过。Windows 主程序与测试程序为交叉编译验证，不能替代 Windows／DPI／输入法或媒体设备验收。

@@ -277,3 +277,42 @@ func TestMainNoticeReplacementKeepsActionAndOwnEscape(t *testing.T) {
 		t.Fatal("hidden timed notice survived main's expiry")
 	}
 }
+
+func TestMainNoticePausedRedrawAndReducedMotion(t *testing.T) {
+	for _, reduced := range []bool{false, true} {
+		t.Run(fmt.Sprint(reduced), func(t *testing.T) {
+			a := navigationFixture()
+			defer a.shutdown()
+			showNoticeFixture(a, "reply")
+			builds := 0
+			tt := ui.NewTesterWith(func(c *ui.Context) { builds++; c.SetTheme(a.theme); a.mainNotificationOverlay(c) }, 1200, 640, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: reduced}})
+			tt.Frame()
+			tt.Move(0, 0)
+			before := builds
+			tt.Advance(time.Second)
+			frames := builds - before
+			if !reduced && frames < 30 {
+				t.Fatal("reply countdown still advances in visible steps", frames)
+			}
+			if reduced && frames > 15 {
+				t.Fatal("reduced motion needlessly animates timer", frames)
+			}
+			r, _ := tt.Find("回复提醒胶囊")
+			tt.Move(r.X+r.W/2, r.Y+r.H/2)
+			tt.Frame()
+			tt.Advance(200 * time.Millisecond)
+			before = builds
+			remaining := a.alerts.reply.Remaining
+			tt.Advance(time.Second)
+			if builds != before || a.alerts.reply.Remaining != remaining {
+				t.Fatal("paused notice keeps repainting or counting down", builds-before)
+			}
+			tt.Move(0, 0)
+			tt.Frame()
+			tt.Advance(200 * time.Millisecond)
+			if a.alerts.reply.Remaining >= remaining {
+				t.Fatal("leaving hover did not restart countdown")
+			}
+		})
+	}
+}
