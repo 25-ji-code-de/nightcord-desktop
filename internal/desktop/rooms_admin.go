@@ -45,9 +45,9 @@ func (a *desktop) guardRoomNavigation(action func()) bool {
 	if a.devFeatures || a.panel != "rooms" || r.admin.bypass {
 		return false
 	}
-	if r.job != nil && r.screen != "list" && r.screen != "" {
+	if r.job != nil && (r.job.action == "directory" || r.screen != "list" && r.screen != "") {
 		switch r.job.action {
-		case "get", "config", "preview", "members", "members-more", "invites":
+		case "get", "config", "preview", "members", "members-more", "invites", "directory":
 			// Loads do not lock navigation. Dropping this job also prevents its
 			// late result from restoring a page the user has already left.
 			r.job.cancel()

@@ -51,6 +51,17 @@ try {
    await page.screenshot({path:resolve(out,`rooms-${state}-${width}.png`)});
    metrics.push(await page.evaluate(({width,state})=>({width,state,items:[...document.querySelectorAll('.rooms-header,.rooms-content,.rooms-intro,.rooms-toolbar,.rooms-card,.rooms-empty,.rooms-button')].filter(el=>el.getBoundingClientRect().width).map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {label:el.className,text:el.textContent,x:r.x,y:r.y,w:r.width,h:r.height,font:s.font,padding:s.padding,gap:s.gap};})}),{width,state}));
   }
+  await page.evaluate(()=>{
+   const m=roomsView.manager; m.fixtureList=m.list;
+   m.list=async()=>({rooms:[{id:'r_11111111111111111111111111111111',name:'深夜作业室',description:'一起完成今晚的计划。',status:'active'}],cursor:'next'});
+   return roomsView.lobby(false,'previous');
+  });
+  await page.getByRole('button',{name:'返回首页',exact:true}).waitFor();
+  await page.evaluate(()=>{roomsView.body.scrollTop=roomsView.body.scrollHeight;document.activeElement?.blur();});
+  await page.mouse.move(width-1,639);
+  await page.screenshot({path:resolve(out,`rooms-pages-${width}.png`)});
+  metrics.push(await page.locator('.rooms-pagination').evaluate((el,width)=>{const r=el.getBoundingClientRect();return {width,state:'directory-pages',x:r.x,y:r.y,w:r.width,h:r.height};},width));
+  await page.evaluate(()=>{roomsView.manager.list=roomsView.manager.fixtureList;return roomsView.lobby();});
   await page.evaluate(()=>roomsView.enter('r_11111111111111111111111111111111'));
   await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
   await page.screenshot({path:resolve(out,`room-entry-login-${width}.png`)});

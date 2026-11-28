@@ -26,7 +26,11 @@ func (a *desktop) roomDirectory(c *ui.Context) {
 				a.iconButton(c, "room-desktop-menu", "menu", "切换成员列表", 36, 20).OnClick(func() { a.drawerOpen = true })
 				ui.Icon(c, icons["rooms"]).Size(20, 20).TextColor(a.colors.icon)
 			}
-			ui.Text(c, "房间大厅").FontSize(a.mobileSize(16, 15)).FontWeight(600).Grow(1).MinWidth(0).SingleLine()
+			title := ui.Text(c, "房间大厅").TabStop(false).FontSize(a.mobileSize(16, 15)).FontWeight(600).Grow(1).MinWidth(0).SingleLine()
+			if r.directory.focusTitle {
+				title.Focus(ui.FocusOptions{PreventScroll: true})
+				r.directory.focusTitle = false
+			}
 			a.roomButton(c, "返回官方频道", false).Background(ui.Transparent).TextColor(a.theme.TextMuted).OnClick(func() { a.goChat(false); a.composer.Focus(c) })
 			a.windowButtons(c)
 		})
@@ -47,6 +51,10 @@ func (a *desktop) roomDirectory(c *ui.Context) {
 					})
 					if r.config.Mode == "on" && r.config.Create {
 						a.roomButton(c, "创建房间", true).OnClick(func() {
+							if r.job != nil && r.job.action == "directory" {
+								r.job.cancel()
+								r.job = nil
+							}
 							r.screen = "create"
 							if r.creation == nil {
 								r.form = roomSettings{Discoverability: "unlisted", JoinPolicy: "invite", VisibilityPolicy: "hidden"}
@@ -62,7 +70,7 @@ func (a *desktop) roomDirectory(c *ui.Context) {
 						if mine {
 							label = "我的房间"
 						}
-						b := ui.ButtonBase(c.Key(label)).Label(label).Height(44).Padding(10, 0).AccessSelected(r.directoryMine == mine).TextColor(a.theme.TextMuted).Transition(hoverMotion(150)).OnClick(func() { r.directoryMine = mine; r.scroll.Y = 0 })
+						b := ui.ButtonBase(c.Key(label)).Label(label).Height(44).Padding(10, 0).AccessSelected(r.directoryMine == mine).TextColor(a.theme.TextMuted).Transition(hoverMotion(150)).OnClick(func() { a.loadRoomDirectory(mine, "", false) })
 						if r.directoryMine == mine {
 							b.TextColor(a.theme.Text).FontWeight(600).BorderWidth(0, 0, 2, 0).BorderColor(a.theme.Accent)
 						} else if b.Hovered() {
@@ -71,7 +79,7 @@ func (a *desktop) roomDirectory(c *ui.Context) {
 						b.Children(func() { ui.Text(c, label).FontSize(13) })
 					}
 					ui.Box(c).Grow(1)
-					a.iconButton(c, "refresh-directory", "room-refresh", "刷新列表", a.mobileSize(36, 44), 20).Disabled(busy).OnClick(func() { a.roomsDo("list", "", nil) })
+					a.iconButton(c, "refresh-directory", "room-refresh", "刷新列表", a.mobileSize(36, 44), 20).Disabled(busy).OnClick(func() { a.loadRoomDirectory(r.directoryMine, "", true) })
 				})
 				heading := "全部公开房间"
 				if r.directoryMine {
@@ -87,7 +95,11 @@ func (a *desktop) roomDirectory(c *ui.Context) {
 					officialCount = 0
 				}
 				for start := 0; start < len(rooms); start += columns {
-					ui.Row(c.Key(start)).FillWidth().Gap(16).AlignItems(ui.Stretch).Margin(0, 0, 16, 0).Children(func() {
+					bottom := float32(0)
+					if start+columns < len(rooms) {
+						bottom = 16
+					}
+					ui.Row(c.Key(start)).FillWidth().Gap(16).AlignItems(ui.Stretch).Margin(0, 0, bottom, 0).Children(func() {
 						for col := 0; col < columns; col++ {
 							i := start + col
 							if i >= len(rooms) {
@@ -99,18 +111,24 @@ func (a *desktop) roomDirectory(c *ui.Context) {
 					})
 				}
 				title, description := "", ""
-				if busy && r.config.Mode == "" {
-					title = "正在加载房间列表…"
+				if busy {
+					ui.Text(c, "正在加载房间列表…").FillWidth().Padding(48, 20).TextAlign(ui.Center).TextColor(a.theme.TextMuted)
 				} else if r.directoryMine && a.pass == nil {
 					title, description = "登录后查看已加入的房间", "请使用 SEKAI Pass 登录以查看房间列表。"
 				} else if r.problem != "" {
 					title, description = "用户房间列表加载失败", r.problem
+					if r.directoryMine {
+						title = "房间列表加载失败"
+					}
 				} else if r.config.Mode == "off" {
 					title, description = "用户房间暂未开放", "当前可通过官方频道参与聊天。"
 				} else if !r.directoryMine && r.config.Mode != "" && !r.config.Discovery {
 					title, description = "用户房间公开展示暂未开放", "可通过邀请链接加入房间，或在「我的房间」中访问已加入的房间。"
 				} else if len(rooms) == 0 {
 					title, description = "暂无公开房间", "当前没有可展示的公开房间，请稍后重试。"
+					if r.config.Mode == "on" && r.config.Create {
+						description = "当前没有可展示的公开房间，可创建房间并邀请成员加入。"
+					}
 					if r.directoryMine {
 						title, description = "尚未加入房间", "可浏览公开房间，或通过房间链接加入。"
 					}
@@ -125,7 +143,19 @@ func (a *desktop) roomDirectory(c *ui.Context) {
 						if r.directoryMine && a.pass == nil {
 							a.roomButton(c, "使用 SEKAI Pass 登录", true).OnClick(a.openConnection)
 						} else if r.problem != "" {
-							a.roomButton(c, "重试", false).Disabled(busy).OnClick(func() { a.roomsDo("list", "", nil) })
+							a.roomButton(c, "重试", false).Disabled(busy).OnClick(func() { a.loadRoomDirectory(r.directoryMine, r.directory.cursor, true) })
+						} else if r.directoryMine && len(rooms) == 0 {
+							a.roomButton(c, "浏览公开房间", false).OnClick(func() { a.loadRoomDirectory(false, "", false) })
+						}
+					})
+				}
+				if !busy && r.directory.loaded && r.problem == "" && (r.directory.cursor != "" || r.directory.next != "") {
+					ui.Row(c).Label("房间分页").FillWidth().Justify(ui.End).Gap(12).Margin(20, 0, 0, 0).Children(func() {
+						if r.directory.cursor != "" {
+							a.roomButton(c, "返回首页", false).OnClick(func() { a.loadRoomDirectory(r.directoryMine, "", false) })
+						}
+						if r.directory.next != "" {
+							a.roomButton(c, "下一页", false).OnClick(func() { a.loadRoomDirectory(r.directoryMine, r.directory.next, false) })
 						}
 					})
 				}

@@ -22,11 +22,13 @@ type roomsResult struct {
 	err          error
 }
 type roomsJob struct {
+	directoryKey       roomDirectoryKey
 	cancel             context.CancelFunc
 	result             chan roomsResult
 	action, id, secret string
 }
 type roomsState struct {
+	directory                                          roomDirectoryState
 	memberCursor                                       string
 	admin                                              roomAdminState
 	policyFocus                                        string
@@ -82,6 +84,9 @@ func (a *desktop) openRoomLobby() {
 	a.rooms.confirm = nil
 	a.roomsEpoch++
 	a.openRooms()
+	if !a.devFeatures && a.rooms.job == nil {
+		a.loadRoomDirectory(false, "", false)
+	}
 }
 
 // Opening settings/members within a room keeps its transport and draft.
@@ -118,6 +123,10 @@ func (a *desktop) openRooms() {
 }
 func (a *desktop) roomsDo(action, id string, body any) {
 	r := &a.rooms
+	if !a.devFeatures && action == "list" {
+		a.loadRoomDirectory(r.directoryMine, "", true)
+		return
+	}
 	if (r.auth == nil && action != "list") || r.job != nil {
 		return
 	}
@@ -248,6 +257,10 @@ func (a *desktop) pollRooms(c *ui.Context) {
 		job := r.job
 		job.cancel()
 		r.job = nil
+		if job.action == "directory" {
+			a.finishRoomDirectory(job, result)
+			return
+		}
 		if !a.devFeatures && result.err == nil && ((job.action == "update" && result.response.Room == nil) || (job.action == "create" && result.response.Room == nil && result.response.RoomID == "")) {
 			result.err = errors.New("操作结果尚未确认，请保留当前资料并重试。")
 		}
@@ -276,6 +289,12 @@ func (a *desktop) pollRooms(c *ui.Context) {
 				a.roomsEpoch++
 			}
 			return
+		}
+		if !a.devFeatures {
+			switch job.action {
+			case "create", "update", "join", "accept", "leave", "kick", "ban", "unban", "transfer", "archive", "delete", "invite", "revoke":
+				r.directory.cache = nil
+			}
 		}
 		r.notice = result.notice
 		if !a.devFeatures {
