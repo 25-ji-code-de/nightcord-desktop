@@ -9,6 +9,15 @@ import (
 
 type roomConfirmation struct{ Room, Action, Account, Name, Title string }
 
+func roomReadAction(action string) bool {
+	switch action {
+	case "list", "directory", "get", "config", "preview", "members", "members-more", "invites":
+		return true
+	default:
+		return false
+	}
+}
+
 func settingsForRoom(r managedRoom) roomSettings {
 	return roomSettings{VisibilityPolicy: r.VisibilityPolicy, Name: r.Name, Description: r.Description, Discoverability: r.Discoverability, JoinPolicy: r.JoinPolicy}
 }
@@ -31,7 +40,7 @@ func (a *desktop) acceptRoomMetadata(room managedRoom) managedRoom {
 		}
 		if r.current.OwnerID != room.OwnerID {
 			r.confirm = nil
-			r.generatedSecret = ""
+			r.generatedSecret, r.generatedInviteID = "", ""
 			r.invites = nil
 		}
 		r.current = &room
@@ -153,4 +162,19 @@ func (a *desktop) roomMemberActions(c *ui.Context, m managedMember, busy bool) {
 }
 func memberMutation(action string) bool {
 	return action == "transfer" || strings.HasPrefix(action, "members/")
+}
+
+func roomMemberActionNotice(action string) string {
+	switch {
+	case action == "transfer":
+		return "房主已转让。"
+	case strings.HasSuffix(action, "/remove"):
+		return "已移出成员。"
+	case strings.HasSuffix(action, "/ban"):
+		return "已禁止该用户加入。"
+	case strings.HasSuffix(action, "/unban"):
+		return "已解除禁止。"
+	default:
+		return ""
+	}
 }

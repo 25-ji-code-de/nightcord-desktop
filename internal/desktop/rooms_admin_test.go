@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -227,6 +228,13 @@ func TestRoomAdminPagesGuardAndConnection(t *testing.T) {
 				t.Fatal("discard dialog should focus cancel")
 			}
 			capturePrivateRound(t, tt, fmt.Sprintf("room-admin-discard-%d", width))
+			click(t, tt, "取消")
+			tt.Frame()
+			if a.rooms.admin.leave != nil || !a.roomFormDirty() || a.rooms.screen != "settings" || a.managedChat.conn != conn {
+				t.Fatal("clicked cancellation failed or lost edits/connection")
+			}
+			a.roomAdminBack()
+			tt.Frame()
 			tt.Key(0, ui.KeyEscape)
 			tt.Frame()
 			if a.rooms.admin.leave != nil || !a.roomFormDirty() || a.rooms.screen != "settings" {
@@ -431,6 +439,22 @@ func TestRoomAdminMembersSearchMenuAndInvites(t *testing.T) {
 				t.Fatal("initial member filter")
 			}
 			capturePrivateRound(t, tt, fmt.Sprintf("room-admin-members-%d", width))
+			click(t, tt, "雪 的成员操作")
+			tt.Move(float32(width-1), 639)
+			tt.Advance(200 * time.Millisecond)
+			capturePrivateRound(t, tt, fmt.Sprintf("room-admin-member-menu-%d", width))
+			click(t, tt, "雪：禁止加入")
+			tt.Move(float32(width-1), 639)
+			tt.Frame()
+			if !tt.Focused("取消操作") {
+				t.Fatal("dangerous confirmation did not focus cancellation")
+			}
+			capturePrivateRound(t, tt, fmt.Sprintf("room-admin-ban-confirm-%d", width))
+			click(t, tt, "取消操作")
+			tt.Frame()
+			if !tt.Focused("雪 的成员操作") || a.rooms.confirm != nil || a.rooms.job != nil {
+				t.Fatal("canceled moderation lost trigger focus or started mutation")
+			}
 			click(t, tt, "搜索成员")
 			tt.Type("yuki")
 			tt.Frame()
@@ -579,6 +603,13 @@ func TestRoomAdminInviteGenerateRevokeAndRetry(t *testing.T) {
 	if a.rooms.screen != "invites" || !tt.HasText("邀请已生成") || a.rooms.generatedSecret == "" {
 		t.Fatal("generated link lost on refresh")
 	}
+	if !tt.Focused("房间链接") {
+		t.Fatal("generated link did not receive keyboard focus")
+	}
+	tt.Key(ui.Cmd, ui.KeyC)
+	if tt.Clipboard() != roomInviteLink(a.rooms.current.ID, a.rooms.generatedSecret) {
+		t.Fatal("generated link was not selected for copying")
+	}
 	a.rooms.scroll.Y = 10000
 	tt.Frame()
 	click(t, tt, "撤销邀请 invite-one")
@@ -596,6 +627,9 @@ func TestRoomAdminInviteGenerateRevokeAndRetry(t *testing.T) {
 	if len(a.rooms.invites) != 0 || a.rooms.generatedSecret != "" || a.rooms.screen != "invites" {
 		t.Fatal("successful revoke did not update page")
 	}
+	if a.rooms.notice != "邀请已撤销。" || !tt.Focused("房间管理标题") {
+		t.Fatal("successful revoke lost feedback or heading focus")
+	}
 }
 
 func TestRoomAdminUnconfirmedSavePreservesDirtyForm(t *testing.T) {
@@ -610,5 +644,36 @@ func TestRoomAdminUnconfirmedSavePreservesDirtyForm(t *testing.T) {
 	tt.Frame()
 	if !a.roomFormDirty() || a.rooms.problem == "" || a.rooms.admin.savedNotice || a.rooms.screen != "settings" {
 		t.Fatal("unconfirmed response marked form saved")
+	}
+}
+
+func TestRoomAdminRevokeKeepsOtherGeneratedInvitation(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "GET" || !strings.HasSuffix(r.URL.Path, "/invites") {
+			t.Error("unexpected request", r.Method, r.URL.Path)
+		}
+		json.NewEncoder(w).Encode(roomsResponse{Invites: []roomInvite{{ID: "new-invite", MaxUses: 1, ExpiresAt: 1795910400000}}})
+	}))
+	defer server.Close()
+	a := roomAdminFixture()
+	defer a.closeAccountFeatures()
+	a.pass.server = server.URL
+	a.roomAdminPage("invites")
+	a.rooms.generatedSecret = strings.Repeat("a", 64)
+	a.rooms.generatedInviteID = "new-invite"
+	job := &roomsJob{action: "invites/old-invite/revoke", id: a.rooms.current.ID, cancel: func() {}, result: make(chan roomsResult, 1)}
+	job.result <- roomsResult{}
+	a.rooms.job = job
+	tt := ui.NewTester(a.view, 760, 640)
+	awaitPrivateUI(t, tt, func() bool { return a.rooms.job == nil })
+	if a.rooms.generatedSecret != strings.Repeat("a", 64) || a.rooms.generatedInviteID != "new-invite" || !tt.HasText("邀请已生成") {
+		t.Fatal("revoking an older invitation erased the new link")
+	}
+	if a.rooms.notice != "邀请已撤销。" || !tt.Focused("房间管理标题") {
+		t.Fatal("revoke completion lost feedback/focus")
+	}
+	a.roomAdminPage("detail")
+	if a.rooms.generatedSecret != "" || a.rooms.generatedInviteID != "" {
+		t.Fatal("leaving invitation page retained link identity")
 	}
 }

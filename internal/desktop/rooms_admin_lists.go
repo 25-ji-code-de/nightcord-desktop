@@ -156,13 +156,19 @@ func (a *desktop) roomAdminMember(c *ui.Context, m managedMember) {
 			panel.Label("成员操作菜单").Width(180).Padding(6).Radius(a.radius(8)).Background(a.roomPanelColor()).Border(1, alpha(a.theme.Text, .2)).Shadow(0, 8, 24, 0, ui.RGBA(0, 0, 0, .3)).Children(func() {
 				ui.Scroll(c).MaxHeight(max(float32(44), min(float32(320), available)-14)).Children(func() {
 					ui.Column(c).FillWidth().Children(func() {
-						option := func(label string, disabled bool, action func()) {
-							a.roomButton(c, label, false).Label(m.DisplayName + "：" + label).FillWidth().TextAlign(ui.Start).MinHeight(44).Shrink(0).Background(ui.Transparent).Disabled(disabled).OnClick(func() { r.admin.memberMenu = ""; action() })
+						option := func(label string, disabled, danger bool, action func()) {
+							b := a.roomButton(c, label, false).Label(m.DisplayName + "：" + label).FillWidth().TextAlign(ui.Start).MinHeight(44).Shrink(0).Background(ui.Transparent).Disabled(disabled).OnClick(func() { r.admin.memberMenu = ""; action() })
+							if b.Hovered() {
+								b.Background(alpha(a.theme.Text, .08))
+							}
+							if danger {
+								b.TextColor(mix(a.theme.Text, ui.Hex("#E57373"), .45))
+							}
 						}
 						busy := r.job != nil
 						if m.Status == "active" {
 							if r.current.Status == "active" && r.config.Mode == "on" {
-								option("提及", busy, func() {
+								option("提及", busy, false, func() {
 									a.openManagedChat(*r.current)
 									draft := a.managedDraft()
 									if draft.ClientID == "" {
@@ -171,7 +177,7 @@ func (a *desktop) roomAdminMember(c *ui.Context, m managedMember) {
 									}
 								})
 							}
-							option("发私信", busy || a.dmMode() != "on", func() { a.createDMFrom(person, r.current.ID, "managed") })
+							option("发私信", busy || a.dmMode() != "on", false, func() { a.createDMFrom(person, r.current.ID, "managed") })
 							a.followMemberIn(c, person, a.alertScopeFor("room-chat", r.current.ID))
 						}
 						if r.role == "owner" && r.config.Mode == "on" && m.ID != r.current.OwnerID {
@@ -180,7 +186,7 @@ func (a *desktop) roomAdminMember(c *ui.Context, m managedMember) {
 								actions = [][2]string{{"unban", "解除禁止"}}
 							}
 							for _, action := range actions {
-								option(action[1], busy || action[0] == "transfer" && r.current.Status != "active", func() { a.askRoomAction(action[0], m.ID, m.DisplayName, action[1]) })
+								option(action[1], busy || action[0] == "transfer" && r.current.Status != "active", action[0] == "remove" || action[0] == "ban", func() { a.askRoomAction(action[0], m.ID, m.DisplayName, action[1]) })
 							}
 						}
 					})
@@ -216,7 +222,7 @@ func (a *desktop) roomAdminInvites(c *ui.Context) {
 					ui.Text(c, fmt.Sprintf("已使用 %d / %d 次", invite.Uses, invite.MaxUses)).FontSize(12).TextColor(a.theme.TextMuted)
 					ui.Text(c, time.UnixMilli(invite.ExpiresAt).Local().Format("2006/01/02 15:04:05")+" 到期").FontSize(12).TextColor(a.theme.TextMuted).Wrap()
 				})
-				a.roomButton(c, "撤销邀请", false).Label("撤销邀请 " + invite.ID).Disabled(r.job != nil || r.config.Mode != "on").OnClick(func() {
+				a.roomDangerButton(c, "撤销邀请").Label("撤销邀请 " + invite.ID).Disabled(r.job != nil || r.config.Mode != "on").OnClick(func() {
 					a.askRoomAction("invites/"+url.PathEscape(invite.ID)+"/revoke", "", "此邀请", "撤销邀请")
 				})
 			})

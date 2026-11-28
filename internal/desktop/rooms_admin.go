@@ -17,6 +17,7 @@ type roomAdminState struct {
 	leave                   func()
 	bypass                  bool
 	focusTitle              bool
+	focusInvite             bool
 }
 
 func (a *desktop) roomPanelColor() ui.Color {
@@ -46,13 +47,12 @@ func (a *desktop) guardRoomNavigation(action func()) bool {
 		return false
 	}
 	if r.job != nil && (r.job.action == "directory" || r.screen != "list" && r.screen != "") {
-		switch r.job.action {
-		case "get", "config", "preview", "members", "members-more", "invites", "directory":
+		if roomReadAction(r.job.action) {
 			// Loads do not lock navigation. Dropping this job also prevents its
 			// late result from restoring a page the user has already left.
 			r.job.cancel()
 			r.job = nil
-		default:
+		} else {
 			r.notice = "正在处理，请稍候。"
 			return true
 		}
@@ -62,7 +62,7 @@ func (a *desktop) guardRoomNavigation(action func()) bool {
 			r.joinSecret, r.previewSecret, r.joinID, r.enterID = "", "", "", ""
 		}
 		a.roomDestination = nil
-		r.generatedSecret = ""
+		r.generatedSecret, r.generatedInviteID = "", ""
 		r.admin.memberMenu = ""
 		return false
 	}
@@ -76,7 +76,7 @@ func (a *desktop) roomAdminPage(page string) {
 	}
 	r.screen = page
 	r.scroll = ui.ScrollState{}
-	r.generatedSecret = ""
+	r.generatedSecret, r.generatedInviteID = "", ""
 	r.problem, r.notice = "", ""
 	r.admin.page = ""
 	if page == "settings" && r.current != nil {
@@ -131,7 +131,7 @@ func (a *desktop) roomDiscardDialog(c *ui.Context) {
 				ui.Text(c, "放弃未保存的修改？").FontSize(20).FontWeight(600).LineHeight(1.4).Wrap()
 				ui.Text(c, "离开后，本次修改将不会保存。").FontSize(14).LineHeight(1.7).TextColor(a.theme.TextMuted).Wrap()
 				ui.Row(c).Gap(12).Margin(12, 0, 0, 0).Justify(ui.End).Children(func() {
-					a.roomButton(c, "取消", false).MinHeight(44).OnClick(func() { open = false })
+					a.roomButton(c, "取消", false).MinHeight(44).OnClick(func() { r.admin.leave = nil })
 					a.roomButton(c, "放弃修改", true).MinHeight(44).OnClick(func() {
 						next := r.admin.leave
 						r.admin.leave = nil
@@ -276,7 +276,10 @@ func (a *desktop) roomAdminFeedback(c *ui.Context) {
 		text = r.problem
 	}
 	if text != "" {
-		ui.Text(c, text).Label("房间操作反馈").Role(ui.RoleStatus).FillWidth().FontSize(13).LineHeight(1.7).Padding(10, 12).BorderWidth(0, 0, 0, 2).BorderColor(a.theme.Accent).Background(alpha(a.theme.Text, .04)).Wrap()
+		feedback := ui.Text(c, text).Label("房间操作反馈").Role(ui.RoleStatus).FillWidth().FontSize(13).LineHeight(1.7).Padding(10, 12).BorderWidth(0, 0, 0, 2).BorderColor(a.theme.Accent).Background(alpha(a.colors.sidebar, .6)).Wrap()
+		if r.problem != "" {
+			feedback.Role(ui.RoleAlert).BorderColor(ui.Hex("#E57373"))
+		}
 	}
 }
 func (a *desktop) roomSavebar(c *ui.Context) {
@@ -341,7 +344,7 @@ func (a *desktop) roomSavebar(c *ui.Context) {
 	})
 }
 func (a *desktop) roomSection(c *ui.Context, title, description string, body func()) {
-	ui.Column(c).Label(title + "分区").FillWidth().Gap(16).Children(func() {
+	ui.Column(c.Key("room-section-" + title)).Label(title + "分区").FillWidth().Gap(16).Children(func() {
 		ui.Column(c).Gap(6).Children(func() {
 			ui.Text(c, title).FontSize(15).FontWeight(600).LineHeight(1.5)
 			if description != "" {
@@ -452,19 +455,23 @@ func (a *desktop) roomDetails(c *ui.Context) {
 	})
 	if r.role == "member" {
 		a.roomSection(c, "退出房间", "退出后将无法查看消息，重新加入需满足房间的加入条件。", func() {
-			a.roomButton(c, "退出房间", false).Disabled(r.job != nil).OnClick(func() {
+			a.roomDangerButton(c, "退出房间").Disabled(r.job != nil).OnClick(func() {
 				r.confirm = &roomConfirmation{Room: room.ID, Action: "leave", Name: room.Name, Title: "退出房间"}
 			})
 		})
 	}
 }
 func (a *desktop) roomShare(c *ui.Context, value string) {
-	row := ui.Row(c).FillWidth().Gap(8)
+	row := ui.Row(c.Key("room-share")).FillWidth().Gap(8)
 	if a.mobile {
 		row.Column().AlignItems(ui.Start)
 	}
 	row.Children(func() {
-		ui.TextInput(c, &value).Label("房间链接").ReadOnly(true).MinWidth(0).FillWidth().MinHeight(44).FontSize(13).Padding(10, 12).Background(a.colors.composer)
+		input := ui.TextInput(c, &value).Label("房间链接").ReadOnly(true).MinWidth(0).FillWidth().MinHeight(44).FontSize(13).Padding(10, 12).Background(a.colors.composer)
+		if a.rooms.screen == "invites" && a.rooms.admin.focusInvite {
+			input.Focus().SetTextSelection(0, len(value))
+			a.rooms.admin.focusInvite = false
+		}
 		a.roomButton(c, "复制链接", false).MinHeight(44).OnClick(func() { c.Services().WriteClipboard(value); a.rooms.notice = "链接已复制。" })
 	})
 }
@@ -486,12 +493,18 @@ func (a *desktop) roomAdminLink(c *ui.Context, title, description, icon string, 
 }
 func (a *desktop) roomArchiveSection(c *ui.Context) {
 	r := &a.rooms
-	a.roomSection(c, "归档房间", "归档后停止加入和发送消息，现有成员仍可阅读历史。此操作无法撤销。", func() {
-		a.roomButton(c, "归档房间", false).MinHeight(44).Disabled(r.job != nil || r.config.Mode != "on" || r.current.Status != "active").OnClick(func() {
-			action := func() { a.askRoomAction("archive", "", r.current.Name, "归档房间") }
-			if !a.guardRoomNavigation(action) {
-				action()
-			}
+	description := "归档后停止加入和发送消息，现有成员仍可阅读历史。此操作无法撤销。"
+	if r.current.Status == "archived" {
+		description = "此房间已归档。现有成员可继续查看历史消息，无法发送消息或邀请新成员。"
+	}
+	ui.Column(c).FillWidth().Padding(24, 0, 0, 0).BorderWidth(1, 0, 0, 0).BorderColor(alpha(a.theme.Text, .12)).Children(func() {
+		a.roomSection(c, "归档房间", description, func() {
+			a.roomDangerButton(c, "归档房间").Disabled(r.job != nil || r.config.Mode != "on" || r.current.Status != "active").OnClick(func() {
+				action := func() { a.askRoomAction("archive", "", r.current.Name, "归档房间") }
+				if !a.guardRoomNavigation(action) {
+					action()
+				}
+			})
 		})
 	})
 }

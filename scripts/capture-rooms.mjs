@@ -185,6 +185,16 @@ try {
   await page.evaluate(()=>roomsView.settings.members());
   await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
   await page.screenshot({path:resolve(out,`room-admin-members-${width}.png`)});
+  await page.getByLabel('雪 的成员操作',{exact:true}).click();
+  await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
+  await page.screenshot({path:resolve(out,`room-admin-member-menu-${width}.png`)});
+  metrics.push(await page.locator('.room-member-actions').evaluateAll((nodes,width)=>({width,state:'member-menu',items:nodes.filter(el=>el.getBoundingClientRect().width).flatMap(el=>[el,...el.querySelectorAll('button')]).map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {text:el.textContent,x:r.x,y:r.y,w:r.width,h:r.height,color:s.color,background:s.backgroundColor,border:s.borderColor}})}),width));
+  await page.getByRole('button',{name:'禁止加入',exact:true}).last().click();
+  await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
+  await page.screenshot({path:resolve(out,`room-admin-ban-confirm-${width}.png`)});
+  metrics.push(await page.locator('.room-confirm').evaluate((el,width)=>{const r=el.getBoundingClientRect();return {width,state:'ban-confirm',x:r.x,y:r.y,w:r.width,h:r.height};},width));
+  await page.getByRole('button',{name:'取消',exact:true}).click();
+
   await page.getByRole('button',{name:'禁止加入',exact:true}).click();
   await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
   await page.screenshot({path:resolve(out,`room-admin-banned-${width}.png`)});

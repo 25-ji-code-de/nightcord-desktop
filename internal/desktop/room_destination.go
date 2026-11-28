@@ -28,7 +28,7 @@ func (a *desktop) enterRoomDestination(id, secret string) {
 	r.admin = roomAdminState{}
 	r.current, r.confirm = nil, nil
 	r.screen, r.role, r.problem, r.notice = "entry", "", "", ""
-	r.joinID, r.joinSecret, r.previewSecret, r.generatedSecret = id, "", "", ""
+	r.joinID, r.joinSecret, r.previewSecret, r.generatedSecret, r.generatedInviteID = id, "", "", "", ""
 	r.enterID = id
 	a.panel, a.loginOpen, a.drawerOpen = "rooms", false, false
 	a.roomDestination = &roomDestination{id: id, secret: secret, server: strings.TrimRight(a.serverURL, "/"), origin: r.origin}

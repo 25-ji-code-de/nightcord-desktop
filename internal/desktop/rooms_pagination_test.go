@@ -189,3 +189,68 @@ func TestDirectoryPageScreenshots(t *testing.T) {
 		})
 	}
 }
+
+// Dynamic member/invitation writes must invalidate every cached category/page,
+// while reads and rejected mutations continue using the still-valid snapshot.
+func TestDirectoryRefreshAfterRoomManagement(t *testing.T) {
+	for _, tc := range []struct {
+		action           string
+		fail, invalidate bool
+	}{
+		{"members/sekai:peer/remove", false, true}, {"members/sekai:peer/ban", false, true},
+		{"members/sekai:peer/unban", false, true}, {"transfer", false, true},
+		{"invites/invite-id/revoke", false, true}, {"invite", false, true},
+		{"members", false, false}, {"invites", false, false}, {"get", false, false},
+		{"members/sekai:peer/ban", true, false}, {"invites/invite-id/revoke", true, false},
+	} {
+		t.Run(fmt.Sprintf("%s-fail-%t", tc.action, tc.fail), func(t *testing.T) {
+			var lists atomic.Int32
+			a := roomAdminFixture()
+			defer a.closeAccountFeatures()
+			room := *a.rooms.current
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/api/rooms" {
+					lists.Add(1)
+					json.NewEncoder(w).Encode(roomsResponse{Rooms: []managedRoom{{ID: room.ID, Name: "新目录"}}})
+					return
+				}
+				if tc.fail && r.Method == "POST" {
+					w.WriteHeader(503)
+					fmt.Fprint(w, `{"code":"unavailable"}`)
+					return
+				}
+				json.NewEncoder(w).Encode(roomsResponse{Room: &room, Role: "owner", Members: []managedMember{}, Invites: []roomInvite{}})
+			}))
+			defer server.Close()
+			a.pass.server = server.URL
+			a.serverURL = server.URL
+			a.rooms.config.Discovery = true
+			a.rooms.directory.cache = map[roomDirectoryKey]roomDirectoryPage{
+				{mine: false}:                {rooms: []managedRoom{{ID: room.ID, Name: "旧目录"}}, at: time.Now()},
+				{mine: true, cursor: "next"}: {rooms: []managedRoom{room}, at: time.Now()},
+			}
+			a.roomsDo(tc.action, room.ID, map[string]any{})
+			tt := ui.NewTester(a.view, 760, 640)
+			tt.SetPreferences(ui.Preferences{ReduceMotion: true})
+			awaitPrivateUI(t, tt, func() bool { return a.rooms.job == nil })
+			if tc.fail && a.rooms.problem == "" {
+				t.Fatal("rejected write lost feedback")
+			}
+			if tc.invalidate && len(a.rooms.directory.cache) != 0 {
+				t.Fatal("write left stale directory pages")
+			}
+			if tc.invalidate && memberMutation(tc.action) && (a.rooms.notice != roomMemberActionNotice(tc.action) || !tt.Focused("房间管理标题")) {
+				t.Fatal("member refresh lost success feedback/focus")
+			}
+			a.loadRoomDirectory(false, "", false)
+			awaitPrivateUI(t, tt, func() bool { return a.rooms.job == nil })
+			wantName, wantRequests := "旧目录", int32(0)
+			if tc.invalidate {
+				wantName, wantRequests = "新目录", 1
+			}
+			if lists.Load() != wantRequests || len(a.rooms.public) != 1 || a.rooms.public[0].Name != wantName {
+				t.Fatal("directory did not reflect management outcome", lists.Load(), a.rooms.public, a.rooms.problem)
+			}
+		})
+	}
+}

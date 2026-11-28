@@ -22,6 +22,7 @@ type roomsResult struct {
 	err          error
 }
 type roomsJob struct {
+	noticeAfterLoad    string
 	directoryKey       roomDirectoryKey
 	cancel             context.CancelFunc
 	result             chan roomsResult
@@ -51,6 +52,7 @@ type roomsState struct {
 	members                                            []managedMember
 	invites                                            []roomInvite
 	syncing                                            bool
+	generatedInviteID                                  string
 }
 
 func (a *desktop) closeRooms() {
@@ -80,7 +82,7 @@ func (a *desktop) openRoomLobby() {
 	a.rooms.directoryMine = false
 	a.rooms.current = nil
 	a.rooms.screen, a.rooms.role = "list", ""
-	a.rooms.generatedSecret, a.rooms.previewSecret, a.rooms.joinSecret = "", "", ""
+	a.rooms.generatedSecret, a.rooms.generatedInviteID, a.rooms.previewSecret, a.rooms.joinSecret = "", "", "", ""
 	a.rooms.confirm = nil
 	a.roomsEpoch++
 	a.openRooms()
@@ -261,6 +263,11 @@ func (a *desktop) pollRooms(c *ui.Context) {
 			a.finishRoomDirectory(job, result)
 			return
 		}
+		if !a.devFeatures && result.err == nil && !roomReadAction(job.action) {
+			// Even an incomplete success payload may have changed the directory.
+			// Dynamic member/invitation endpoint IDs are writes as well.
+			r.directory.cache = nil
+		}
 		if !a.devFeatures && result.err == nil && ((job.action == "update" && result.response.Room == nil) || (job.action == "create" && result.response.Room == nil && result.response.RoomID == "")) {
 			result.err = errors.New("操作结果尚未确认，请保留当前资料并重试。")
 		}
@@ -279,7 +286,7 @@ func (a *desktop) pollRooms(c *ui.Context) {
 				r.role = ""
 				r.members = nil
 				r.invites = nil
-				r.generatedSecret = ""
+				r.generatedSecret, r.generatedInviteID = "", ""
 				r.previewSecret = ""
 				r.joinSecret = ""
 				r.joinID = ""
@@ -290,13 +297,11 @@ func (a *desktop) pollRooms(c *ui.Context) {
 			}
 			return
 		}
-		if !a.devFeatures {
-			switch job.action {
-			case "create", "update", "join", "accept", "leave", "kick", "ban", "unban", "transfer", "archive", "delete", "invite", "revoke":
-				r.directory.cache = nil
-			}
-		}
 		r.notice = result.notice
+		if job.noticeAfterLoad != "" {
+			r.notice = job.noticeAfterLoad
+			r.admin.focusTitle = true
+		}
 		if !a.devFeatures {
 			r.confirm = nil
 		}
@@ -354,7 +359,7 @@ func (a *desktop) pollRooms(c *ui.Context) {
 			}
 			r.current = nil
 			r.role = ""
-			r.generatedSecret = ""
+			r.generatedSecret, r.generatedInviteID = "", ""
 			r.previewSecret = ""
 			r.members = nil
 			r.invites = nil
@@ -412,9 +417,11 @@ func (a *desktop) pollRooms(c *ui.Context) {
 		}
 		if job.action == "invite" && result.response.Secret != "" {
 			r.generatedSecret = result.response.Secret
+			r.generatedInviteID = result.response.InviteID
 			r.screen = "detail"
 			if !a.devFeatures {
 				r.screen = "invites"
+				r.admin.focusInvite = true
 				a.roomsDo("invites", job.id, nil)
 			}
 		}
@@ -422,9 +429,12 @@ func (a *desktop) pollRooms(c *ui.Context) {
 			if !a.devFeatures {
 				r.screen = "members"
 			}
-			r.generatedSecret = ""
+			r.generatedSecret, r.generatedInviteID = "", ""
 			r.invites = nil
 			a.roomsDo("members", job.id, nil)
+			if !a.devFeatures && r.job != nil {
+				r.job.noticeAfterLoad = roomMemberActionNotice(job.action)
+			}
 		}
 		if job.action == "archive" {
 			if !a.devFeatures {
@@ -432,15 +442,20 @@ func (a *desktop) pollRooms(c *ui.Context) {
 				r.admin.saved = r.form
 				r.notice = "房间已归档。"
 			}
-			r.generatedSecret = ""
+			r.generatedSecret, r.generatedInviteID = "", ""
 			r.invites = nil
 		}
 		if strings.HasSuffix(job.action, "/revoke") {
 			if !a.devFeatures {
 				r.screen = "invites"
 			}
-			r.generatedSecret = ""
+			if r.generatedInviteID == "" || job.action == "invites/"+url.PathEscape(r.generatedInviteID)+"/revoke" {
+				r.generatedSecret, r.generatedInviteID = "", ""
+			}
 			a.roomsDo("invites", job.id, nil)
+			if !a.devFeatures && r.job != nil {
+				r.job.noticeAfterLoad = "邀请已撤销。"
+			}
 		}
 	default:
 		c.After(50 * time.Millisecond)
@@ -539,7 +554,7 @@ func (a *desktop) roomsPanel(c *ui.Context) {
 				ui.Button(c, "返回房间列表").Disabled(busy).OnClick(func() {
 					a.closeManagedChat()
 					r.current = nil
-					r.generatedSecret = ""
+					r.generatedSecret, r.generatedInviteID = "", ""
 					r.previewSecret = ""
 					r.joinSecret = ""
 					a.roomsEpoch++
@@ -571,7 +586,7 @@ func (a *desktop) roomsPanel(c *ui.Context) {
 				ui.Row(c).Gap(8).Wrap().Children(func() {
 					ui.Button(c, "复制房间 ID").OnClick(func() { c.Services().WriteClipboard(room.ID) })
 					ui.Text(c, map[string]string{"owner": "房主", "member": "成员", "": "尚未加入"}[r.role]+" · "+map[string]string{"active": "开放中", "archived": "已归档"}[room.Status]).FontSize(12)
-					ui.Button(c, "重新读取资料").Disabled(busy).OnClick(func() { r.generatedSecret = ""; a.roomsDo("get", room.ID, nil) })
+					ui.Button(c, "重新读取资料").Disabled(busy).OnClick(func() { r.generatedSecret, r.generatedInviteID = "", ""; a.roomsDo("get", room.ID, nil) })
 				})
 				if r.screen == "preview" {
 					ui.PrimaryButton(c, "确认使用邀请加入").Disabled(!write).OnClick(func() { a.roomsDo("accept", room.ID, map[string]string{"secret": r.previewSecret}) })
