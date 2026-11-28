@@ -124,18 +124,29 @@ func (a *desktop) viewingMessages(source string) bool {
 var alertLiterals = regexp.MustCompile("(?s)```.*?(?:```|$)|`[^`\\n]*`|(?m)^\\s*>[^\\n]*")
 
 func (a *desktop) messageAlertReasons(m message) []string {
-	if m.system || len(a.members) == 0 || m.author.id == a.members[0].id || m.sender != nil || strings.HasPrefix(m.author.id, "ai:") {
+	self := ""
+	if !a.devFeatures && a.managedChat.auth != nil {
+		self = a.managedChat.auth.profile.ID
+	} else if len(a.members) > 0 {
+		self = a.members[0].id
+	}
+	if m.system || self == "" || m.author.id == self || m.sender != nil || strings.HasPrefix(m.author.id, "ai:") {
 		return nil
 	}
 	body := alertLiterals.ReplaceAllString(m.body, "")
 	ids, all := a.messageMentions(body)
+	if !a.devFeatures && a.managedChat.auth != nil {
+		profile := a.managedChat.auth.profile
+		local := &desktop{members: []member{memberFor(serverUser{ID: profile.ID, Name: profile.DisplayName})}}
+		ids, all = local.messageMentions(body)
+	}
 	// Stored bindings preserve identity across display-name changes. Literal
 	// examples are excluded before considering legacy name matches.
 	ids = append(ids, m.mentions...)
 	all = all || m.everyone
 	reasons := []string{}
 	for _, id := range ids {
-		if id == a.members[0].id {
+		if id == self {
 			reasons = append(reasons, "mention")
 			break
 		}
@@ -149,7 +160,7 @@ func (a *desktop) messageAlertReasons(m message) []string {
 			continue
 		}
 		for _, original := range a.toolMessages() {
-			if original.id == id && original.author.id == a.members[0].id {
+			if original.id == id && original.author.id == self {
 				reasons = append(reasons, "reply")
 				break
 			}

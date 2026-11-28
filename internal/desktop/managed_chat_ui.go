@@ -13,6 +13,7 @@ import (
 type managedChatState struct {
 	reading                                        managedReadingState
 	readMessages                                   map[int]bool
+	readScope                                      string
 	visibility                                     visibilityState
 	visibilityRequired                             bool
 	visibilityChoice, visibilityRequest            string

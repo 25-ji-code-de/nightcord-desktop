@@ -38,6 +38,7 @@ type desktop struct {
 	roomDestination  *roomDestination
 	roleplay         roleplayState
 	managedBookmarks map[string]readingBookmark
+	managedInbox     map[string]map[int]bool
 	managedTaskKey   string
 	publicTasks      *savedScope
 	// Off in every application constructor; only archived dev protocol tests opt in.

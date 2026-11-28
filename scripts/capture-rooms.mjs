@@ -82,6 +82,19 @@ try {
   await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
   await page.screenshot({path:resolve(out,`main-managed-${width}.png`)});
   await page.evaluate(()=>{
+   const m=roomsView.manager,first=m.messages.get(1);
+   m.messages=new Map([[1,{...first,text:'<$SEKAI:Mention:type=user;name=K:sekai:self> 一起完成今晚的计划。'}]]);
+   roomsView.renderRoom();
+   window.inboxFeatures=new SidebarFeatures(ui);ui.sidebarFeatures=inboxFeatures;inboxFeatures.open('inbox');
+  });
+  for(const state of ['unread','read']) {
+   if(state==='read')await page.getByRole('button',{name:'标为已读',exact:true}).click();
+   await page.evaluate(()=>document.activeElement?.blur());await page.mouse.move(width-1,639);
+   await page.screenshot({path:resolve(out,`managed-inbox-${state}-${width}.png`)});
+  }
+  await page.evaluate(()=>{inboxFeatures.close();});
+
+  await page.evaluate(()=>{
    const m=roomsView.manager;
    const first=m.messages.get(1);
    m.messages=new Map([[1,{...first,text:'**一起创作** · <$SEKAI:Mention:type=user;name=雪:sekai:peer>\n> 保留引用\n普通文字 ||秘密||\n<$SEKAI:Code:lang=go;collapse=true:fmt.Println(1)>'}]]);

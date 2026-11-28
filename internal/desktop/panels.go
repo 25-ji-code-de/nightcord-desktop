@@ -34,6 +34,9 @@ func (a *desktop) panelFrame(c *ui.Context, key, title, icon string, body func()
 			scroll.TrackScroll(&a.taskPanelScroll)
 		}
 		scroll.Children(func() {
+			if a.storageError != "" {
+				ui.Text(c, "本地存储不可用或数据无法读取，改动仅在当前窗口保留。").Label("工具存储提示").Role(ui.RoleStatus).FontSize(13).LineHeight(1.6).TextColor(a.theme.Text).Margin(16, a.mobileSize(28, 20), 0, a.mobileSize(28, 20)).Padding(10, 12).BorderWidth(0, 0, 0, 2).BorderColor(a.theme.Accent).Background(alpha(a.theme.Accent, .08)).Wrap()
+			}
 			ui.Column(c).FillWidth().MaxWidth(1040).Padding(a.mobileSize(24, 20), a.mobileSize(28, 20), a.mobileSize(40, 24), a.mobileSize(28, 20)).Children(body)
 		})
 	})
@@ -144,7 +147,7 @@ func (a *desktop) resultCard(c *ui.Context, m message, inbox bool) {
 				label = "标为未读"
 			}
 			// The web button is inline and its baseline adds 6.5 px to the row.
-			read := a.toolButton(c, label).Label(fmt.Sprintf("已读 %d", m.id)).Height(a.mobileSize(28, 40)).FontSize(11).Margin(-1.5, 0, 8, 48).AlignSelf(ui.Start).OnClick(func() {
+			read := a.toolButton(c, label).Label(fmt.Sprintf("已读 %d", m.id)).Height(28).FontSize(11).Margin(-1.5, 0, 8, 48).AlignSelf(ui.Start).OnClick(func() {
 				a.toolReadMessages()[m.id] = !a.toolReadMessages()[m.id]
 				a.persist()
 				if a.unreadOnly {
@@ -159,24 +162,32 @@ func (a *desktop) resultCard(c *ui.Context, m message, inbox bool) {
 func (a *desktop) inboxPanel(c *ui.Context) {
 	a.panelFrame(c, "inbox", "收件箱", "envelope", func() {
 		ui.Text(c, "回复与提及你的消息，都在这里。").FontSize(13).LineHeight(1.6).TextColor(a.theme.TextMuted).Margin(0, 0, 20, 0)
-		ui.Row(c).Wrap().Gap(12).AlignItems(ui.Center).Justify(ui.SpaceBetween).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGBA(255, 255, 255, .12)).Children(func() {
-			ui.Row(c).Gap(20).Children(func() {
-				a.filterTab(c, "全部提醒", !a.unreadOnly, func() { a.unreadOnly = false }).Bind(&a.inboxFilterHandle)
-				a.filterTab(c, "只看未读", a.unreadOnly, func() { a.unreadOnly = true }).Label("仅看未读")
+		ui.Column(c).FillWidth().MinWidth(0).Gap(12).Children(func() {
+			ui.Row(c).FillWidth().Wrap().GapX(16).GapY(8).AlignItems(ui.Center).Justify(ui.SpaceBetween).BorderWidth(0, 0, 1, 0).BorderColor(alpha(a.settingsLineColor(), .12)).Children(func() {
+				ui.Row(c).Label("阅读状态").Role(ui.RoleGroup).Wrap().GapX(20).GapY(8).Children(func() {
+					a.filterTab(c, "全部提醒", !a.unreadOnly, func() { a.unreadOnly = false }).Height(a.mobileSize(40, 44)).Bind(&a.inboxFilterHandle)
+					a.filterTab(c, "只看未读", a.unreadOnly, func() { a.unreadOnly = true }).Height(a.mobileSize(40, 44)).Label("仅看未读")
+				})
+				a.toolButton(c, "全部标为已读").Height(a.mobileSize(32, 44)).Disabled(a.unreadCount() == 0).OnClick(func() {
+					for _, m := range a.toolMessages() {
+						if a.isMention(m) {
+							a.toolReadMessages()[m.id] = true
+						}
+					}
+					a.persist()
+					a.inboxFilterHandle.Focus(c)
+				})
 			})
-			ui.Row(c).Wrap().Gap(20).Children(func() {
+			ui.Row(c).Label("提醒类型").Role(ui.RoleGroup).FillWidth().Wrap().Gap(8).Children(func() {
 				for _, item := range []struct{ key, label string }{{"", "所有类型"}, {"mention", "@ 我"}, {"reply", "回复我"}, {"everyone", "全体提及"}} {
-					a.filterTab(c, item.label, a.inboxKind == item.key, func() { a.inboxKind = item.key })
-				}
-			})
-			a.toolButton(c, "全部标为已读").Disabled(a.unreadCount() == 0).OnClick(func() {
-				for _, m := range a.toolMessages() {
-					if a.isMention(m) {
-						a.toolReadMessages()[m.id] = true
+					selected := a.inboxKind == item.key
+					button := a.toolButton(c, item.label).Checked(selected).FontSize(13).MinWidth(a.mobileSize(0, 44)).Height(a.mobileSize(32, 44)).Padding(6, 10).Background(alpha(a.settingsLineColor(), .04)).OnClick(func() { a.inboxKind = item.key })
+					if selected {
+						button.TextColor(a.theme.Text).Background(alpha(a.theme.Accent, .14))
+					} else if button.Hovered() {
+						button.Background(alpha(a.settingsLineColor(), .08))
 					}
 				}
-				a.persist()
-				a.inboxFilterHandle.Focus(c)
 			})
 		})
 

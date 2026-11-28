@@ -48,10 +48,7 @@ func (a *desktop) toolReadMessages() map[int]bool {
 	if a.devFeatures || a.managedChat.auth == nil {
 		return a.readMessages
 	}
-	if a.managedChat.readMessages == nil {
-		a.managedChat.readMessages = map[int]bool{}
-	}
-	return a.managedChat.readMessages
+	return a.managedInboxReads()
 }
 func (a *desktop) managedHeader(c *ui.Context) {
 	d := &a.managedChat

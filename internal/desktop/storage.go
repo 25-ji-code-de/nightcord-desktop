@@ -42,6 +42,7 @@ type savedGuest struct {
 type savedState struct {
 	Roleplay       roleplaySettings             `json:"roleplay,omitempty"`
 	ManagedReading map[string]readingBookmark   `json:"managed_reading,omitempty"`
+	ManagedInbox   map[string]map[int]bool      `json:"managed_inbox,omitempty"`
 	Alerts         map[string]*alertPreferences `json:"alerts,omitempty"`
 	Version        int                          `json:"version"`
 	Palette        string                       `json:"palette"`
@@ -111,6 +112,13 @@ func (a *desktop) loadState(path string) error {
 	a.roleplay.restore(saved.Roleplay)
 	a.alertPreferences = saved.Alerts
 	a.managedBookmarks = map[string]readingBookmark{}
+	a.managedInbox = map[string]map[int]bool{}
+	for key, read := range saved.ManagedInbox {
+		if validScopeKey(key) {
+			trimInboxReads(read)
+			a.managedInbox[key] = read
+		}
+	}
 	for key, p := range saved.ManagedReading {
 		if validReadingBookmark(p) {
 			a.managedBookmarks[key] = p
@@ -222,6 +230,9 @@ func (a *desktop) snapshotScope() savedScope {
 	return s
 }
 func (a *desktop) persist() {
+	for _, read := range a.managedInbox {
+		trimInboxReads(read)
+	}
 	if a.managedTaskKey != "" {
 		a.scopes[a.managedTaskKey] = a.taskSnapshot()
 	}
@@ -235,7 +246,7 @@ func (a *desktop) persist() {
 	if key != "" {
 		a.scopes[key] = a.snapshotScope()
 	}
-	saved := savedState{Roleplay: a.roleplay.roleplaySettings, ManagedReading: a.managedBookmarks, Alerts: a.alertPreferences, Version: 2, Palette: a.paletteName, Rounded: a.rounded, ClassicMembers: a.classicMembers, IOSLayout: a.iosLayout, Scopes: a.scopes, Guests: a.guestSessions}
+	saved := savedState{Roleplay: a.roleplay.roleplaySettings, ManagedInbox: a.managedInbox, ManagedReading: a.managedBookmarks, Alerts: a.alertPreferences, Version: 2, Palette: a.paletteName, Rounded: a.rounded, ClassicMembers: a.classicMembers, IOSLayout: a.iosLayout, Scopes: a.scopes, Guests: a.guestSessions}
 	data, err := json.MarshalIndent(saved, "", "  ")
 	if err == nil {
 		err = atomicSave(a.storagePath, data)
