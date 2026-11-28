@@ -36,7 +36,9 @@ func (a *desktop) imageMessage(c *ui.Context, source string, p sekaiPart) {
 		columnWidth = max(w, 180)
 	}
 	ui.Column(c).Width(columnWidth).MaxWidthPercent(100).Gap(4).Children(func() {
-		picture := ui.ButtonBase(c).Label("预览图片").Tooltip("打开图片查看器").Width(w).MaxWidthPercent(100).AspectRatio(w / h).Radius(a.radius(8)).Clip().Background(a.colors.sidebar).OnClick(func() { a.openMessageImage(scope, source) })
+		picture := ui.ButtonBase(c).Label("预览图片").Tooltip("打开图片查看器").Width(w).MaxWidthPercent(100).AspectRatio(w / h).Radius(a.radius(8)).Clip().Background(a.colors.sidebar)
+		trigger := ui.Local(picture, "viewer-focus", func() ui.Handle { return ui.Handle{} })
+		picture.Bind(trigger).OnClick(func() { a.openMessageImage(scope, source, *trigger) })
 		id := picture.ID()
 		picture.OnUnmount(func() {
 			if a.inlineAnimation != nil && a.inlineAnimation.id == id {

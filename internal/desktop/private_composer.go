@@ -292,7 +292,9 @@ func (a *desktop) privateMessageBody(c *ui.Context, m dmMessage, managed bool) {
 			return
 		}
 		w, h := stickerSize(src, true, true)
-		box := ui.ButtonBase(c).Label("贴纸 "+m.Text).Tooltip("查看贴纸 · "+m.Text).Size(w, h).OnClick(func() { a.openImage(srcURL, true) }).Transition(ui.ElementTransition{Duration: 150 * time.Millisecond})
+		box := ui.ButtonBase(c).Label("贴纸 "+m.Text).Tooltip("查看贴纸 · "+m.Text).Size(w, h).Transition(ui.ElementTransition{Duration: 150 * time.Millisecond})
+		trigger := ui.Local(box, "viewer-focus", func() ui.Handle { return ui.Handle{} })
+		box.Bind(trigger).OnClick(func() { a.openImage(srcURL, true, *trigger) })
 		if box.Hovered() {
 			box.Scale(1.02, 1.02)
 		}

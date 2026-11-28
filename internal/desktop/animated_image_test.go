@@ -102,6 +102,7 @@ func TestAnimatedViewerPlayback(t *testing.T) {
 				defer a.clearImageAnimation()
 				tt := ui.NewTester(a.view, width, 540)
 				waitForImage(t, tt, "查看中的图片")
+				tt.Advance(500 * time.Millisecond) // Let the viewer entrance finish before comparing decoded frames.
 				click(t, tt, "图片选项")
 				click(t, tt, "播放动图")
 				awaitPrivateUI(t, tt, func() bool { return a.imageView.animation != nil && a.imageView.animation.player != nil })

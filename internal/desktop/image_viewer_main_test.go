@@ -303,3 +303,191 @@ func TestImageViewerScopedSave(t *testing.T) {
 		})
 	}
 }
+
+func TestImageViewerMotionAndBackgroundDrag(t *testing.T) {
+	server, _ := viewerFixtureServer(t)
+	a := navigationFixture()
+	a.openImage(server.URL+"/motion.png", false)
+	tt := ui.NewTester(a.view, 1200, 640)
+	waitForImage(t, tt, "查看中的图片")
+	initial, _ := tt.Find("查看中的图片")
+	tt.Advance(100 * time.Millisecond)
+	entering, _ := tt.Find("查看中的图片")
+	tt.Advance(400 * time.Millisecond)
+	settled, _ := tt.Find("查看中的图片")
+	if !(initial.W < entering.W && entering.W < settled.W) {
+		t.Fatal("image entrance did not interpolate", initial, entering, settled)
+	}
+	a.setImageZoom(1.1)
+	tt.Frame()
+	before, _ := tt.Find("查看中的图片")
+	tt.Advance(50 * time.Millisecond)
+	during, _ := tt.Find("查看中的图片")
+	tt.Advance(200 * time.Millisecond)
+	after, _ := tt.Find("查看中的图片")
+	if !(before.W < during.W && during.W < after.W) {
+		t.Fatal("zoom transition missing", before, during, after)
+	}
+	a.rotateImage(1)
+	tt.Frame()
+	tt.Advance(40 * time.Millisecond)
+	turning, _ := tt.Find("查看中的图片")
+	tt.Advance(220 * time.Millisecond)
+	turned, _ := tt.Find("查看中的图片")
+	if turning == turned {
+		t.Fatal("rotation snapped")
+	}
+	// Main allows a drag starting on empty canvas, not only the image itself.
+	a.resetImageView()
+	a.setImageZoom(1.1)
+	tt.Frame()
+	tt.Advance(250 * time.Millisecond)
+	tt.Press(10, 220)
+	tt.Move(70, 250)
+	tt.Release(70, 250)
+	tt.Frame()
+	if a.imageView.pan != (ui.Point{X: 60, Y: 30}) {
+		t.Fatal("empty canvas drag", a.imageView.pan)
+	}
+	tt.SetPreferences(ui.Preferences{ReduceMotion: true})
+	a.resetImageView()
+	tt.Frame()
+	instant, _ := tt.Find("查看中的图片")
+	if instant.W != settled.W || instant.H != settled.H {
+		t.Fatal("reduced motion did not finish transform", instant, settled)
+	}
+	a.setImageZoom(1.1)
+	tt.Frame()
+	instant, _ = tt.Find("查看中的图片")
+	if math.Abs(float64(instant.W-settled.W*1.1)) > 1 {
+		t.Fatal("reduced motion zoom lagged", instant)
+	}
+}
+func TestImageViewerShortOptionsAndFocusReturn(t *testing.T) {
+	server, _ := viewerFixtureServer(t)
+	for _, width := range []int{320, 760} {
+		t.Run(fmt.Sprint(width), func(t *testing.T) {
+			a := newDesktop()
+			a.browser = &recordingBrowser{}
+			var trigger ui.Handle
+			tt := ui.NewTesterWith(func(c *ui.Context) {
+				ui.Button(c, "打开夹具图片").Bind(&trigger).OnClick(func() { a.openImage(server.URL+"/short.png", false, trigger) })
+				a.imageDialog(c)
+			}, width, 220, ui.TesterOptions{})
+			tt.Key(0, ui.KeyTab)
+			click(t, tt, "打开夹具图片")
+			waitForImage(t, tt, "查看中的图片")
+			tt.Advance(500 * time.Millisecond)
+			click(t, tt, "图片选项")
+			reached := false
+			for i := 0; i < 20; i++ {
+				n, ok := tt.AccessByRole(ui.RoleButton, "播放动图")
+				if ok && n.Focused {
+					reached = true
+					break
+				}
+				tt.Key(0, ui.KeyTab)
+			}
+			if !reached {
+				t.Fatal("short options cannot reach playback with Tab")
+			}
+			r, ok := tt.Find("播放动图")
+			if !ok || r.Y < 0 || r.Y+r.H > 220 {
+				t.Fatal("focused option outside short viewport", r)
+			}
+			tt.Key(0, ui.KeyEscape)
+			if a.imageView.more || !a.imageOpen {
+				t.Fatal("options escape")
+			}
+			tt.Key(0, ui.KeyEscape)
+			tt.Frame()
+			if a.imageOpen || !tt.Focused("打开夹具图片") {
+				t.Fatal("trigger focus not restored")
+			}
+		})
+	}
+}
+func TestImageViewerAnimationCompletesWithOptionsHidden(t *testing.T) {
+	data := animatedFixture(t, "gif")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write(data) }))
+	defer server.Close()
+	a := newDesktop()
+	a.openImage(server.URL+"/animated.gif", false)
+	defer a.clearImageAnimation()
+	tt := ui.NewTester(a.view, 760, 640)
+	waitForImage(t, tt, "查看中的图片")
+	a.startImageAnimation()
+	a.imageView.more = false
+	awaitPrivateUI(t, tt, func() bool { return a.imageView.animation != nil && a.imageView.animation.player != nil })
+	if a.imageView.more || !tt.HasText("查看中的图片") {
+		t.Fatal("hidden options lost animation result")
+	}
+}
+
+func TestImageViewerLoadingAndReducedMotion(t *testing.T) {
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-release:
+		case <-r.Context().Done():
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(testMediaPNG())
+	}))
+	defer server.Close()
+	defer close(release)
+	for _, width := range []int{320, 360, 760, 1200} {
+		t.Run(fmt.Sprint(width), func(t *testing.T) {
+			a := navigationFixture()
+			a.openImage(server.URL+"/fixture.png", false)
+			tt := ui.NewTester(a.view, width, 640)
+			r, ok := tt.Find("正在加载图片…")
+			if !ok || r.W != 58 || r.H != 58 || r.X != float32(width)/2-29 || r.Y != 291 {
+				t.Fatal("main loading indicator geometry", r)
+			}
+			tt.Advance(100 * time.Millisecond)
+			moving := tt.Image()
+			tt.SetPreferences(ui.Preferences{ReduceMotion: true})
+			tt.Frame()
+			still := tt.Image()
+			if bytes.Equal(moving.Pix, still.Pix) {
+				t.Fatal("loading indicator did not rotate")
+			}
+			tt.Move(float32(width-1), 0)
+			capturePrivateRound(t, tt, fmt.Sprintf("viewer-loading-%d", width))
+			tt.Advance(100 * time.Millisecond)
+			if r, _ := tt.Find("正在加载图片…"); r.W != 58 {
+				t.Fatal("loading moved under reduced motion")
+			}
+			a.imageOpen = false
+			tt.Frame()
+		})
+	}
+}
+func TestImageViewerFocusDoesNotCrossRooms(t *testing.T) {
+	server, _ := viewerFixtureServer(t)
+	a := newDesktop()
+	var trigger, other ui.Handle
+	show := true
+	tt := ui.NewTester(func(c *ui.Context) {
+		if show {
+			ui.Button(c.Key("trigger"), "图片触发").Bind(&trigger).OnClick(func() { a.openImage(server.URL+"/focus.png", false, trigger) })
+		}
+		ui.Button(c.Key("other"), "其它房间").Bind(&other)
+		a.imageDialog(c)
+	}, 760, 640)
+	click(t, tt, "图片触发")
+	waitForImage(t, tt, "查看中的图片")
+	a.roomName = "另一个房间"
+	show = false
+	a.imageOpen = false
+	other.Focus()
+	tt.Frame()
+	tt.Frame()
+	show = true
+	tt.Frame()
+	if tt.Focused("图片触发") {
+		t.Fatal("old room opener stole focus")
+	}
+}

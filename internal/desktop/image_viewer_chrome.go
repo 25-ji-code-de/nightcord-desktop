@@ -81,7 +81,11 @@ func (a *desktop) imageViewerChrome(c *ui.Context, panel ui.Element) {
 		close.Focus()
 		v.mounted = true
 	}
-	close.Opacity(close.Animate("visible", opacity, 200*time.Millisecond))
+	closeVisible := close.Animate("visible", opacity, 200*time.Millisecond)
+	close.Opacity(closeVisible)
+	if hidden {
+		close.Scale(.8, .8)
+	}
 	more := a.viewerButton(c, "图片选项", "more", 44, 20, hidden).Absolute().Top(20).Left(20).Background(ui.RGBA(30, 25, 40, .6)).OnClick(func() { v.more = !v.more; v.lastActive = c.Now() })
 	more.Opacity(more.Animate("visible", opacity, 200*time.Millisecond))
 	a.viewerOptions(c)
@@ -132,7 +136,12 @@ func (a *desktop) viewerButton(c *ui.Context, label, icon string, size, glyph fl
 	}
 	z := b.Animate("scale", scale, 200*time.Millisecond)
 	b.Scale(z, z)
-	return b.Children(func() { ui.Icon(c, viewerIcons[icon]).Size(glyph, glyph).TextColor(ui.Hex("#FFFFFF")) })
+	angle := float32(0)
+	if label == "关闭图片" && b.Hovered() && !c.Preferences().ReduceMotion {
+		angle = 90
+	}
+	rotation := b.Animate("close-rotation", angle, 200*time.Millisecond)
+	return b.Children(func() { ui.Icon(c, viewerIcons[icon]).Size(glyph, glyph).TextColor(ui.Hex("#FFFFFF")).Rotate(rotation) })
 }
 func (a *desktop) viewerOptions(c *ui.Context) {
 	v := &a.imageView
@@ -143,6 +152,9 @@ func (a *desktop) viewerOptions(c *ui.Context) {
 	ui.Column(c.Key("image-options")).Label("图片原生选项").Absolute().Top(72).Left(20).Width(min(float32(300), w-40)).MaxHeight(h-90).Padding(12).Radius(a.radius(12)).Background(ui.Hex("#1E1928")).Border(1, ui.RGBA(255, 255, 255, .12)).ZIndex(2).Children(func() {
 		ui.Scroll(c).MaxHeight(h - 116).Children(func() {
 			ui.Column(c).FillWidth().Gap(8).Children(func() {
+				if v.width > 0 && v.height > 0 {
+					ui.Text(c, fmt.Sprintf("%.0f × %.0f 像素", v.width, v.height)).FontSize(12).TextColor(a.theme.TextMuted)
+				}
 				ui.Button(c, "适应窗口").FillWidth().Selected(!v.original).OnClick(func() { v.original = false; a.setImageZoom(1) })
 				ui.Button(c, "原尺寸").Label("图片原尺寸").FillWidth().Selected(v.original).OnClick(func() { v.original = true; a.setImageZoom(1) })
 				a.webLink(c, "打开原图", a.imageURL)
@@ -165,3 +177,17 @@ var viewerIcons = func() map[string]*ui.SVG {
 	}
 	return out
 }()
+
+func (a *desktop) viewerLoading(c *ui.Context) {
+	e := ui.Box(c.Key("image-spinner")).Label("正在加载图片…").Role(ui.RoleStatus).Size(58, 58).Center()
+	angle := float32(0)
+	if !c.Preferences().ReduceMotion {
+		angle = e.Loop("spin", 800*time.Millisecond, ui.Linear) * 360
+	}
+	e.Children(func() {
+		ui.Box(c).Size(58, 58).Radius(29).Border(4, ui.RGBA(255, 255, 255, .1))
+		ui.Icon(c, viewerLoadingIcon).Absolute().Size(58, 58).Rotate(angle).TextColor(ui.Hex("#A78BFA"))
+	})
+}
+
+var viewerLoadingIcon = ui.MustParseSVG([]byte(`<svg viewBox="0 0 58 58" fill="none"><path d="M9.908 9.908A27 27 0 0 1 48.092 9.908" stroke="currentColor" stroke-width="4"/></svg>`))

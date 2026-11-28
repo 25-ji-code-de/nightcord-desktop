@@ -58,8 +58,10 @@ func (a *desktop) stickerBlock(c *ui.Context, p sekaiPart) {
 		return
 	}
 	w, h := stickerSize(src, true, descBool(p, "library"))
-	box := ui.ButtonBase(c).Label(p.raw).Tooltip("查看贴纸 · "+p.text).OnClick(func() { a.openMessageImage(scope, source) }).Size(w, h).AlignSelf(ui.Start).Margin(0, 0, 4, 0).Radius(a.radius(4)).
+	box := ui.ButtonBase(c).Label(p.raw).Tooltip("查看贴纸 · "+p.text).Size(w, h).AlignSelf(ui.Start).Margin(0, 0, 4, 0).Radius(a.radius(4)).
 		Transition(ui.ElementTransition{Duration: 200 * time.Millisecond})
+	trigger := ui.Local(box, "viewer-focus", func() ui.Handle { return ui.Handle{} })
+	box.Bind(trigger).OnClick(func() { a.openMessageImage(scope, source, *trigger) })
 	if box.Hovered() {
 		box.Scale(1.02, 1.02)
 	}

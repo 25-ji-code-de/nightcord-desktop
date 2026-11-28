@@ -1,7 +1,6 @@
 package desktop
 
 import (
-	"fmt"
 	"math"
 	"time"
 
@@ -9,13 +8,18 @@ import (
 )
 
 type imageViewState struct {
+	returnTo                    ui.Handle
+	returnScope                 string
+	returnAuth                  *passSession
 	more                        bool
 	lastActive                  time.Time
+	entryStarted                time.Time
 	keyboard, dragging, mounted bool
 	controlFocused, hidden      bool
 	pointer                     ui.Point
 	closeButton, downloadButton ui.Handle
 	zoom                        float32
+	width, height               float32
 	turns                       int
 	original                    bool
 	animation                   *imageAnimation
@@ -36,14 +40,17 @@ func (a *desktop) resetImageView() {
 	a.setImageZoom(1)
 }
 
-func (a *desktop) openImage(url string, private bool) {
+func (a *desktop) openImage(url string, private bool, trigger ...ui.Handle) {
 	a.clearImageAnimation()
 	a.clearInlineAnimation()
 	if a.imageView.source != "" {
 		a.forgetImageMedia(a.imageURL)
 	}
 	a.imageURL, a.imageOpen = url, true
-	a.imageView = imageViewState{zoom: 1}
+	a.imageView = imageViewState{zoom: 1, returnScope: a.currentAlertScope(), returnAuth: a.pass}
+	if len(trigger) > 0 {
+		a.imageView.returnTo = trigger[0]
+	}
 	if private {
 		a.imageView.auth, a.imageView.source = a.pass, a.panel
 		if a.panel == "dm" {
@@ -95,6 +102,13 @@ func (a *desktop) imageDialog(c *ui.Context) {
 		return
 	}
 	if !a.imageOpen {
+		v := &a.imageView
+		if v.mounted {
+			if v.returnAuth == a.pass && v.returnScope == a.currentAlertScope() && v.returnTo.Bounds(c).W > 0 {
+				v.returnTo.Focus(c)
+			}
+			v.mounted = false
+		}
 		if a.imageView.source != "" {
 			a.forgetImageMedia(a.imageURL)
 		}
@@ -157,8 +171,14 @@ func (a *desktop) imageDialog(c *ui.Context) {
 					}
 				})
 			}
-			viewport := ui.Box(c.Key("image-viewport")).Label("图片查看区域").Fill().Clip().Center().TabStop(false)
+			viewport := ui.Box(c.Key("image-viewport:" + a.imageURL)).Label("图片查看区域").Fill().Clip().Center().TabStop(false)
 			bounds := viewport.Bounds()
+			if v.zoom > 1 || v.original {
+				if dx, dy, held := viewport.Dragged(); held {
+					v.pan.X += dx
+					v.pan.Y += dy
+				}
+			}
 			if viewport.DoubleClicked() {
 				if v.zoom > 1.1 {
 					a.resetImageView()
@@ -209,7 +229,7 @@ func (a *desktop) imageDialog(c *ui.Context) {
 					return
 				}
 				if src == nil && (v.animation == nil || v.animation.player == nil) {
-					ui.Text(c, "正在加载图片…").FontSize(14)
+					a.viewerLoading(c)
 					return
 				}
 				iw, ih := ui.ImageSize(src)
@@ -217,6 +237,7 @@ func (a *desktop) imageDialog(c *ui.Context) {
 					aw, ah := v.animation.player.Size()
 					iw, ih = float32(aw), float32(ah)
 				}
+				v.width, v.height = iw, ih
 				vw, vh := bounds.W, bounds.H
 				if vw <= 0 || vh <= 0 {
 					vw, vh = w, h
@@ -234,19 +255,22 @@ func (a *desktop) imageDialog(c *ui.Context) {
 				if v.original {
 					fit = 1
 				}
-				dw, dh := iw*fit*v.zoom, ih*fit*v.zoom
-				bw, bh := rw*fit*v.zoom, rh*fit*v.zoom
-				pictureFrame := ui.Box(c.Key(a.imageURL)).Label("图片平移区域").Size(bw, bh).Shrink(0).Center()
-				if v.zoom > 1 || v.original {
-					pictureFrame.Draggable(&v.pan, ui.DraggableOptions{Rigid: true})
+				shownZoom := viewport.AnimateWith("scale", v.zoom, 200*time.Millisecond, ui.CubicBezier(.19, 1, .22, 1))
+				shownAngle := viewport.AnimateWith("rotation", float32(v.turns*90), 200*time.Millisecond, ui.CubicBezier(.19, 1, .22, 1))
+				if v.entryStarted.IsZero() {
+					v.entryStarted = c.Now()
 				}
-				if pictureFrame.DoubleClicked() {
-					if v.zoom > 1.1 {
-						a.resetImageView()
-					} else {
-						a.setImageZoom(2.5)
+				entrance := float32(1)
+				if !c.Preferences().ReduceMotion {
+					elapsed := c.Now().Sub(v.entryStarted)
+					if elapsed < 400*time.Millisecond {
+						entrance = ui.CubicBezier(.19, 1, .22, 1)(float32(elapsed) / float32(400*time.Millisecond))
+						c.After(16 * time.Millisecond)
 					}
 				}
+				dw, dh := iw*fit*shownZoom, ih*fit*shownZoom
+				bw, bh := rw*fit*v.zoom, rh*fit*v.zoom
+				pictureFrame := ui.Box(c.Key(a.imageURL)).Label("图片平移区域").Size(bw, bh).Shrink(0).Center().Translate(v.pan.X, v.pan.Y)
 				pictureFrame.Children(func() {
 					var picture ui.Element
 					if v.animation != nil && v.animation.player != nil {
@@ -256,7 +280,7 @@ func (a *desktop) imageDialog(c *ui.Context) {
 					} else {
 						picture = entry.picture(c)
 					}
-					picture.Label("查看中的图片").Tooltip(fmt.Sprintf("%.0f × %.0f 像素", iw, ih)).Size(dw, dh).Shrink(0).Rotate(float32(v.turns * 90))
+					picture.Label("查看中的图片").Size(dw, dh).Shrink(0).Rotate(shownAngle).Scale(.8+.2*entrance, .8+.2*entrance).Opacity(entrance)
 				})
 				pictureFrame.OnShortcut(0, ui.KeySpace, a.resetImageView)
 			})

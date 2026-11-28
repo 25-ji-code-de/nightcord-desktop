@@ -54,9 +54,9 @@ func (a *desktop) clearManagedMessageMedia() {
 		a.clearImageMedia()
 	}
 }
-func (a *desktop) openMessageImage(scope *messageRenderScope, source string) {
+func (a *desktop) openMessageImage(scope *messageRenderScope, source string, trigger ...ui.Handle) {
 	if scope.valid(a) {
-		a.openImage(source, scope != nil)
+		a.openImage(source, scope != nil, trigger...)
 	}
 }
 func (a *desktop) messageMention(c *ui.Context, p sekaiPart, scope *messageRenderScope) {
