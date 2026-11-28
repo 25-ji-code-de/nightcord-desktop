@@ -102,6 +102,7 @@ func TestAnimatedViewerPlayback(t *testing.T) {
 				defer a.clearImageAnimation()
 				tt := ui.NewTester(a.view, width, 540)
 				waitForImage(t, tt, "查看中的图片")
+				click(t, tt, "图片选项")
 				click(t, tt, "播放动图")
 				awaitPrivateUI(t, tt, func() bool { return a.imageView.animation != nil && a.imageView.animation.player != nil })
 				p := a.imageView.animation.player
@@ -122,6 +123,9 @@ func TestAnimatedViewerPlayback(t *testing.T) {
 				tt.Advance(time.Second)
 				if p.Playing() || pixel() != before {
 					t.Fatal("pause moved")
+				}
+				if !a.imageView.more {
+					click(t, tt, "图片选项")
 				}
 				click(t, tt, "图片原尺寸")
 				tt.Key(0, ui.KeyR)
@@ -149,6 +153,10 @@ func TestAnimatedViewerPlayback(t *testing.T) {
 					if a.imageView.animation != nil || !tt.HasText("查看中的图片") || a.imageView.poster == nil {
 						t.Fatal("stopped WebP lost first frame")
 					}
+				}
+				tt.Key(0, ui.KeyEscape)
+				if !a.imageOpen || a.imageView.more {
+					t.Fatal("Escape did not close options first")
 				}
 				tt.Key(0, ui.KeyEscape)
 				tt.Frame()
@@ -262,6 +270,7 @@ func TestAnimationRetryAndLateResult(t *testing.T) {
 	defer a.clearImageAnimation()
 	a.openImage(server.URL, false)
 	tt := ui.NewTester(a.view, 760, 540)
+	click(t, tt, "图片选项")
 	click(t, tt, "播放动图")
 	awaitPrivateUI(t, tt, func() bool { return tt.HasText("重试动图") })
 	fail.Store(false)

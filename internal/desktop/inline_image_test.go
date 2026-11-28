@@ -88,8 +88,12 @@ func TestInlineImagePlaybackAndSharedPreview(t *testing.T) {
 					t.Fatal("viewer left list player running")
 				}
 				waitForImage(t, tt, "查看中的图片")
+				click(t, tt, "图片选项")
 				click(t, tt, "播放动图")
 				awaitPrivateUI(t, tt, func() bool { return a.imageView.animation != nil && a.imageView.animation.player != nil })
+				if !a.imageView.more {
+					click(t, tt, "图片选项")
+				}
 				click(t, tt, "图片原尺寸")
 				click(t, tt, "关闭图片")
 				tt.Advance(250 * time.Millisecond)
@@ -299,6 +303,9 @@ func TestAnimatedOriginalKeepsFullDimensions(t *testing.T) {
 	waitForImage(t, tt, "查看中的图片")
 	if w, _ := ui.ImageSize(a.imageMedia[imageMediaKey{server.URL, false}].poster); w != 2048 {
 		t.Fatal("unbounded preview", w)
+	}
+	if !a.imageView.more {
+		click(t, tt, "图片选项")
 	}
 	click(t, tt, "图片原尺寸")
 	awaitPrivateUI(t, tt, func() bool {

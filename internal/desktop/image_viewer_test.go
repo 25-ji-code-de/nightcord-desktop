@@ -2,6 +2,7 @@ package desktop
 
 import (
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -53,17 +54,17 @@ func TestImageViewerRetryZoomAndNaturalSize(t *testing.T) {
 		}
 		waitForImage(t, tt, "查看中的图片")
 		click(t, tt, "放大图片")
-		if a.imageView.zoom != 1.25 {
+		if a.imageView.zoom != 1.2 {
 			t.Fatal("zoom button")
 		}
 		tt.Key(0, ui.KeyEqual)
-		if a.imageView.zoom != 1.5625 {
+		if math.Abs(float64(a.imageView.zoom)-1.4) > .0001 {
 			t.Fatal("zoom shortcut")
 		}
 		viewport, _ := tt.Find("图片查看区域")
 		x, y := viewport.X+viewport.W/2, viewport.Y+viewport.H/2
 		tt.Wheel(x, y, 0, -120)
-		if a.imageView.zoom <= 1.5625 {
+		if a.imageView.zoom <= 1.4 {
 			t.Fatal("wheel did not zoom")
 		}
 		before := a.imageView.zoom

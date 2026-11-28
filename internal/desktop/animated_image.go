@@ -284,21 +284,7 @@ func (a *desktop) imagePlaybackControls(c *ui.Context) {
 	if anim == nil {
 		ui.Button(c, "播放动图").Disabled(reduced).Tooltip("播放 GIF / APNG / WebP").OnClick(a.startImageAnimation)
 	} else if anim.player == nil && anim.problem == "" {
-		select {
-		case r := <-anim.pending:
-			anim.player = r.player
-			if r.poster != nil {
-				a.imageView.poster = r.poster
-			}
-			if r.err != nil {
-				anim.problem = r.err.Error()
-			}
-		default:
-			c.After(100 * time.Millisecond)
-		}
-		if anim.player == nil && anim.problem == "" {
-			ui.Button(c, "取消动图加载").OnClick(a.clearImageAnimation)
-		}
+		ui.Button(c, "取消动图加载").OnClick(a.clearImageAnimation)
 	}
 	if anim != nil && anim.player != nil {
 		p := anim.player
@@ -327,5 +313,24 @@ func (a *desktop) imagePlaybackControls(c *ui.Context) {
 	}
 	if reduced {
 		ui.Text(c, "已按系统设置减少动画").FontSize(11).TextColor(a.theme.TextMuted)
+	}
+}
+
+func (a *desktop) pollViewerAnimation(c *ui.Context) {
+	anim := a.imageView.animation
+	if anim == nil || anim.player != nil || anim.problem != "" {
+		return
+	}
+	select {
+	case r := <-anim.pending:
+		anim.player = r.player
+		if r.poster != nil {
+			a.imageView.poster = r.poster
+		}
+		if r.err != nil {
+			anim.problem = r.err.Error()
+		}
+	default:
+		c.After(100 * time.Millisecond)
 	}
 }

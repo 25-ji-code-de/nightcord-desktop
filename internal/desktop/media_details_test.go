@@ -38,6 +38,9 @@ func TestViewerOriginalPixels(t *testing.T) {
 		a.openImage(server.URL, false)
 		tt := ui.NewTester(a.view, width, 540)
 		waitForImage(t, tt, "查看中的图片")
+		if !a.imageView.more {
+			click(t, tt, "图片选项")
+		}
 		click(t, tt, "图片原尺寸")
 		awaitPrivateUI(t, tt, func() bool {
 			entry := a.imageMedia[imageMediaKey{server.URL, true}]
@@ -66,7 +69,7 @@ func TestViewerOriginalPixels(t *testing.T) {
 		}
 		click(t, tt, "适应窗口")
 		r, _ = tt.Find("图片平移区域")
-		if a.imageView.original || r.H > 540 {
+		if a.imageView.original || r.H > float32(width)*.9+1 {
 			t.Fatal("fit original")
 		}
 		tt.Key(0, ui.Key1)

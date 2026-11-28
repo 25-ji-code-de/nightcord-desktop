@@ -23,6 +23,7 @@ type fileSaveState struct {
 	reveal func(string) error
 }
 type fileDownload struct {
+	dmID                                    string
 	key, source, name, public, room, server string
 	auth                                    *passSession
 	scope                                   *messageRenderScope
@@ -40,6 +41,10 @@ type fileDownload struct {
 func (d *fileDownload) valid(a *desktop) bool {
 	if d.auth != a.pass || d.server != a.serverURL {
 		return false
+	}
+	if d.dmID != "" {
+		cv := a.dmSelected()
+		return a.dm.auth == d.auth && cv != nil && !cv.Hidden && cv.ID == d.dmID
 	}
 	if d.scope != nil {
 		return a.managedChat.auth == d.auth && a.managedChat.room.ID == d.room && !a.managedChat.blocked && !a.managedChat.visibilityRequired
@@ -114,6 +119,21 @@ func (a *desktop) fileDownloadKey(source string, scope *messageRenderScope) stri
 	return scopeKey(a.serverURL, "download:"+room+":"+source, owner)
 }
 func (a *desktop) chooseFileDownload(c *ui.Context, source, name string, scope *messageRenderScope, trigger ...ui.Handle) {
+	a.chooseScopedFileDownload(c, source, name, scope, "", trigger...)
+}
+func (a *desktop) scopedFileDownloadKey(source string, scope *messageRenderScope, dmID string) string {
+	if dmID != "" && a.pass != nil {
+		return scopeKey(a.serverURL, "dm-download:"+dmID+":"+source, a.pass.profile.ID)
+	}
+	return a.fileDownloadKey(source, scope)
+}
+func (a *desktop) chooseScopedFileDownload(c *ui.Context, source, name string, scope *messageRenderScope, dmID string, trigger ...ui.Handle) {
+	if dmID != "" {
+		cv := a.dmSelected()
+		if a.pass == nil || a.dm.auth != a.pass || cv == nil || cv.Hidden || cv.ID != dmID {
+			return
+		}
+	}
 	if !scope.valid(a) {
 		return
 	}
@@ -121,7 +141,7 @@ func (a *desktop) chooseFileDownload(c *ui.Context, source, name string, scope *
 		c.Toast("文件地址无效")
 		return
 	}
-	key := a.fileDownloadKey(source, scope)
+	key := a.scopedFileDownloadKey(source, scope, dmID)
 	if old := a.fileSaves.items[key]; old != nil && (old.busy || old.choosing) {
 		return
 	}
@@ -159,7 +179,7 @@ func (a *desktop) chooseFileDownload(c *ui.Context, source, name string, scope *
 	if old := a.fileSaves.items[key]; old != nil {
 		old.discard()
 	}
-	d := &fileDownload{key: key, source: source, name: name, auth: a.pass, server: a.serverURL, scope: scope, room: a.roomName, public: a.activeScope, choosing: true}
+	d := &fileDownload{dmID: dmID, key: key, source: source, name: name, auth: a.pass, server: a.serverURL, scope: scope, room: a.roomName, public: a.activeScope, choosing: true}
 	if scope != nil {
 		d.room = scope.room
 	}
@@ -274,7 +294,10 @@ func (a *desktop) pollFileDownloads(c *ui.Context) {
 	}
 }
 func (a *desktop) fileDownloadStatus(c *ui.Context, source string, scope *messageRenderScope) {
-	d := a.fileSaves.items[a.fileDownloadKey(source, scope)]
+	a.scopedFileDownloadStatus(c, source, scope, "")
+}
+func (a *desktop) scopedFileDownloadStatus(c *ui.Context, source string, scope *messageRenderScope, dmID string) {
+	d := a.fileSaves.items[a.scopedFileDownloadKey(source, scope, dmID)]
 	if d == nil {
 		return
 	}
@@ -311,7 +334,7 @@ func (a *desktop) fileDownloadStatus(c *ui.Context, source string, scope *messag
 					if d.target != "" {
 						ui.Button(c, "重试").Label("重试下载 " + d.name).Height(28).OnClick(func() { a.startFileDownload(d) })
 					}
-					ui.Button(c, "重新选择位置").Label("重新选择保存位置 " + d.name).Height(28).OnClick(func() { a.chooseFileDownload(c, source, d.name, scope, d.trigger) })
+					ui.Button(c, "重新选择位置").Label("重新选择保存位置 " + d.name).Height(28).OnClick(func() { a.chooseScopedFileDownload(c, source, d.name, scope, d.dmID, d.trigger) })
 				}
 				if d.saved {
 					ui.Button(c, "在文件夹中显示").Label("显示已保存文件 " + d.name).Height(28).OnClick(func() {
