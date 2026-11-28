@@ -308,21 +308,11 @@ func (a *desktop) receive(e serverEvent) {
 				return
 			}
 		}
-		author := memberFor(e.User)
-		if e.User.Name == "" && e.Name != "" {
-			profile := e.User
-			profile.Name = e.Name
-			author = memberFor(profile)
+		user := e.User
+		if user.Name == "" {
+			user.Name = e.Name
 		}
-		body := e.Message
-		for _, p := range aiPersonas {
-			prefix := "[" + p.name + "]"
-			if strings.HasPrefix(body, prefix) {
-				author = memberFor(serverUser{ID: "ai:" + p.id, Name: p.name})
-				body = strings.TrimPrefix(body, prefix)
-				break
-			}
-		}
+		author, body, sender, role := a.decodePublicMessage(user, e.Message)
 		if len(a.members) > 0 && e.User.ID == a.members[0].id && e.Message == a.aiPendingWire {
 			for i := range a.messages {
 				if a.messages[i].id == a.aiPreviewID {
@@ -334,7 +324,7 @@ func (a *desktop) receive(e serverEvent) {
 		}
 		when := time.UnixMilli(e.Timestamp)
 		mentions, everyone := a.messageMentions(e.Message)
-		a.messages = append(a.messages, message{id: int(e.Timestamp), author: author, when: when.Format("15:04:05"), date: when.Format("2006-01-02"), body: body, mentions: mentions, everyone: everyone})
+		a.messages = append(a.messages, message{id: int(e.Timestamp), author: author, sender: sender, role: role, when: when.Format("15:04:05"), date: when.Format("2006-01-02"), body: body, mentions: mentions, everyone: everyone})
 		if a.connected {
 			m := a.messages[len(a.messages)-1]
 			reasons := a.messageAlertReasons(m)

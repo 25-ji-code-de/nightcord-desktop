@@ -16,6 +16,8 @@ type member struct {
 }
 
 type message struct {
+	sender   *serverUser
+	role     string
 	system   bool
 	id       int
 	author   member
@@ -32,6 +34,7 @@ type completionState struct {
 }
 
 type desktop struct {
+	roleplay         roleplayState
 	managedBookmarks map[string]readingBookmark
 	managedTaskKey   string
 	publicTasks      *savedScope
@@ -266,6 +269,12 @@ func (a *desktop) send(text string) bool {
 	trigger := detectAI(text)
 	if trigger.persona == "" {
 		text = outgoingStamp.ReplaceAllString(text, "[stamp:${1}]")
+		prefix := a.roleplayEncode("")
+		if utf16Length(text)+utf16Length(prefix) > 256 {
+			a.connectionError = "角色前缀计入 256 字符上限，请缩短后重试。"
+			return false
+		}
+		text = a.roleplayEncode(text)
 	}
 	if trigger.persona != "" && a.live {
 		if trigger.prompt == "" {
@@ -325,11 +334,16 @@ func (a *desktop) send(text string) bool {
 		}()
 		return false
 	}
+	user := a.members[0].profile
+	if user.ID == "" {
+		user.ID, user.Name = a.members[0].id, a.members[0].name
+	}
+	author, body, sender, role := a.decodePublicMessage(user, text)
 	mentions, everyone := a.messageMentions(text)
 	a.messages = append(a.messages, message{
 		mentions: mentions, everyone: everyone,
-		id: len(a.messages) + 1, author: a.members[0],
-		when: time.Now().Format("15:04"), body: text, date: time.Now().Format("2006-01-02"),
+		id: len(a.messages) + 1, author: author, sender: sender, role: role,
+		when: time.Now().Format("15:04"), body: body, date: time.Now().Format("2006-01-02"),
 	})
 	a.draft = ""
 	a.completion = completionState{}

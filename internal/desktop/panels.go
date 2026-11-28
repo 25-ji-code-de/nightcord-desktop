@@ -111,7 +111,7 @@ func (a *desktop) resultCard(c *ui.Context, m message, inbox bool) {
 		a.trackToolResultFocus(b, m.id)
 		b.Children(func() {
 			ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Start).Children(func() {
-				a.avatarText(c, m.author, 34, 14)
+				a.messageAvatar(c, m, 34, 14)
 				ui.Column(c).Grow(1).MinWidth(0).Gap(5).Children(func() {
 					ui.Row(c).Label(fmt.Sprintf("结果消息头 %d", m.id)).Wrap().GapX(10).GapY(6).AlignItems(ui.Baseline).Children(func() {
 						ui.Text(c, m.author.name).Label(fmt.Sprintf("结果作者 %d", m.id)).FontSize(14).LineHeight(1.4).FontWeight(600).MinWidth(0)

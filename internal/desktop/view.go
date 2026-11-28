@@ -43,6 +43,9 @@ drained:
 	a.pollPrivateJumps(c)
 	a.observeManagedReading(c)
 	a.pollAlerts(c)
+	if !a.roleplayVisible() {
+		a.openRolePicker(false)
+	}
 	if c.Preferences().ReduceMotion {
 		c.DisableAnimations()
 	}
@@ -342,7 +345,11 @@ func (a *desktop) messageComposer(c *ui.Context) {
 	if width <= 768 || c.Preferences().Pointer == ui.PointerCoarse {
 		font, buttonSize, buttonGap, buttonTop = 16, 44, 0, 0
 	}
-	ui.Column(c.Key("composer-area")).Label("输入栏").Shrink(0).Padding(outerY, outerX).Gap(6).Children(func() {
+	areaGap := float32(6)
+	if a.roleplayVisible() {
+		areaGap = 0 // The identity bar includes the web's composer spacing.
+	}
+	ui.Column(c.Key("composer-area")).Label("输入栏").Shrink(0).Padding(outerY, outerX).Gap(areaGap).Children(func() {
 		if a.connectionError != "" {
 			ui.Text(c, a.connectionError).FontSize(12).TextColor(ui.Hex("#FFADB7"))
 		}
@@ -350,11 +357,12 @@ func (a *desktop) messageComposer(c *ui.Context) {
 		if a.panel == "chat" && a.completion.kind != "" {
 			a.completionPanel(c)
 		}
+		a.roleplayBar(c)
 		var formatTrigger ui.Element
 		composerFocused := false
 		composerRow := ui.Row(c.Key("composer-row")).Label("输入框容器").MinHeight(minHeight).Padding(innerY, innerX).Gap(gap).AlignItems(ui.Center).Radius(a.radius(12)).Background(a.colors.composer).Children(func() {
 			input := ui.TextArea(c.Key("draft"), &a.draft).Bind(&a.composer).Label("消息输入框").
-				Placeholder("发送消息").Grow(1).MinWidth(0).MinHeight(font*1.5).MaxHeight(140).Lines(1, 7).FontSize(font).LineHeight(1.5).FocusRing(false).
+				Placeholder(a.roleplayPlaceholder()).Grow(1).MinWidth(0).MinHeight(font*1.5).MaxHeight(140).Lines(1, 7).FontSize(font).LineHeight(1.5).FocusRing(false).
 				Background(ui.Transparent).Border(0, ui.Transparent).Padding(0).OnClick(func() { a.formatOpen = false }).OnTextKey(func(k ui.TextKey) bool {
 				if a.completion.kind != "" && k.Mods == 0 {
 					switch k.Key {

@@ -84,19 +84,24 @@ func (a *desktop) messageRow(c *ui.Context, m message) {
 	row.Children(func() {
 		if m.system {
 			ui.Box(c).Size(avatarSize, avatarSize).Shrink(0).Radius(a.radius(avatarSize / 2)).Background(m.author.color).Center().Children(func() { ui.Icon(c, icons["channel"]).Size(24, 24) })
+		} else if m.sender != nil {
+			a.messageAvatar(c, m, avatarSize, avatarFont)
 		} else {
-			ui.ButtonBase(c.Key("message-avatar")).Label("查看资料 "+m.author.name).Tooltip("查看 "+m.author.name+" 的资料").Size(avatarSize, avatarSize).Shrink(0).Radius(a.radius(avatarSize / 2)).OnClick(func() { a.openMessageProfile(m) }).Children(func() { a.avatarText(c, m.author, avatarSize, avatarFont) })
+			ui.ButtonBase(c.Key("message-avatar")).Label("查看资料 "+m.author.name).Tooltip("查看 "+m.author.name+" 的资料").Size(avatarSize, avatarSize).Shrink(0).Radius(a.radius(avatarSize / 2)).OnClick(func() { a.openMessageProfile(m) }).Children(func() { a.messageAvatar(c, m, avatarSize, avatarFont) })
 		}
 		ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
 			ui.Row(c).Label(fmt.Sprintf("消息头 %d", m.id)).Gap(headerGap).AlignItems(ui.Baseline).Wrap().Children(func() {
-				ui.ButtonBase(c.Key("message-author")).Label(fmt.Sprintf("消息作者 %d", m.id)).Tooltip(m.author.name).MinWidth(0).MaxWidthPercent(70).Padding(0).OnClick(func() {
-					if !m.system {
-						a.openMessageProfile(m)
-					}
-				}).Children(func() {
-					ui.Text(c, m.author.name).FontWeight(600).FontSize(nameSize).SingleLine()
-				})
+				if m.sender != nil {
+					ui.Text(c, m.author.name).Label(fmt.Sprintf("消息作者 %d", m.id)).Tooltip(m.author.name).MinWidth(0).MaxWidthPercent(70).FontWeight(600).FontSize(nameSize).SingleLine()
+				} else {
+					ui.ButtonBase(c.Key("message-author")).Label(fmt.Sprintf("消息作者 %d", m.id)).Tooltip(m.author.name).MinWidth(0).MaxWidthPercent(70).Padding(0).OnClick(func() {
+						if !m.system {
+							a.openMessageProfile(m)
+						}
+					}).Children(func() { ui.Text(c, m.author.name).FontWeight(600).FontSize(nameSize).SingleLine() })
+				}
 				verifiedBadge(c, m.author.profile)
+				a.forwardedBadge(c, m)
 				ui.Text(c, messageTimeLabel(m, c.Now())).Tooltip(m.date + " " + m.when).FontSize(timeSize).TextColor(a.theme.TextMuted).SingleLine().Shrink(0)
 			})
 			ui.Column(c.Key("message-body")).Label(fmt.Sprintf("消息正文 %d", m.id)).FillWidth().MinWidth(0).Children(func() { a.messageBody(c, m.body) })
@@ -128,6 +133,9 @@ func (a *desktop) messageRow(c *ui.Context, m message) {
 
 func (a *desktop) openMessageProfile(m message) {
 	a.profile = m.author
+	if m.sender != nil {
+		a.profile = memberFor(*m.sender)
+	}
 	a.profileOpen = true
 	a.voiceOpen = false
 }

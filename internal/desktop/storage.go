@@ -14,11 +14,13 @@ import (
 )
 
 type savedMessage struct {
-	ID   int        `json:"id"`
-	User serverUser `json:"user"`
-	When string     `json:"when"`
-	Date string     `json:"date"`
-	Body string     `json:"body"`
+	Sender *serverUser `json:"sender,omitempty"`
+	Role   string      `json:"role,omitempty"`
+	ID     int         `json:"id"`
+	User   serverUser  `json:"user"`
+	When   string      `json:"when"`
+	Date   string      `json:"date"`
+	Body   string      `json:"body"`
 }
 type savedScope struct {
 	Reading          readingBookmark   `json:"reading,omitempty"`
@@ -37,6 +39,7 @@ type savedGuest struct {
 	Cookies  []*http.Cookie `json:"cookies"`
 }
 type savedState struct {
+	Roleplay       roleplaySettings             `json:"roleplay,omitempty"`
 	ManagedReading map[string]readingBookmark   `json:"managed_reading,omitempty"`
 	Alerts         map[string]*alertPreferences `json:"alerts,omitempty"`
 	Version        int                          `json:"version"`
@@ -104,6 +107,7 @@ func (a *desktop) loadState(path string) error {
 	} else if guest := a.guestSessions[a.serverURL]; guest.Nickname != "" {
 		a.nickname = guest.Nickname
 	}
+	a.roleplay.restore(saved.Roleplay)
 	a.alertPreferences = saved.Alerts
 	a.managedBookmarks = map[string]readingBookmark{}
 	for key, p := range saved.ManagedReading {
@@ -164,7 +168,7 @@ func (a *desktop) restoreScope(key string) {
 	a.persistedDraft = a.draft
 	for _, m := range scope.Messages {
 		ids, all := a.messageMentions(m.Body)
-		a.messages = append(a.messages, message{id: m.ID, author: memberFor(m.User), when: m.When, date: m.Date, body: m.Body, mentions: ids, everyone: all})
+		a.messages = append(a.messages, message{id: m.ID, author: memberFor(m.User), sender: m.Sender, role: m.Role, when: m.When, date: m.Date, body: m.Body, mentions: ids, everyone: all})
 	}
 }
 func (a *desktop) activateIdentity(id string) {
@@ -205,7 +209,7 @@ func (a *desktop) snapshotScope() savedScope {
 			user.ID = m.author.id
 			user.Name = m.author.name
 		}
-		s.Messages = append(s.Messages, savedMessage{ID: m.id, User: user, When: m.when, Date: m.date, Body: m.body})
+		s.Messages = append(s.Messages, savedMessage{Sender: m.sender, Role: m.role, ID: m.id, User: user, When: m.when, Date: m.date, Body: m.body})
 	}
 	if len(s.Messages) > 2000 {
 		s.Messages = s.Messages[len(s.Messages)-2000:]
@@ -226,7 +230,7 @@ func (a *desktop) persist() {
 	if key != "" {
 		a.scopes[key] = a.snapshotScope()
 	}
-	saved := savedState{ManagedReading: a.managedBookmarks, Alerts: a.alertPreferences, Version: 2, Palette: a.paletteName, Rounded: a.rounded, ClassicMembers: a.classicMembers, IOSLayout: a.iosLayout, Scopes: a.scopes, Guests: a.guestSessions}
+	saved := savedState{Roleplay: a.roleplay.roleplaySettings, ManagedReading: a.managedBookmarks, Alerts: a.alertPreferences, Version: 2, Palette: a.paletteName, Rounded: a.rounded, ClassicMembers: a.classicMembers, IOSLayout: a.iosLayout, Scopes: a.scopes, Guests: a.guestSessions}
 	data, err := json.MarshalIndent(saved, "", "  ")
 	if err == nil {
 		err = atomicSave(a.storagePath, data)

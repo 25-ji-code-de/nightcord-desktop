@@ -123,7 +123,7 @@ func (a *desktop) viewingMessages(source string) bool {
 var alertLiterals = regexp.MustCompile("(?s)```.*?(?:```|$)|`[^`\\n]*`|(?m)^\\s*>[^\\n]*")
 
 func (a *desktop) messageAlertReasons(m message) []string {
-	if m.system || len(a.members) == 0 || m.author.id == a.members[0].id || strings.HasPrefix(m.author.id, "ai:") {
+	if m.system || len(a.members) == 0 || m.author.id == a.members[0].id || m.sender != nil || strings.HasPrefix(m.author.id, "ai:") {
 		return nil
 	}
 	body := alertLiterals.ReplaceAllString(m.body, "")

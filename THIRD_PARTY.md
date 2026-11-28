@@ -42,3 +42,5 @@
 - 公共消息输入栏的 140px 高度上限、整体焦点边框、150ms 悬停／按压反馈与响应式按钮对照 `c3fc4a3` 的 `js/ui/composer.js`、`css/app-shell/messages.css` 和 `css/app-shell/responsive.css`，AGPL-3.0-only。滚动、光标、选区和输入法继续使用 MyGo 原生编辑器；截图夹具通过真实输入事件触发网页自动增高，未新增依赖。
 
 - 格式单行字段的稳定高度和表单间距继续对照 `c3fc4a3` 的 `css/composer-format.css` 及 Chromium 实际布局，AGPL-3.0-only。字段高度根据当前字体度量及网页的 16px 纵向留白、2px 边框计算，垂直居中／水平滚动由 MyGo 编辑器处理，未更改依赖或字体资源。
+
+- 语C四个默认头像原样来自线上 `main@336554a` 的 `icons/roleplay/`，图标路径来自 `js/ui/roleplay.js`；沿用 Nightcord 的 AGPL-3.0-only。原图哈希见 [角色资源](internal/desktop/assets/roleplay/README.md)。
