@@ -38,6 +38,28 @@ try {
   });
   await page.locator('#navigation-settings').evaluate(el=>el.click());
   await page.screenshot({path:resolve(out,`settings-home-${width}.png`)});
+  const appearanceBack=page.locator('.settings-back');if(await appearanceBack.isVisible())await appearanceBack.click();
+  await page.locator('[data-settings-page="appearance"]').click();
+  for(const palette of ['gray-purple','indigo','plum-orchid']) {
+   await page.locator(`input[name="nightcord-palette"][value="${palette}"]`).check();
+   await page.locator('.settings-content').evaluate(el=>el.scrollTop=0);
+   await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
+   await page.screenshot({path:resolve(out,`settings-appearance-${palette}-${width}.png`)});
+   metrics.push(await page.evaluate(({width,palette})=>({width,category:'appearance',palette,items:[...document.querySelectorAll('.palette-fieldset legend,.settings-description,.palette-options,.palette-option-body,.palette-preview,.palette-option-heading,.palette-option-copy small,.palette-selected,.settings-toggle,.settings-toggle-track')].filter(el=>el.getBoundingClientRect().width).map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {label:el.className||el.tagName,text:el.textContent,x:r.x,y:r.y,w:r.width,h:r.height,font:s.font,lineHeight:s.lineHeight,gap:s.gap,padding:s.padding};})}),{width,palette}));
+  }
+  await page.locator('input[name="nightcord-palette"][value="gray-purple"]').check();
+  await page.locator('.settings-content').evaluate(el=>el.scrollTop=el.scrollHeight);
+  await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
+  await page.screenshot({path:resolve(out,`settings-appearance-toggles-${width}.png`)});
+  // Native radio semantics are part of main's actual DOM execution path.
+  const gray=page.locator('input[name="nightcord-palette"][value="gray-purple"]');
+  await gray.focus();await page.keyboard.press('ArrowRight');
+  if(await page.locator('input[name="nightcord-palette"]:checked').inputValue()!=='indigo')throw new Error('palette ArrowRight');
+  await page.keyboard.press('Tab');
+  if(await page.evaluate(()=>document.activeElement?.name)!=='nightcord-member-list')throw new Error('palette group Tab order');
+  await page.keyboard.press('ArrowLeft');
+  if(await page.locator('input[name="nightcord-member-list"]:checked').inputValue()!=='current')throw new Error('member radio ArrowLeft');
+  await gray.check();
   for(const category of ['sound','messages','presence']) {
    const back=page.locator('.settings-back');if(await back.isVisible()) await back.click();
    await page.locator(`[data-settings-page="${category}"]`).click();

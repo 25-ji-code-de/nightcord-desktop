@@ -72,6 +72,7 @@ type desktop struct {
 	settingsScroll                                                 ui.ScrollState
 	settingsTabs                                                   [5]ui.Handle
 	settingsClose                                                  ui.Handle
+	settingsContent                                                ui.Handle
 	settingsWasOpen, settingsWide, settingsFocus, settingsFocusTab bool
 	alertPreferences                                               map[string]*alertPreferences
 	alerts                                                         alertState
@@ -155,6 +156,7 @@ type desktop struct {
 	profileOpen                                                 bool
 	settingsOpen                                                bool
 	settingsStatus                                              string
+	appearanceFocus                                             string
 	iosLayout                                                   bool
 	formatOpen, attachmentOpen                                  bool
 	format                                                      formatEditor
