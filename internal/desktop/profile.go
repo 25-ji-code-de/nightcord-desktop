@@ -6,6 +6,9 @@ import (
 )
 
 type profileViewState struct {
+	nameErrorSequence                      int
+	nameFocusInput                         bool
+	nameInput                              ui.Handle
 	scope, known, snapshot, status         string
 	identity                               bool
 	nameOpen, nameWasOpen                  bool

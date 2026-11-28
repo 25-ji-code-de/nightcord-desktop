@@ -170,7 +170,7 @@ func TestGuestProfileNameCancelValidationAndOwner(t *testing.T) {
 	a := profileFixture("guest")
 	tt := ui.NewTesterWith(a.view, 360, 640, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 	click(t, tt, "修改访客昵称")
-	if a.profileOpen || !a.profileView.nameOpen || !tt.Focused("新访客昵称") {
+	if a.profileOpen || !a.profileView.nameOpen || !tt.Focused("修改昵称") {
 		t.Fatal("name opening")
 	}
 	a.profileView.name = " "
