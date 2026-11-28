@@ -27,16 +27,17 @@ func (a *desktop) memberPanel(c *ui.Context) {
 		} else {
 			a.memberList(c)
 		}
+		me := a.accountMember()
 		ui.Row(c).Label("账号栏").Height(56).Shrink(0).Padding(0, 8).Gap(4).AlignItems(ui.Center).Background(alpha(a.colors.canvas, .55)).Children(func() {
 			profile := ui.ButtonBase(c.Key("account-profile-name")).Label("我的资料").Grow(1).Shrink(1).MinWidth(0).Height(44).Padding(0, 4).Radius(a.radius(2))
-			a.memberProfileTrigger(c, profile, a.members[0], "account")
+			a.memberProfileTrigger(c, profile, me, "account")
 			if profile.Hovered() {
 				profile.Background(ui.RGBA(255, 255, 255, .06))
 			}
 			profile.Children(func() {
 				ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-					a.avatar(c, a.members[0], 32)
-					ui.Text(c, a.members[0].name).SingleLine().MinWidth(0).FontSize(14).FontWeight(600)
+					a.avatar(c, me, 32)
+					ui.Text(c, me.name).SingleLine().MinWidth(0).FontSize(14).FontWeight(600)
 				})
 			})
 			ui.Row(c).Shrink(0).AlignItems(ui.Center).Children(func() {
@@ -46,7 +47,7 @@ func (a *desktop) memberPanel(c *ui.Context) {
 					mic = "mic"
 				}
 				a.voiceTrigger(c, a.iconButton(c, "account-mic", mic, "打开语音房间", 28, 20).Disabled(!a.devFeatures && a.managedChat.auth != nil).Height(44).Radius(a.radius(2)), "account")
-				a.iconButton(c, "account-profile", "info", "查看个人资料", a.mobileSize(32, 44), 20).Height(44).Radius(a.radius(2)).OnClick(func() { a.profile = a.members[0]; a.profileOpen = true })
+				a.iconButton(c, "account-profile", "info", "查看个人资料", a.mobileSize(32, 44), 20).Height(44).Radius(a.radius(2)).OnClick(func() { a.showProfile(me, false) })
 			})
 		})
 	})
@@ -202,7 +203,7 @@ func (a *desktop) memberRow(c *ui.Context, m member, r float32, online bool) {
 // Remember the explicit opener: a pointer click can open the child dialog
 // before the modal engine has committed that button as its focus owner.
 func (a *desktop) memberProfileTrigger(c *ui.Context, button ui.Element, m member, key string) {
-	button.OnClick(func() { a.profile = m; a.profileReturn = key; a.profileOpen = true; a.profileRestore = false })
+	button.OnClick(func() { a.showProfile(m, false); a.profileReturn = key; a.profileRestore = false })
 	if a.profileRestore && a.profileReturn == key {
 		button.Focus()
 		a.profileReturn = ""

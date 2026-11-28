@@ -69,7 +69,7 @@ func (a *desktop) windowDialog() string {
 		open bool
 	}{
 		{"image-viewer", a.imageOpen}, {"login", a.loginOpen},
-		{"voice-dialog", a.voiceOpen}, {"profile-dialog", a.profileOpen},
+		{"guest-name-dialog", a.profileView.nameOpen}, {"voice-dialog", a.voiceOpen}, {"profile-dialog", a.profileOpen},
 		{"settings-dialog", a.settingsOpen}, {"navigation-drawer", a.drawerOpen},
 	} {
 		if item.open {

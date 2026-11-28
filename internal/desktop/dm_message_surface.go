@@ -21,7 +21,7 @@ func (a *desktop) mainDMQuote(c *ui.Context, label string, seq int64) {
 func (a *desktop) mainDMMessageRow(c *ui.Context, m dmMessage, previous *dmMessage, name string, own, canReply bool, reply, quote func()) {
 	newDay, grouped := privateMessageGroup(m, previous)
 	if own && a.pass != nil {
-		name = a.pass.profile.DisplayName
+		name = a.accountMember().name
 	}
 	ui.Column(c.Key(m.Seq)).Label(fmt.Sprintf("私信 %d", m.Seq)).FillWidth().Children(func() {
 		if newDay {

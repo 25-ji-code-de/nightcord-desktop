@@ -34,6 +34,8 @@ type completionState struct {
 }
 
 type desktop struct {
+	profileView      profileViewState
+	accountProfile   serverUser
 	fileSaves        fileSaveState
 	messageScope     *messageRenderScope
 	roomDestination  *roomDestination

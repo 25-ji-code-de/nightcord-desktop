@@ -98,16 +98,19 @@ func TestMentionCaretKeyboardAndIDs(t *testing.T) {
 
 func TestProfileAndVoiceControls(t *testing.T) {
 	a := newDesktop()
+	a.members[1].profile.Bio = "正在听新曲。"
 	tt := ui.NewTester(a.view, 1200, 780)
 	click(t, tt, "查看资料 雪")
 	if !a.profileOpen || !tt.HasText("正在听新曲。") {
 		t.Fatal("profile missing")
 	}
+	click(t, tt, "访客身份")
 	click(t, tt, "资料卡提及")
 	if a.profileOpen || a.draft != "@雪 " {
 		t.Fatal("profile mention failed")
 	}
 	click(t, tt, "查看资料 K")
+	click(t, tt, "访客身份")
 	click(t, tt, "外观设置")
 	if a.profileOpen || !a.settingsOpen {
 		t.Fatal("self profile settings failed")

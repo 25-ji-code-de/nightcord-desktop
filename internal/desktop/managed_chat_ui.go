@@ -287,6 +287,9 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 			f := e.frame
 			switch f.Type {
 			case "ready", "room:visibility-required":
+				if f.User.ID == d.auth.profile.ID {
+					a.accountProfile = f.User.serverUser()
+				}
 				d.visibilityRequired = f.Type == "room:visibility-required"
 				d.ready = !d.visibilityRequired
 				d.visibility.value = f.Visibility

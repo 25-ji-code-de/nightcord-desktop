@@ -56,7 +56,7 @@ func (a *desktop) forwardedBadge(c *ui.Context, m message) {
 	if m.sender == nil {
 		return
 	}
-	ui.ButtonBase(c).Label(fmt.Sprintf("转发者资料 %d", m.id)).Padding(1, 5).Radius(a.radius(4)).Border(1, ui.Hex("#A99CBA")).MinWidth(0).MaxWidthPercent(80).OnClick(func() { a.profile = memberFor(*m.sender); a.profileOpen = true }).Children(func() {
+	ui.ButtonBase(c).Label(fmt.Sprintf("转发者资料 %d", m.id)).Padding(1, 5).Radius(a.radius(4)).Border(1, ui.Hex("#A99CBA")).MinWidth(0).MaxWidthPercent(80).OnClick(func() { a.showProfile(memberFor(*m.sender), true) }).Children(func() {
 		ui.Text(c, "由 "+m.sender.Name+" 转发").FontSize(10).LineHeight(1.5).TextColor(ui.Hex("#E2DBEA")).SingleLine()
 	})
 }

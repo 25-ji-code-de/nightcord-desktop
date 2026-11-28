@@ -12,6 +12,8 @@ import (
 const accountOrigin = "https://nightcord.de5.net"
 
 type roomProfile struct {
+	AvatarURL     string `json:"avatarUrl,omitempty"`
+	Bio           string `json:"bio,omitempty"`
 	ID            string `json:"id"`
 	DisplayName   string `json:"displayName"`
 	Username      string `json:"username,omitempty"`
@@ -46,6 +48,7 @@ func (a *desktop) bindAccountFeatures(user serverUser) {
 		return
 	}
 	if a.pass != nil && a.pass.oauth == a.oauth && a.pass.server == server && a.pass.profile.ID == user.ID {
+		a.accountProfile = user
 		return
 	}
 	var destination *roomDestination
@@ -54,11 +57,13 @@ func (a *desktop) bindAccountFeatures(user serverUser) {
 	}
 	a.closeAccountFeatures()
 	a.roomDestination = destination
-	a.pass = &passSession{server: server, oauth: a.oauth, profile: roomProfile{ID: user.ID, DisplayName: user.Name, Authenticated: true}}
+	a.accountProfile = user
+	a.pass = &passSession{server: server, oauth: a.oauth, profile: roomProfile{ID: user.ID, DisplayName: user.Name, Username: user.Username, AvatarURL: user.AvatarURL, Bio: user.Bio, Authenticated: true}}
 	a.ensureDM()
 }
 
 func (a *desktop) closeAccountFeatures() {
+	a.accountProfile = serverUser{}
 	a.clearFileDownloads()
 	a.logoutSystemNotices()
 	a.roomDestination = nil
@@ -80,4 +85,8 @@ func (a *desktop) accountPanelHeader(c *ui.Context, title, back string, action f
 		ui.Button(c, back).OnClick(action)
 		a.windowButtons(c)
 	})
+}
+
+func (p roomProfile) serverUser() serverUser {
+	return serverUser{ID: p.ID, Name: p.DisplayName, Username: p.Username, AvatarURL: p.AvatarURL, Bio: p.Bio, Authenticated: p.Authenticated, IsMobile: p.IsMobile}
 }

@@ -56,6 +56,7 @@ type chatClient struct {
 	done                            chan struct{}
 	ready                           bool
 	retryDelay, refreshDelay        time.Duration
+	refreshNow                      chan *websocket.Conn
 	refreshToken                    func(context.Context) (string, error)
 	rejectToken                     func(context.Context, string) error
 	acceptToken                     func()
@@ -80,7 +81,7 @@ func newChatClient(base, origin, name, room, token string) (*chatClient, error) 
 	}
 	jar, _ := cookiejar.New(nil)
 	ctx, cancel := context.WithCancel(context.Background())
-	return &chatClient{base: strings.TrimRight(base, "/"), origin: origin, name: name, room: room, token: token, http: &http.Client{Timeout: 20 * time.Second, Jar: jar}, ctx: ctx, cancel: cancel, events: make(chan serverEvent, 128), done: make(chan struct{}), retryDelay: 10 * time.Second, refreshDelay: 4 * time.Minute, requests: make(map[string]chan serverEvent)}, nil
+	return &chatClient{base: strings.TrimRight(base, "/"), origin: origin, name: name, room: room, token: token, http: &http.Client{Timeout: 20 * time.Second, Jar: jar}, ctx: ctx, cancel: cancel, events: make(chan serverEvent, 128), done: make(chan struct{}), retryDelay: 10 * time.Second, refreshDelay: 4 * time.Minute, refreshNow: make(chan *websocket.Conn, 1), requests: make(map[string]chan serverEvent)}, nil
 }
 func (n *chatClient) restoreCookies(cookies []*http.Cookie) {
 	u, _ := url.Parse(n.base)
@@ -258,28 +259,32 @@ func (n *chatClient) refresh(ctx context.Context, conn *websocket.Conn) {
 		select {
 		case <-ctx.Done():
 			return
+		case requested := <-n.refreshNow:
+			if requested != conn {
+				continue
+			}
 		case <-ticker.C:
-			token := n.token
-			if n.refreshToken != nil {
-				var err error
-				token, err = n.refreshToken(ctx)
-				if err != nil {
-					if errors.Is(err, errLoginExpired) {
-						n.emit(serverEvent{Type: "auth-error", Error: err.Error()})
-						n.cancel()
-					}
-					conn.Close()
-					return
+		}
+		token := n.token
+		if n.refreshToken != nil {
+			var err error
+			token, err = n.refreshToken(ctx)
+			if err != nil {
+				if errors.Is(err, errLoginExpired) {
+					n.emit(serverEvent{Type: "auth-error", Error: err.Error()})
+					n.cancel()
 				}
-			}
-			if ctx.Err() != nil {
-				return
-			}
-			n.token = token
-			if err := n.write(conn, map[string]string{"type": "auth", "accessToken": token}); err != nil {
 				conn.Close()
 				return
 			}
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		n.token = token
+		if err := n.write(conn, map[string]string{"type": "auth", "accessToken": token}); err != nil {
+			conn.Close()
+			return
 		}
 	}
 }

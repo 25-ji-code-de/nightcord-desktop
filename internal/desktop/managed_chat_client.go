@@ -42,6 +42,7 @@ type managedEvent struct {
 	initial  bool
 }
 type managedConnection struct {
+	refresh  chan struct{}
 	cancel   context.CancelFunc
 	events   chan managedEvent
 	commands chan map[string]any
@@ -55,7 +56,7 @@ func validManagedMessage(m managedMessage) bool {
 }
 func connectManaged(s *passSession, origin, id string) *managedConnection {
 	ctx, cancel := context.WithCancel(context.Background())
-	w := &managedConnection{cancel: cancel, events: make(chan managedEvent, 64), commands: make(chan map[string]any, 4), done: make(chan struct{})}
+	w := &managedConnection{refresh: make(chan struct{}, 1), cancel: cancel, events: make(chan managedEvent, 64), commands: make(chan map[string]any, 4), done: make(chan struct{})}
 	go func() { defer close(w.done); w.run(ctx, s, origin, id) }()
 	return w
 }
@@ -148,6 +149,17 @@ func (w *managedConnection) run(ctx context.Context, s *passSession, origin, id 
 		case <-readErr:
 			fail()
 			return
+		case <-w.refresh:
+			if awaiting {
+				continue
+			}
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
+			timer.Reset(0)
 		case <-timer.C:
 			if awaiting {
 				fail()

@@ -169,13 +169,13 @@ func (a *desktop) dmConversationList(c *ui.Context, compact bool) {
 			}
 		})
 		if !a.devFeatures && !compact && a.pass != nil {
+			me := a.accountMember()
 			ui.ButtonBase(c).Label("查看我的资料").Height(56).FillWidth().Padding(8, 16).Background(alpha(a.theme.Text, .04)).OnClick(func() {
-				a.profile = memberFor(serverUser{ID: a.pass.profile.ID, Name: a.pass.profile.DisplayName, Authenticated: true})
-				a.profileOpen = true
+				a.showProfile(me, false)
 			}).Children(func() {
 				ui.Row(c).FillWidth().Gap(10).AlignItems(ui.Center).Children(func() {
-					a.avatar(c, memberFor(serverUser{ID: a.pass.profile.ID, Name: a.pass.profile.DisplayName}), 32)
-					ui.Text(c, a.pass.profile.DisplayName).FontSize(13).FontWeight(600)
+					a.avatar(c, me, 32)
+					ui.Text(c, me.name).FontSize(13).FontWeight(600)
 				})
 			})
 		}

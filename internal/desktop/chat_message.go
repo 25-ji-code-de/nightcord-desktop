@@ -114,12 +114,11 @@ func (a *desktop) messageRow(c *ui.Context, m message) {
 }
 
 func (a *desktop) openMessageProfile(m message) {
-	a.profile = m.author
+	snapshot := m.author
 	if m.sender != nil {
-		a.profile = memberFor(*m.sender)
+		snapshot = memberFor(*m.sender)
 	}
-	a.profileOpen = true
-	a.voiceOpen = false
+	a.showProfile(snapshot, true)
 }
 
 func (a *desktop) messageReplyAction(c *ui.Context, row ui.Element, label string, enabled bool, action func()) {

@@ -76,7 +76,7 @@ func (a *desktop) messageMention(c *ui.Context, p sekaiPart, scope *messageRende
 	if scope != nil {
 		for _, m := range a.managedChat.members {
 			if m.ID == p.text {
-				resolved = memberFor(serverUser{ID: m.ID, Name: m.DisplayName, Username: m.Username, Authenticated: m.Authenticated, IsMobile: m.IsMobile})
+				resolved = memberFor(m.roomProfile.serverUser())
 				break
 			}
 		}
@@ -96,9 +96,7 @@ func (a *desktop) messageMention(c *ui.Context, p sekaiPart, scope *messageRende
 	if resolved.id == "" {
 		resolved = memberFor(serverUser{ID: p.text, Name: strings.TrimPrefix(mentionDisplay(p), "@")})
 	}
-	a.profile = resolved
-	a.profileOpen = true
-	a.voiceOpen = false
+	a.showProfile(resolved, true)
 }
 func (a *desktop) insertManagedText(value string, c *ui.Context) {
 	d := a.managedDraft()

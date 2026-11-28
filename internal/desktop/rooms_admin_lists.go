@@ -85,7 +85,7 @@ func (a *desktop) roomAdminMembers(c *ui.Context) {
 }
 func (a *desktop) roomAdminMember(c *ui.Context, m managedMember) {
 	r := &a.rooms
-	person := memberFor(serverUser{ID: m.ID, Name: m.DisplayName, Username: m.Username, Authenticated: m.Authenticated, IsMobile: m.IsMobile})
+	person := memberFor(m.roomProfile.serverUser())
 	status := "成员"
 	if m.ID == r.current.OwnerID {
 		status = "房主"
@@ -104,7 +104,7 @@ func (a *desktop) roomAdminMember(c *ui.Context, m managedMember) {
 	}
 	ui.Row(c.Key(m.ID)).Label("房间成员 "+m.ID).FillWidth().MinHeight(109).Padding(12, 0).Gap(a.mobileSize(16, 12)).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(alpha(a.theme.Text, .1)).Children(func() {
 		ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
-			b := ui.ButtonBase(c).Label("查看 " + m.DisplayName + " 的资料").FillWidth().Padding(4).Radius(a.radius(6)).OnClick(func() { a.profile = person; a.profileOpen = true })
+			b := ui.ButtonBase(c).Label("查看 " + m.DisplayName + " 的资料").FillWidth().Padding(4).Radius(a.radius(6)).OnClick(func() { a.showProfile(person, false) })
 			if b.Hovered() {
 				b.Background(alpha(a.theme.Text, .04))
 			}

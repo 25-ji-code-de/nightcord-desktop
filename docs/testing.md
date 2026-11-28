@@ -294,3 +294,14 @@ node scripts/account-backend-smoke.mjs ../nightcord-work/backend /path/to/sekai-
 go test -race ./internal/desktop -run 'TestFileDownload|TestFileSaveNames|TestManagedFileDownload' -count=1
 NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round29/native" go test ./internal/desktop -run 'TestFileDownloadStatusSnapshots|TestCardPalette' -count=1
 ```
+
+
+## 第 29 轮资料卡
+
+`profile_test.go` 覆盖资料身份解析、历史快照、用户房隔离、独立关注开关与保存失败、响应式／短窗／键盘，以及本机公共／用户房认证刷新和访客 Cookie 改名重连。不会使用真实账号或播放媒体。
+
+```sh
+go test -race ./internal/desktop -run 'TestProfile|TestGuestProfile' -count=1
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round29/web node scripts/capture-profiles.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round29/native" go test ./internal/desktop -run 'TestProfileCaptureAndShortWindow' -count=1
+```
