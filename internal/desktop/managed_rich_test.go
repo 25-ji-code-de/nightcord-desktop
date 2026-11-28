@@ -24,7 +24,7 @@ func TestManagedRichBodyKeepsPrivateActionsInRoom(t *testing.T) {
 		a.pollPrivateJumps(c)
 		ui.Column(c).Fill().Children(func() { a.privateMessageBody(c, dmMessage{Seq: 2, Kind: "text", Text: body}, true) })
 	}, 760, 640)
-	for _, label := range []string{"一起创作", "引用块", "显示剧透", "展开代码", "引用消息 1", "雪：原始消息"} {
+	for _, label := range []string{"一起创作", "引用块", "显示剧透", "展开代码", "引用消息 1", "雪: 原始消息"} {
 		if !tt.HasText(label) {
 			t.Fatal("missing rendered content", label, tt.Texts())
 		}

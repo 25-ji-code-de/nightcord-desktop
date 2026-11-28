@@ -151,7 +151,7 @@ func (a *desktop) messageBody(c *ui.Context, body string) {
 				continue
 			}
 			switch p.kind {
-			case "image", "files", "reply", "embed", "code":
+			case "image", "files", "embed", "code":
 				flush()
 				a.messageBlock(c.Key(i), p, body)
 			default:
@@ -163,6 +163,8 @@ func (a *desktop) messageBody(c *ui.Context, body string) {
 }
 func (a *desktop) inlinePart(c *ui.Context, p sekaiPart, key string, depth int) {
 	switch p.kind {
+	case "reply":
+		a.messageReply(c, p)
 	case "stamp":
 		r := a.stickerInline(c, p)
 		a.collectInline(r)
@@ -293,25 +295,7 @@ func (a *desktop) inlinePlain(c *ui.Context, text string) {
 func (a *desktop) messageBlock(c *ui.Context, p sekaiPart, key string) {
 	switch p.kind {
 	case "reply":
-		id, err := strconv.Atoi(p.text)
-		if err != nil || id <= 0 {
-			ui.Text(c, p.raw)
-			return
-		}
-		if a.messageScope != nil {
-			a.privateQuote(c, int64(id), a.managedMessages(), a.managedMemberName, &a.managedChat.list, true)
-			return
-		}
-		preview := "回复消息"
-		found := false
-		for _, m := range a.messages {
-			if m.id == id {
-				preview = m.author.name + ": " + readableMessage(m.body)
-				found = true
-				break
-			}
-		}
-		ui.Button(c, "↪ "+preview).Label("查看回复 "+p.text).AlignSelf(ui.Start).MaxWidthPercent(100).FontSize(12).TextColor(a.theme.TextMuted).Background(alpha(a.colors.navigation, .25)).Border(0, ui.Transparent).Disabled(!found).OnClick(func() { a.jumpTo(id) })
+		a.messageReply(c, p)
 	case "stamp":
 		a.stickerBlock(c, p)
 	case "image":
@@ -343,13 +327,22 @@ func (a *desktop) replyTo(m message, c *ui.Context) {
 // including runs before/after blockquotes and text inside a quote.
 func (a *desktop) richMessageLine(c *ui.Context, body func()) {
 	r := renderedMessage{objects: map[int]inlineImage{}}
-	ui.Column(c).Selectable().CopyData(func(parts []ui.SelectedText) transfer.Data {
+	outer := ui.Column(c).FillWidth().MinWidth(0).Selectable().CopyData(func(parts []ui.SelectedText) transfer.Data {
 		var texts []string
 		for _, part := range parts {
 			texts = append(texts, r.selectedText(part.Start, part.End))
 		}
 		return transfer.TextData(strings.Join(texts, "\n"))
-	}).Children(func() {
+	})
+	r.maxWidth = max(float32(1), outer.Bounds().W)
+	outer.DrawOver(func(_ *ui.Painter, box ui.Rect) {
+		// Only measured, visible runs request another frame. Off-screen list
+		// rows may keep zero bounds and must not continuously invalidate.
+		if box.W > 0 && box.W != r.maxWidth {
+			c.Invalidate()
+		}
+	})
+	outer.Children(func() {
 		ui.RichText(c).FontSize(messageFontSize(c)).LineHeight(1.6).Children(func() {
 			previous := a.inlineRender
 			a.inlineRender = &r

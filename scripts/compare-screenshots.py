@@ -20,6 +20,7 @@ names += [f'settings-appearance-{state}-{width}' for state in ['gray-purple','in
 names += [f'settings-{state}-{width}' for state in ['home','sound','messages','presence'] for width in [320,360,760,1200]]
 names += [f'system-notifications-{state}-{width}' for state in ['guest','enabled','paused','denied'] for width in [320,360,760,1200]]
 names += [f'text-style-{palette}-{width}' for width in [320,360,760,1200] for palette in ['gray-purple','indigo','plum-orchid']]
+names += [f'replies-{palette}-{width}' for width in [320,360,760,1200] for palette in ['gray-purple','indigo','plum-orchid']]
 names += [f'message-spacing-{width}' for width in [320,360,760,1200]]
 names += [f'task-editor-{state}-{width}' for width in [320,360,600,760,1200] for state in ['new','filled','red','edit']]
 names += [f'tasks-main-{state}-{width}' for width in [320,360,600,760,1200] for state in ['empty','filled','printed','clock','red']]

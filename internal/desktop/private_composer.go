@@ -90,6 +90,17 @@ func (a *desktop) privateReplyPreview(c *ui.Context, d *dmDraft, focus func()) {
 	})
 }
 func (a *desktop) privateQuote(c *ui.Context, seq int64, messages []dmMessage, name func(string) string, list *ui.ListState, managed bool) {
+	if managed && !a.devFeatures {
+		scope := &messageRenderScope{auth: a.managedChat.auth, room: a.managedChat.room.ID}
+		preview, _ := a.managedReplyPreview(seq)
+		a.replyChip(c, fmt.Sprintf("引用消息 %d", seq), preview, func() {
+			if scope.valid(a) {
+				a.locatePrivateMessage(seq, true)
+			}
+		})
+		return
+	}
+
 	label := fmt.Sprintf("回复较早的消息 #%d", seq)
 	found := false
 	for _, m := range messages {

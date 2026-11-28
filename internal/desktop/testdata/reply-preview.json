@@ -1,0 +1,715 @@
+{
+  "reference": "main@336554a",
+  "cases": [
+    {
+      "input": "",
+      "plain": "",
+      "preview": ""
+    },
+    {
+      "input": "**太好了** *斜体* ~~删掉~~ ||剧透|| `代码`",
+      "plain": "太好了 斜体 删掉 剧透 代码",
+      "preview": "太好了 斜体 删掉 剧透 代码"
+    },
+    {
+      "input": "> 引用\n下一行",
+      "plain": "引用\n下一行",
+      "preview": "引用 下一行"
+    },
+    {
+      "input": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "plain": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+      "preview": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字..."
+    },
+    {
+      "input": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "plain": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "preview": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀..."
+    },
+    {
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀",
+      "plain": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀",
+      "preview": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\ud83d..."
+    },
+    {
+      "input": " ﻿\n <&SEKAI> ",
+      "plain": "<&SEKAI>",
+      "preview": "<&SEKAI>"
+    },
+    {
+      "input": "[re:1|old] [img:file|封面] [link:https://example.org|链接]",
+      "plain": "封面 链接",
+      "preview": "封面 链接"
+    },
+    {
+      "input": "[unknown:数据] <$SEKAI:Unknown::内容>",
+      "plain": "",
+      "preview": ""
+    },
+    {
+      "input": "<$SEKAI:123:x> [坏:文字]",
+      "plain": "<$SEKAI:123:x> [坏:文字]",
+      "preview": "<$SEKAI:123:x> [坏:文字]"
+    },
+    {
+      "input": "<$SEKAI:Format:color=112233:格式>",
+      "plain": "格式",
+      "preview": "格式"
+    },
+    {
+      "input": "前文 <$SEKAI:Format:color=112233:格式> 后文",
+      "plain": "前文 格式 后文",
+      "preview": "前文 格式 后文"
+    },
+    {
+      "input": "**<$SEKAI:Format:color=112233:格式>**",
+      "plain": "格式",
+      "preview": "格式"
+    },
+    {
+      "input": "`<$SEKAI:Format:color=112233:格式>`",
+      "plain": "格式",
+      "preview": "格式"
+    },
+    {
+      "input": "> <$SEKAI:Format:color=112233:格式>",
+      "plain": "格式",
+      "preview": "格式"
+    },
+    {
+      "input": "<$SEKAI:Format:color=112233:格式>\n后一行",
+      "plain": "格式\n后一行",
+      "preview": "格式 后一行"
+    },
+    {
+      "input": "<$SEKAI:Format:enc=base64:5Lit5paH>",
+      "plain": "中文",
+      "preview": "中文"
+    },
+    {
+      "input": "前文 <$SEKAI:Format:enc=base64:5Lit5paH> 后文",
+      "plain": "前文 中文 后文",
+      "preview": "前文 中文 后文"
+    },
+    {
+      "input": "**<$SEKAI:Format:enc=base64:5Lit5paH>**",
+      "plain": "中文",
+      "preview": "中文"
+    },
+    {
+      "input": "`<$SEKAI:Format:enc=base64:5Lit5paH>`",
+      "plain": "中文",
+      "preview": "中文"
+    },
+    {
+      "input": "> <$SEKAI:Format:enc=base64:5Lit5paH>",
+      "plain": "中文",
+      "preview": "中文"
+    },
+    {
+      "input": "<$SEKAI:Format:enc=base64:5Lit5paH>\n后一行",
+      "plain": "中文\n后一行",
+      "preview": "中文 后一行"
+    },
+    {
+      "input": "<$SEKAI:Format:enc=base64:5L it 5paH>",
+      "plain": "中文",
+      "preview": "中文"
+    },
+    {
+      "input": "前文 <$SEKAI:Format:enc=base64:5L it 5paH> 后文",
+      "plain": "前文 中文 后文",
+      "preview": "前文 中文 后文"
+    },
+    {
+      "input": "**<$SEKAI:Format:enc=base64:5L it 5paH>**",
+      "plain": "中文",
+      "preview": "中文"
+    },
+    {
+      "input": "`<$SEKAI:Format:enc=base64:5L it 5paH>`",
+      "plain": "中文",
+      "preview": "中文"
+    },
+    {
+      "input": "> <$SEKAI:Format:enc=base64:5L it 5paH>",
+      "plain": "中文",
+      "preview": "中文"
+    },
+    {
+      "input": "<$SEKAI:Format:enc=base64:5L it 5paH>\n后一行",
+      "plain": "中文\n后一行",
+      "preview": "中文 后一行"
+    },
+    {
+      "input": "<$SEKAI:Format:enc=base64:////>",
+      "plain": "���",
+      "preview": "���"
+    },
+    {
+      "input": "前文 <$SEKAI:Format:enc=base64:////> 后文",
+      "plain": "前文 ��� 后文",
+      "preview": "前文 ��� 后文"
+    },
+    {
+      "input": "**<$SEKAI:Format:enc=base64:////>**",
+      "plain": "���",
+      "preview": "���"
+    },
+    {
+      "input": "`<$SEKAI:Format:enc=base64:////>`",
+      "plain": "���",
+      "preview": "���"
+    },
+    {
+      "input": "> <$SEKAI:Format:enc=base64:////>",
+      "plain": "���",
+      "preview": "���"
+    },
+    {
+      "input": "<$SEKAI:Format:enc=base64:////>\n后一行",
+      "plain": "���\n后一行",
+      "preview": "��� 后一行"
+    },
+    {
+      "input": "<$SEKAI:Format:enc=base64:?>",
+      "plain": "?",
+      "preview": "?"
+    },
+    {
+      "input": "前文 <$SEKAI:Format:enc=base64:?> 后文",
+      "plain": "前文 ? 后文",
+      "preview": "前文 ? 后文"
+    },
+    {
+      "input": "**<$SEKAI:Format:enc=base64:?>**",
+      "plain": "?",
+      "preview": "?"
+    },
+    {
+      "input": "`<$SEKAI:Format:enc=base64:?>`",
+      "plain": "?",
+      "preview": "?"
+    },
+    {
+      "input": "> <$SEKAI:Format:enc=base64:?>",
+      "plain": "?",
+      "preview": "?"
+    },
+    {
+      "input": "<$SEKAI:Format:enc=base64:?>\n后一行",
+      "plain": "?\n后一行",
+      "preview": "? 后一行"
+    },
+    {
+      "input": "<$SEKAI:Mention:type=user;display=%E9%9B%AA+%E5%90%8D:sekai:peer>",
+      "plain": "@雪 名",
+      "preview": "@雪 名"
+    },
+    {
+      "input": "前文 <$SEKAI:Mention:type=user;display=%E9%9B%AA+%E5%90%8D:sekai:peer> 后文",
+      "plain": "前文 @雪 名 后文",
+      "preview": "前文 @雪 名 后文"
+    },
+    {
+      "input": "**<$SEKAI:Mention:type=user;display=%E9%9B%AA+%E5%90%8D:sekai:peer>**",
+      "plain": "@雪 名",
+      "preview": "@雪 名"
+    },
+    {
+      "input": "`<$SEKAI:Mention:type=user;display=%E9%9B%AA+%E5%90%8D:sekai:peer>`",
+      "plain": "@雪 名",
+      "preview": "@雪 名"
+    },
+    {
+      "input": "> <$SEKAI:Mention:type=user;display=%E9%9B%AA+%E5%90%8D:sekai:peer>",
+      "plain": "@雪 名",
+      "preview": "@雪 名"
+    },
+    {
+      "input": "<$SEKAI:Mention:type=user;display=%E9%9B%AA+%E5%90%8D:sekai:peer>\n后一行",
+      "plain": "@雪 名\n后一行",
+      "preview": "@雪 名 后一行"
+    },
+    {
+      "input": "<$SEKAI:Mention:type=user;name=雪:sekai:peer>",
+      "plain": "@sekai:peer",
+      "preview": "@sekai:peer"
+    },
+    {
+      "input": "前文 <$SEKAI:Mention:type=user;name=雪:sekai:peer> 后文",
+      "plain": "前文 @sekai:peer 后文",
+      "preview": "前文 @sekai:peer 后文"
+    },
+    {
+      "input": "**<$SEKAI:Mention:type=user;name=雪:sekai:peer>**",
+      "plain": "@sekai:peer",
+      "preview": "@sekai:peer"
+    },
+    {
+      "input": "`<$SEKAI:Mention:type=user;name=雪:sekai:peer>`",
+      "plain": "@sekai:peer",
+      "preview": "@sekai:peer"
+    },
+    {
+      "input": "> <$SEKAI:Mention:type=user;name=雪:sekai:peer>",
+      "plain": "@sekai:peer",
+      "preview": "@sekai:peer"
+    },
+    {
+      "input": "<$SEKAI:Mention:type=user;name=雪:sekai:peer>\n后一行",
+      "plain": "@sekai:peer\n后一行",
+      "preview": "@sekai:peer 后一行"
+    },
+    {
+      "input": "<$SEKAI:Mention:type=all:all>",
+      "plain": "@everyone",
+      "preview": "@everyone"
+    },
+    {
+      "input": "前文 <$SEKAI:Mention:type=all:all> 后文",
+      "plain": "前文 @everyone 后文",
+      "preview": "前文 @everyone 后文"
+    },
+    {
+      "input": "**<$SEKAI:Mention:type=all:all>**",
+      "plain": "@everyone",
+      "preview": "@everyone"
+    },
+    {
+      "input": "`<$SEKAI:Mention:type=all:all>`",
+      "plain": "@everyone",
+      "preview": "@everyone"
+    },
+    {
+      "input": "> <$SEKAI:Mention:type=all:all>",
+      "plain": "@everyone",
+      "preview": "@everyone"
+    },
+    {
+      "input": "<$SEKAI:Mention:type=all:all>\n后一行",
+      "plain": "@everyone\n后一行",
+      "preview": "@everyone 后一行"
+    },
+    {
+      "input": "<$SEKAI:Mention:display=%FF:peer>",
+      "plain": "@%FF",
+      "preview": "@%FF"
+    },
+    {
+      "input": "前文 <$SEKAI:Mention:display=%FF:peer> 后文",
+      "plain": "前文 @%FF 后文",
+      "preview": "前文 @%FF 后文"
+    },
+    {
+      "input": "**<$SEKAI:Mention:display=%FF:peer>**",
+      "plain": "@%FF",
+      "preview": "@%FF"
+    },
+    {
+      "input": "`<$SEKAI:Mention:display=%FF:peer>`",
+      "plain": "@%FF",
+      "preview": "@%FF"
+    },
+    {
+      "input": "> <$SEKAI:Mention:display=%FF:peer>",
+      "plain": "@%FF",
+      "preview": "@%FF"
+    },
+    {
+      "input": "<$SEKAI:Mention:display=%FF:peer>\n后一行",
+      "plain": "@%FF\n后一行",
+      "preview": "@%FF 后一行"
+    },
+    {
+      "input": "<$SEKAI:Image:alt=封面:123>",
+      "plain": "",
+      "preview": ""
+    },
+    {
+      "input": "前文 <$SEKAI:Image:alt=封面:123> 后文",
+      "plain": "前文  后文",
+      "preview": "前文  后文"
+    },
+    {
+      "input": "**<$SEKAI:Image:alt=封面:123>**",
+      "plain": "**",
+      "preview": "**"
+    },
+    {
+      "input": "`<$SEKAI:Image:alt=封面:123>`",
+      "plain": "``",
+      "preview": "``"
+    },
+    {
+      "input": "> <$SEKAI:Image:alt=封面:123>",
+      "plain": "",
+      "preview": ""
+    },
+    {
+      "input": "<$SEKAI:Image:alt=封面:123>\n后一行",
+      "plain": "后一行",
+      "preview": "后一行"
+    },
+    {
+      "input": "<$SEKAI:Code:lang=go>\n代码\n<&SEKAI>",
+      "plain": "",
+      "preview": ""
+    },
+    {
+      "input": "前文 <$SEKAI:Code:lang=go>\n代码\n<&SEKAI> 后文",
+      "plain": "前文 \n代码\n<&SEKAI> 后文",
+      "preview": "前文  代码 <&SEKAI> 后文"
+    },
+    {
+      "input": "**<$SEKAI:Code:lang=go>\n代码\n<&SEKAI>**",
+      "plain": "**\n代码\n<&SEKAI>**",
+      "preview": "** 代码 <&SEKAI>**"
+    },
+    {
+      "input": "`<$SEKAI:Code:lang=go>\n代码\n<&SEKAI>`",
+      "plain": "`\n代码\n<&SEKAI>`",
+      "preview": "` 代码 <&SEKAI>`"
+    },
+    {
+      "input": "> <$SEKAI:Code:lang=go>\n代码\n<&SEKAI>",
+      "plain": "",
+      "preview": ""
+    },
+    {
+      "input": "<$SEKAI:Code:lang=go>\n代码\n<&SEKAI>\n后一行",
+      "plain": "后一行",
+      "preview": "后一行"
+    },
+    {
+      "input": "<$SEKAI:Code:lang=go>\r\n代码\r\n<&SEKAI>\n",
+      "plain": "",
+      "preview": ""
+    },
+    {
+      "input": "前文 <$SEKAI:Code:lang=go>\r\n代码\r\n<&SEKAI>\n 后文",
+      "plain": "前文 \n 后文",
+      "preview": "前文   后文"
+    },
+    {
+      "input": "**<$SEKAI:Code:lang=go>\r\n代码\r\n<&SEKAI>\n**",
+      "plain": "**\n**",
+      "preview": "** **"
+    },
+    {
+      "input": "`<$SEKAI:Code:lang=go>\r\n代码\r\n<&SEKAI>\n`",
+      "plain": "`\n`",
+      "preview": "` `"
+    },
+    {
+      "input": "> <$SEKAI:Code:lang=go>\r\n代码\r\n<&SEKAI>\n",
+      "plain": "",
+      "preview": ""
+    },
+    {
+      "input": "<$SEKAI:Code:lang=go>\r\n代码\r\n<&SEKAI>\n\n后一行",
+      "plain": "后一行",
+      "preview": "后一行"
+    },
+    {
+      "input": "<$SEKAI:Unknown::\n多行>",
+      "plain": "<$SEKAI:Unknown::\n多行>",
+      "preview": "<$SEKAI:Unknown:: 多行>"
+    },
+    {
+      "input": "前文 <$SEKAI:Unknown::\n多行> 后文",
+      "plain": "前文 <$SEKAI:Unknown::\n多行> 后文",
+      "preview": "前文 <$SEKAI:Unknown:: 多行> 后文"
+    },
+    {
+      "input": "**<$SEKAI:Unknown::\n多行>**",
+      "plain": "**<$SEKAI:Unknown::\n多行>**",
+      "preview": "**<$SEKAI:Unknown:: 多行>**"
+    },
+    {
+      "input": "`<$SEKAI:Unknown::\n多行>`",
+      "plain": "`<$SEKAI:Unknown::\n多行>`",
+      "preview": "`<$SEKAI:Unknown:: 多行>`"
+    },
+    {
+      "input": "> <$SEKAI:Unknown::\n多行>",
+      "plain": "<$SEKAI:Unknown::\n多行>",
+      "preview": "<$SEKAI:Unknown:: 多行>"
+    },
+    {
+      "input": "<$SEKAI:Unknown::\n多行>\n后一行",
+      "plain": "<$SEKAI:Unknown::\n多行>\n后一行",
+      "preview": "<$SEKAI:Unknown:: 多行> 后一行"
+    },
+    {
+      "input": "<$SEKAI:Format:color=123:多:冒号>",
+      "plain": "冒号",
+      "preview": "冒号"
+    },
+    {
+      "input": "前文 <$SEKAI:Format:color=123:多:冒号> 后文",
+      "plain": "前文 冒号 后文",
+      "preview": "前文 冒号 后文"
+    },
+    {
+      "input": "**<$SEKAI:Format:color=123:多:冒号>**",
+      "plain": "冒号",
+      "preview": "冒号"
+    },
+    {
+      "input": "`<$SEKAI:Format:color=123:多:冒号>`",
+      "plain": "冒号",
+      "preview": "冒号"
+    },
+    {
+      "input": "> <$SEKAI:Format:color=123:多:冒号>",
+      "plain": "冒号",
+      "preview": "冒号"
+    },
+    {
+      "input": "<$SEKAI:Format:color=123:多:冒号>\n后一行",
+      "plain": "冒号\n后一行",
+      "preview": "冒号 后一行"
+    },
+    {
+      "input": "[color:red|内容]",
+      "plain": "内容",
+      "preview": "内容"
+    },
+    {
+      "input": "前文 [color:red|内容] 后文",
+      "plain": "前文 内容 后文",
+      "preview": "前文 内容 后文"
+    },
+    {
+      "input": "**[color:red|内容]**",
+      "plain": "内容",
+      "preview": "内容"
+    },
+    {
+      "input": "`[color:red|内容]`",
+      "plain": "内容",
+      "preview": "内容"
+    },
+    {
+      "input": "> [color:red|内容]",
+      "plain": "内容",
+      "preview": "内容"
+    },
+    {
+      "input": "[color:red|内容]\n后一行",
+      "plain": "内容\n后一行",
+      "preview": "内容 后一行"
+    },
+    {
+      "input": "[truecolor:112233|值]",
+      "plain": "值",
+      "preview": "值"
+    },
+    {
+      "input": "前文 [truecolor:112233|值] 后文",
+      "plain": "前文 值 后文",
+      "preview": "前文 值 后文"
+    },
+    {
+      "input": "**[truecolor:112233|值]**",
+      "plain": "值",
+      "preview": "值"
+    },
+    {
+      "input": "`[truecolor:112233|值]`",
+      "plain": "值",
+      "preview": "值"
+    },
+    {
+      "input": "> [truecolor:112233|值]",
+      "plain": "值",
+      "preview": "值"
+    },
+    {
+      "input": "[truecolor:112233|值]\n后一行",
+      "plain": "值\n后一行",
+      "preview": "值 后一行"
+    },
+    {
+      "input": "[file:folder/x|a.zip]",
+      "plain": "",
+      "preview": ""
+    },
+    {
+      "input": "前文 [file:folder/x|a.zip] 后文",
+      "plain": "前文  后文",
+      "preview": "前文  后文"
+    },
+    {
+      "input": "**[file:folder/x|a.zip]**",
+      "plain": "**",
+      "preview": "**"
+    },
+    {
+      "input": "`[file:folder/x|a.zip]`",
+      "plain": "``",
+      "preview": "``"
+    },
+    {
+      "input": "> [file:folder/x|a.zip]",
+      "plain": "",
+      "preview": ""
+    },
+    {
+      "input": "[file:folder/x|a.zip]\n后一行",
+      "plain": "后一行",
+      "preview": "后一行"
+    },
+    {
+      "input": "[stamp0010]",
+      "plain": "[stamp0010]",
+      "preview": "[stamp0010]"
+    },
+    {
+      "input": "前文 [stamp0010] 后文",
+      "plain": "前文 [stamp0010] 后文",
+      "preview": "前文 [stamp0010] 后文"
+    },
+    {
+      "input": "**[stamp0010]**",
+      "plain": "[stamp0010]",
+      "preview": "[stamp0010]"
+    },
+    {
+      "input": "`[stamp0010]`",
+      "plain": "[stamp0010]",
+      "preview": "[stamp0010]"
+    },
+    {
+      "input": "> [stamp0010]",
+      "plain": "[stamp0010]",
+      "preview": "[stamp0010]"
+    },
+    {
+      "input": "[stamp0010]\n后一行",
+      "plain": "[stamp0010]\n后一行",
+      "preview": "[stamp0010] 后一行"
+    },
+    {
+      "input": "[knd_你好]",
+      "plain": "[knd_你好]",
+      "preview": "[knd_你好]"
+    },
+    {
+      "input": "前文 [knd_你好] 后文",
+      "plain": "前文 [knd_你好] 后文",
+      "preview": "前文 [knd_你好] 后文"
+    },
+    {
+      "input": "**[knd_你好]**",
+      "plain": "[knd_你好]",
+      "preview": "[knd_你好]"
+    },
+    {
+      "input": "`[knd_你好]`",
+      "plain": "[knd_你好]",
+      "preview": "[knd_你好]"
+    },
+    {
+      "input": "> [knd_你好]",
+      "plain": "[knd_你好]",
+      "preview": "[knd_你好]"
+    },
+    {
+      "input": "[knd_你好]\n后一行",
+      "plain": "[knd_你好]\n后一行",
+      "preview": "[knd_你好] 后一行"
+    },
+    {
+      "input": "[code:go|a*b*c]",
+      "plain": "",
+      "preview": ""
+    },
+    {
+      "input": "前文 [code:go|a*b*c] 后文",
+      "plain": "前文  后文",
+      "preview": "前文  后文"
+    },
+    {
+      "input": "**[code:go|a*b*c]**",
+      "plain": "**",
+      "preview": "**"
+    },
+    {
+      "input": "`[code:go|a*b*c]`",
+      "plain": "``",
+      "preview": "``"
+    },
+    {
+      "input": "> [code:go|a*b*c]",
+      "plain": "",
+      "preview": ""
+    },
+    {
+      "input": "[code:go|a*b*c]\n后一行",
+      "plain": "后一行",
+      "preview": "后一行"
+    },
+    {
+      "input": "`<$SEKAI:Reply::1>`",
+      "plain": "``",
+      "preview": "``"
+    },
+    {
+      "input": "前文 `<$SEKAI:Reply::1>` 后文",
+      "plain": "前文 `` 后文",
+      "preview": "前文 `` 后文"
+    },
+    {
+      "input": "**`<$SEKAI:Reply::1>`**",
+      "plain": "``",
+      "preview": "``"
+    },
+    {
+      "input": "``<$SEKAI:Reply::1>``",
+      "plain": "``",
+      "preview": "``"
+    },
+    {
+      "input": "> `<$SEKAI:Reply::1>`",
+      "plain": "``",
+      "preview": "``"
+    },
+    {
+      "input": "`<$SEKAI:Reply::1>`\n后一行",
+      "plain": "``\n后一行",
+      "preview": "`` 后一行"
+    },
+    {
+      "input": "<$SEKAI:Format:enc=base64:Kio8JFNFS0FJOlJlcGx5OjoxPioq>",
+      "plain": "**",
+      "preview": "**"
+    },
+    {
+      "input": "前文 <$SEKAI:Format:enc=base64:Kio8JFNFS0FJOlJlcGx5OjoxPioq> 后文",
+      "plain": "前文 ** 后文",
+      "preview": "前文 ** 后文"
+    },
+    {
+      "input": "**<$SEKAI:Format:enc=base64:Kio8JFNFS0FJOlJlcGx5OjoxPioq>**",
+      "plain": "**",
+      "preview": "**"
+    },
+    {
+      "input": "`<$SEKAI:Format:enc=base64:Kio8JFNFS0FJOlJlcGx5OjoxPioq>`",
+      "plain": "**",
+      "preview": "**"
+    },
+    {
+      "input": "> <$SEKAI:Format:enc=base64:Kio8JFNFS0FJOlJlcGx5OjoxPioq>",
+      "plain": "**",
+      "preview": "**"
+    },
+    {
+      "input": "<$SEKAI:Format:enc=base64:Kio8JFNFS0FJOlJlcGx5OjoxPioq>\n后一行",
+      "plain": "**\n后一行",
+      "preview": "** 后一行"
+    }
+  ]
+}

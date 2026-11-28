@@ -22,7 +22,11 @@ func (a *desktop) managedMessageBody(c *ui.Context, m dmMessage) {
 	previous := a.messageScope
 	a.messageScope = &messageRenderScope{auth: a.managedChat.auth, room: a.managedChat.room.ID, seq: m.Seq}
 	defer func() { a.messageScope = previous }()
-	ui.Column(c).Label(fmt.Sprintf("用户房消息正文 %d", m.Seq)).FillWidth().MinWidth(0).Children(func() { a.messageBody(c, m.Text) })
+	body := m.Text
+	if m.ReplyTo > 0 {
+		body = fmt.Sprintf("<$SEKAI:Reply::%d> %s", m.ReplyTo, body)
+	}
+	ui.Column(c).Label(fmt.Sprintf("用户房消息正文 %d", m.Seq)).FillWidth().MinWidth(0).Children(func() { a.messageBody(c, body) })
 }
 func (a *desktop) messageRevealKey(key string) string {
 	if s := a.messageScope; s != nil && s.auth != nil {

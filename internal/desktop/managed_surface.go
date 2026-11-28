@@ -158,7 +158,7 @@ func (a *desktop) mainManagedMessageRow(c *ui.Context, m managedMessage, canRepl
 				verifiedBadge(c, author.profile)
 				ui.Text(c, roomTimeLabel(time.UnixMilli(m.Timestamp), c.Now())).FontSize(timeSize).TextColor(a.theme.TextMuted).SingleLine().Shrink(0)
 			})
-			if m.ReplyTo > 0 {
+			if m.ReplyTo > 0 && m.Kind == "sticker" {
 				quote()
 			}
 			a.privateMessageBody(c, m.dmMessage, true)

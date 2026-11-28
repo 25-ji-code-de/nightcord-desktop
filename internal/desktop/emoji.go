@@ -63,6 +63,7 @@ type inlineImage struct {
 }
 
 type renderedMessage struct {
+	maxWidth  float32 // available width for atomic inline controls
 	spans     []ui.Span
 	objects   map[int]inlineImage
 	originals []string // one source fragment for every displayed rune
