@@ -43,6 +43,7 @@ drained:
 	a.pollPrivateJumps(c)
 	a.observeManagedReading(c)
 	a.pollAlerts(c)
+	a.pollSystemNotices(c)
 	if !a.roleplayVisible() {
 		a.openRolePicker(false)
 	}

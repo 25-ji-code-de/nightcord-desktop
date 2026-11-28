@@ -103,6 +103,9 @@ func Run() {
 			Content:         ui.View(a.view),
 		})
 		a.window = window
+		if a.live && mygo.NotificationsSupported() {
+			a.systemNotices.backend = showSystemNotice
+		}
 		window.OnFocus(func() { a.post(func() { a.windowAway = false }) })
 		window.OnBlur(func() {
 			a.post(func() {

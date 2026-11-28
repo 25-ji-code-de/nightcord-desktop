@@ -206,7 +206,11 @@ func (p *alertPreferences) sound(kind string) bool {
 }
 func (a *desktop) deliverAlert(scope, source string, id int, name, body string, reasons []string) {
 	// A background public connection must not create feedback in a private room.
-	if len(reasons) == 0 || scope != a.currentAlertScope() {
+	if len(reasons) == 0 {
+		return
+	}
+	a.queueRoomSystemNotice(source, reasons)
+	if scope != a.currentAlertScope() {
 		return
 	}
 	p := a.alertsFor(scope)

@@ -16,6 +16,7 @@ names += [f'tools-{panel}-{width}' for panel in ['search', 'inbox', 'help', 'foc
 names += [f'tools-page-{state}-{panel}-{width}' for state in ['end','more'] for panel in ['search','inbox'] for width in [360,1200]]
 names += ['chat-360'] + [f'chat-hover-{width}' for width in [360, 760, 1200]]
 names += [f'{panel}-{state}-{width}' for width in [1200,900,760] for panel,states in [('search',['filters','author','empty']),('help',['search','disclaimer','legal']),('settings',['indigo','square'])] for state in states]
+names += [f'system-notifications-{state}-{width}' for state in ['guest','enabled','paused','denied'] for width in [320,360,760,1200]]
 names += [f'text-style-{palette}-{width}' for width in [320,360,760,1200] for palette in ['gray-purple','indigo','plum-orchid']]
 names += [f'message-spacing-{width}' for width in [320,360,760,1200]]
 names += [f'task-editor-{state}-{width}' for width in [320,360,600,760,1200] for state in ['new','filled','red','edit']]

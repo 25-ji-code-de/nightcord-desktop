@@ -110,7 +110,12 @@ func TestAlertRadioKeyboardAndRecentDisclosure(t *testing.T) {
 	if a.alertsFor(a.currentAlertScope()).MessageNotice != "away" {
 		t.Fatal("second radio move")
 	}
-	a.selectSettingsPage(3)
+	for i, page := range settingsPages {
+		if page.key == "presence" {
+			a.selectSettingsPage(i)
+			break
+		}
+	}
 	tt.Frame()
 	tt.Frame()
 	a.alerts.presenceScope = a.currentAlertScope()

@@ -76,6 +76,7 @@ func (a *desktop) dmChanged(cv dmConversation, revision int64, silent bool) {
 	if silent || cv.Incoming <= previousIncoming || a.panel == "dm" && d.selected == cv.ID && a.viewingMessages("dm") {
 		return
 	}
+	a.queueDMSystemNotice(cv)
 	p := a.alertsFor(a.alertScopeFor("dm", cv.ID))
 	if p.PausedUntil > time.Now().UnixMilli() || p.MessageNotice == "off" {
 		return

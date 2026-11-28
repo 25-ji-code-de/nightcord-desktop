@@ -7,7 +7,7 @@ func (a *desktop) openSettings() { a.settingsMobilePage = false; a.settingsOpen 
 func (a *desktop) closeSettings() { a.settingsOpen = false; a.settingsMobilePage = false }
 
 var settingsPages = []struct{ key, title string }{
-	{"appearance", "外观与布局"}, {"sound", "声音与免打扰"}, {"messages", "消息提醒"}, {"presence", "成员动态与关注"},
+	{"appearance", "外观与布局"}, {"sound", "声音与免打扰"}, {"messages", "消息提醒"}, {"pwa", "应用与推送通知"}, {"presence", "成员动态与关注"},
 }
 
 func (a *desktop) selectSettingsPage(index int) {
@@ -123,12 +123,14 @@ func (a *desktop) settingsPanel(c *ui.Context) {
 									ui.Column(c.Key(page.key)).Label("设置页 " + page.title).MinWidth(0).Children(func() {
 										if wide {
 											heading := ui.Text(c, page.title).FontSize(20).FontWeight(600).LineHeight(1.5)
-											if page.key == "appearance" {
+											if page.key == "appearance" || page.key == "pwa" {
 												heading.Margin(0, 0, 24, 0)
 											}
 										}
 										if page.key == "appearance" {
 											a.appearanceSettings(c)
+										} else if page.key == "pwa" {
+											a.systemNotificationSettings(c)
 										} else {
 											a.alertSettings(c, page.key)
 										}

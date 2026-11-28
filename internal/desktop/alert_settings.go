@@ -74,6 +74,8 @@ func (a *desktop) alertSettings(c *ui.Context, page string) {
 		modes := [][2]string{{"off", "关闭"}, {"away", "未被查看时"}, {"always", "始终"}}
 		a.alertChoices(c, "新消息悬浮提醒", "悬浮提醒", &p.MessageNotice, modes)
 		a.alertChoices(c, "新消息提示声音", "提示声音", &p.Message, modes)
+		a.systemRoomNoticeSwitch(c, "message", "新消息", false)
+		a.systemRoomNoticeHint(c)
 		a.alertHint(c, "“未被查看时”包括离开页面、浏览历史记录或打开其他面板。")
 		ui.Text(c, "回复与提及").FontSize(16).FontWeight(600).LineHeight(1.5).Margin(28, 0, 0, 0)
 		a.alertKind(c, "reply", "回复我", "显示在输入框上方", &p.ReplyNotice, &p.ReplySound, 15)
@@ -116,9 +118,6 @@ func (a *desktop) alertSettings(c *ui.Context, page string) {
 			})
 		}
 		a.alertRecent(c)
-	}
-	if page != "sound" {
-		a.alertHint(c, "锁屏或关闭应用后暂不发送通知。")
 	}
 	if a.alerts.soundError != "" {
 		ui.Text(c, a.alerts.soundError).Label("提示音状态").Wrap().FontSize(12)

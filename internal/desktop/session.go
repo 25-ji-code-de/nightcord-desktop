@@ -24,6 +24,8 @@ func (a *desktop) shutdown() {
 		a.dmConfig.cancel()
 	}
 	a.stopOnce.Do(func() {
+		a.systemNotices.closing = true
+		a.resetSystemNoticeDelivery()
 		a.clearUpload()
 		a.clearImageAnimation()
 		a.clearImageMedia()

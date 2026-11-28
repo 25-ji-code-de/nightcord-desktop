@@ -128,6 +128,9 @@ func (a *desktop) alertKind(c *ui.Context, key, label, description string, notic
 		ui.Row(c).Gap(32).Wrap().Margin(12, 0, 0, 0).Children(func() {
 			a.alertSwitch(c, label+"：站内提醒", "提醒", "", notice, true)
 			a.alertSwitch(c, label+"：声音", "声音", "", sound, true)
+			if key == "reply" || key == "mention" || key == "everyone" {
+				a.systemRoomNoticeSwitch(c, key, label, true)
+			}
 		})
 	})
 }

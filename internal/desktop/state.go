@@ -39,6 +39,7 @@ type desktop struct {
 	roleplay         roleplayState
 	managedBookmarks map[string]readingBookmark
 	managedInbox     map[string]map[int]bool
+	systemNotices    systemNotifications
 	managedTaskKey   string
 	publicTasks      *savedScope
 	// Off in every application constructor; only archived dev protocol tests opt in.
@@ -69,7 +70,7 @@ type desktop struct {
 	knownMembers                                                   []member
 	settingsPage                                                   string
 	settingsScroll                                                 ui.ScrollState
-	settingsTabs                                                   [4]ui.Handle
+	settingsTabs                                                   [5]ui.Handle
 	settingsClose                                                  ui.Handle
 	settingsWasOpen, settingsWide, settingsFocus, settingsFocusTab bool
 	alertPreferences                                               map[string]*alertPreferences
