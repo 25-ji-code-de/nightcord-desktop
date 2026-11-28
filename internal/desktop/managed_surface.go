@@ -7,6 +7,9 @@ import (
 )
 
 func (a *desktop) goCurrentChat(bottom bool) {
+	if a.guardRoomNavigation(func() { a.goCurrentChat(bottom) }) {
+		return
+	}
 	if !a.devFeatures && a.managedChat.auth != nil {
 		a.panel = "room-chat"
 		a.managedChat.focusDraft = true
@@ -111,12 +114,12 @@ func (a *desktop) managedMemberList(c *ui.Context) {
 }
 func (a *desktop) mainManagedMessageRow(c *ui.Context, m managedMessage, canReply bool, reply, quote func()) {
 	width, _ := c.Size()
-	pad, size, nameSize, timeSize := float32(16), float32(40), float32(15), float32(12)
+	pad, size, nameSize, timeSize, headerGap, avatarFont := float32(16), float32(40), float32(15), float32(12), float32(8), float32(18)
 	if width <= 768 {
-		pad, size = 12, 36
+		pad, size, avatarFont = 12, 36, 16
 	}
 	if width <= 480 {
-		size, nameSize, timeSize = 32, 14, 11
+		size, nameSize, timeSize, headerGap, avatarFont = 32, 14, 11, 6, 14
 	}
 	author := memberFor(serverUser{ID: m.Sender.ID, Name: m.Sender.DisplayName, Username: m.Sender.Username, Authenticated: m.Sender.Authenticated, IsMobile: m.Sender.IsMobile})
 	row := ui.Row(c.Key(m.Seq)).Label(fmt.Sprintf("用户房消息 %d", m.Seq)).TabStop(false).FillWidth().Padding(8, pad).Gap(12).AlignItems(ui.Start).Transition(hoverMotion(100))
@@ -141,12 +144,12 @@ func (a *desktop) mainManagedMessageRow(c *ui.Context, m managedMessage, canRepl
 		row.Background(alpha(a.theme.Accent, .22))
 	}
 	row.Children(func() {
-		ui.ButtonBase(c).Label(fmt.Sprintf("消息头像 %d", m.Seq)).Size(size, size).Shrink(0).OnClick(func() { a.profile = author; a.profileOpen = true }).Children(func() { a.avatarText(c, author, size, nameSize+3) })
+		ui.ButtonBase(c).Label(fmt.Sprintf("消息头像 %d", m.Seq)).Size(size, size).Shrink(0).OnClick(func() { a.profile = author; a.profileOpen = true }).Children(func() { a.avatarText(c, author, size, avatarFont) })
 		ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
-			ui.Row(c).Wrap().Gap(8).AlignItems(ui.Baseline).Children(func() {
-				ui.Text(c, author.name).Label(fmt.Sprintf("消息发送者 %d", m.Seq)).FontSize(nameSize).FontWeight(600)
+			ui.Row(c).Label(fmt.Sprintf("用户房消息头 %d", m.Seq)).Wrap().Gap(headerGap).AlignItems(ui.Baseline).Children(func() {
+				ui.Text(c, author.name).Label(fmt.Sprintf("消息发送者 %d", m.Seq)).FontSize(nameSize).FontWeight(600).SingleLine().MinWidth(0).MaxWidthPercent(70)
 				verifiedBadge(c, author.profile)
-				ui.Text(c, roomTimeLabel(time.UnixMilli(m.Timestamp), c.Now())).FontSize(timeSize).TextColor(a.theme.TextMuted)
+				ui.Text(c, roomTimeLabel(time.UnixMilli(m.Timestamp), c.Now())).FontSize(timeSize).TextColor(a.theme.TextMuted).SingleLine().Shrink(0)
 			})
 			if m.ReplyTo > 0 {
 				quote()

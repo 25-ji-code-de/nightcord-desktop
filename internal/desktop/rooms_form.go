@@ -9,12 +9,12 @@ func (a *desktop) mainRoomSettings(c *ui.Context, disabled bool) {
 			ui.Text(c, "基本信息").FontSize(15).FontWeight(600).LineHeight(1.5)
 			ui.Column(c).FillWidth().Gap(8).Children(func() {
 				ui.Text(c, "房间名称").FontSize(13).LineHeight(1.5).TextColor(a.theme.TextMuted)
-				ui.TextInput(c, &r.form.Name).Label("用户房名称").FillWidth().MinWidth(0).MinHeight(44).Padding(10, 12).FontSize(14).Radius(a.radius(6)).Background(a.colors.composer).Border(1, alpha(a.theme.Text, .16)).Disabled(disabled)
+				ui.TextInput(c, &r.form.Name).Label("用户房名称").FillWidth().MinWidth(0).MinHeight(44).Padding(10, 12).FontSize(a.mobileSize(14, 16)).Radius(a.radius(6)).Background(a.colors.composer).Border(1, alpha(a.theme.Text, .16)).Disabled(disabled)
 				a.roomFieldHint(c, "必填，最多 60 个字符。")
 			})
 			ui.Column(c).FillWidth().Gap(8).Children(func() {
 				ui.Text(c, "简介").FontSize(13).LineHeight(1.5).TextColor(a.theme.TextMuted)
-				ui.TextArea(c, &r.form.Description).Label("用户房简介").FillWidth().MinWidth(0).Lines(3, 6).MinHeight(104).MaxHeight(180).Padding(10, 12).FontSize(14).LineHeight(1.6).Radius(a.radius(6)).Background(a.colors.composer).Border(1, alpha(a.theme.Text, .16)).Disabled(disabled)
+				ui.TextArea(c, &r.form.Description).Label("用户房简介").FillWidth().MinWidth(0).Lines(3, 6).MinHeight(104).MaxHeight(180).Padding(10, 12).FontSize(a.mobileSize(14, 16)).LineHeight(1.6).Radius(a.radius(6)).Background(a.colors.composer).Border(1, alpha(a.theme.Text, .16)).Disabled(disabled)
 				a.roomFieldHint(c, "选填，最多 280 个字符。向成员说明房间的用途。")
 			})
 		})

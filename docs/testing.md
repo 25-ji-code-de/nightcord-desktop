@@ -271,3 +271,16 @@ python3 scripts/compare-screenshots.py --root .qa/round27
 所有网页参考仍严格校验 main@336554a；截图不是全像素一致的自动判定。公共 CDN 图像也被网页脚本拦截，缺图区域不参与人工图片一致性判断。
 
 若未安装 Playwright 对应浏览器，可在命令前设置 `NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium` 使用本机已安装的 Chromium。
+
+## 第 28 轮管理页
+
+`rooms_admin_test.go` 验证详情／设置／成员／邀请页面、未保存离开确认、导航取消／迟到响应、保存失败与服务器确认、权限撤销、成员分页去重和邀请撤销重试。四种宽度和矮横窗覆盖保存栏、菜单与长名称确认框，保留同房连接及草稿。
+
+```sh
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round28/web node scripts/capture-rooms.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round28/native" go test ./internal/desktop -run '^TestRoomAdmin|^TestMainRoom|^TestMainManaged|^TestManagedReading' -count=1
+python3 scripts/compare-screenshots.py --root .qa/round28
+node scripts/account-backend-smoke.mjs ../nightcord-work/backend /path/to/sekai-pass --room-admin
+```
+
+最后一项运行 `TestMainRoomAdminMiniflare`，通过默认原生 UI 创建房间、进入聊天、保存资料、查看成员、生成／撤销邀请并返回聊天。两个真实 Worker 仅在本机运行、账号为虚构测试数据；OAuth 和聊天地址在发送身份前强制检查 loopback。后端构建仅为 dry-run，不部署生产。媒体及音频设备不参与此验收。

@@ -25,6 +25,7 @@ names += ['rich-'+kind for kind in ['quote','color','code','link']]
 names += [f'{panel}-{width}' for panel in ['mention-picker','media-badges','sticker-picker'] for width in [1200,900,760]]
 names += [f'dm-{state}-{width}' for state in ['list','thread','request','hidden','read-only','menu','off','pending','picker','reply'] for width in [320,360,760,1200]]
 names += [f'{state}-{width}' for state in ['rooms-public','rooms-mine','main-managed','managed-reading','room-fields','room-fields-policy'] for width in [320,360,760,1200]]
+names += [f'room-admin-{state}-{width}' for state in ['details','settings','discard','members','banned','invites'] for width in [320,360,760,1200]]
 (root / 'diff').mkdir(parents=True, exist_ok=True)
 reports = []
 for name in names:

@@ -76,6 +76,7 @@ try {
    ui.elements.chatlog.scrollTop=ui.elements.chatlog.scrollHeight;r.render();
   });
   await page.screenshot({path:resolve(out,`managed-reading-${width}.png`)});
+  metrics.push(await page.evaluate(width=>({width,state:'managed-message',items:[...document.querySelectorAll('.message')].slice(-2).flatMap(row=>[row,...row.querySelectorAll('.message-header,.message-user,.message-time,.message-text')]).map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {label:el.className,x:r.x,y:r.y,w:r.width,h:r.height,font:s.font,lineHeight:s.lineHeight,gap:s.gap}})}),width));
   await page.evaluate(()=>roomsView.settings.form(true));
   await page.getByRole('textbox',{name:'房间名称',exact:true}).fill('深夜作业室');
   await page.evaluate(()=>document.activeElement?.blur());
@@ -83,6 +84,30 @@ try {
   await page.getByRole('radio',{name:'公开展示',exact:true}).check();
   await page.getByRole('radio',{name:'公开展示',exact:true}).focus();
   await page.screenshot({path:resolve(out,`room-fields-policy-${width}.png`)});
+  await page.evaluate(()=>{
+   const m=roomsView.manager;
+   m.room={...m.room,id:'r_'+ 'b'.repeat(32),discoverability:'unlisted',joinPolicy:'invite',description:'',visibilityPolicy:'hidden'};
+   m.call=async path=>path.includes('/members')?{members:[{id:'sekai:self',displayName:'K',status:'active'},{id:'sekai:peer',displayName:'雪',username:'yuki',status:'active'},{id:'sekai:banned',displayName:'禁止成员',status:'banned'}]}:{invites:[]};
+   roomsView.settings.details();
+  });
+  await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
+  await page.screenshot({path:resolve(out,`room-admin-details-${width}.png`)});
+  await page.evaluate(()=>roomsView.settings.form());
+  await page.getByRole('textbox',{name:'简介',exact:true}).fill('保留尚未保存的说明');
+  await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
+  await page.screenshot({path:resolve(out,`room-admin-settings-${width}.png`)});
+  await page.evaluate(()=>roomsView.backAction());
+  await page.screenshot({path:resolve(out,`room-admin-discard-${width}.png`)});
+  await page.getByRole('button',{name:'放弃修改',exact:true}).click();
+  await page.evaluate(()=>roomsView.settings.members());
+  await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
+  await page.screenshot({path:resolve(out,`room-admin-members-${width}.png`)});
+  await page.getByRole('button',{name:'禁止加入',exact:true}).click();
+  await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
+  await page.screenshot({path:resolve(out,`room-admin-banned-${width}.png`)});
+  await page.evaluate(()=>roomsView.settings.invites());
+  await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
+  await page.screenshot({path:resolve(out,`room-admin-invites-${width}.png`)});
   await page.close();
  }
  await writeFile(resolve(out,'rooms-metrics.json'),JSON.stringify(metrics,null,2));

@@ -10,7 +10,7 @@ import (
 type roomConfirmation struct{ Room, Action, Account, Name, Title string }
 
 func settingsForRoom(r managedRoom) roomSettings {
-	return roomSettings{Name: r.Name, Description: r.Description, Discoverability: r.Discoverability, JoinPolicy: r.JoinPolicy}
+	return roomSettings{VisibilityPolicy: r.VisibilityPolicy, Name: r.Name, Description: r.Description, Discoverability: r.Discoverability, JoinPolicy: r.JoinPolicy}
 }
 
 // HTTP reads, mutations and WS broadcasts can finish out of order. Share the
@@ -27,6 +27,7 @@ func (a *desktop) acceptRoomMetadata(room managedRoom) managedRoom {
 	if r.current != nil && r.current.ID == room.ID && room.Revision >= r.current.Revision {
 		if r.form == settingsForRoom(*r.current) {
 			r.form = settingsForRoom(room)
+			r.admin.saved = r.form
 		}
 		if r.current.OwnerID != room.OwnerID {
 			r.confirm = nil
@@ -53,12 +54,19 @@ func (a *desktop) askRoomAction(action, account, name, title string) {
 		return
 	}
 	r.confirm = &roomConfirmation{Room: r.current.ID, Action: action, Account: account, Name: name, Title: title}
-	r.scroll.X, r.scroll.Y = 0, 0
+	if a.devFeatures {
+		r.scroll.X, r.scroll.Y = 0, 0
+	}
 }
 func (a *desktop) confirmRoomAction() {
 	r := &a.rooms
 	q := r.confirm
-	if q == nil || r.current == nil || q.Room != r.current.ID || r.role != "owner" || r.auth == nil || r.current.OwnerID != r.auth.profile.ID || r.job != nil {
+	if q != nil && q.Action == "leave" && r.current != nil && q.Room == r.current.ID && r.role == "member" && r.config.Mode == "on" && r.job == nil {
+		r.confirm = nil
+		a.roomsDo("leave", q.Room, map[string]any{})
+		return
+	}
+	if q == nil || r.current == nil || q.Room != r.current.ID || r.role != "owner" || r.config.Mode != "on" || r.auth == nil || r.current.OwnerID != r.auth.profile.ID || r.job != nil {
 		r.confirm = nil
 		return
 	}
@@ -77,6 +85,9 @@ func (a *desktop) confirmRoomAction() {
 	a.roomsDo(action, q.Room, body)
 }
 func (a *desktop) roomActionConfirmation(c *ui.Context) {
+	if !a.devFeatures {
+		return
+	}
 	r := &a.rooms
 	q := r.confirm
 	if q == nil {
@@ -86,6 +97,8 @@ func (a *desktop) roomActionConfirmation(c *ui.Context) {
 		ui.Text(c, q.Title+" · "+q.Name).Bold().Wrap()
 		detail := "请确认操作对象。"
 		switch q.Action {
+		case "leave":
+			detail = "您将失去此房间的访问权限。"
 		case "archive":
 			detail = "归档后停止新消息和新成员加入，已有历史保留。"
 		case "transfer":

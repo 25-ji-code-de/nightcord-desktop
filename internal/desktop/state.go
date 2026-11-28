@@ -369,6 +369,9 @@ type taskDrag struct {
 type taskSession struct{ Start, End int64 }
 
 func (a *desktop) goChat(bottom bool) {
+	if a.guardRoomNavigation(func() { a.goChat(bottom) }) {
+		return
+	}
 	a.returnToOfficialRoom()
 	a.panel = "chat"
 	a.mentionPicker = false

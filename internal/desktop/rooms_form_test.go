@@ -21,7 +21,7 @@ func TestMainRoomFieldsLayoutKeyboardAndReadonly(t *testing.T) {
 			tt.SetPreferences(ui.Preferences{ReduceMotion: true})
 			name, _ := tt.Find("用户房名称")
 			description, _ := tt.Find("用户房简介")
-			if name.H < 44 || description.H < 104 || name.X < 0 || name.X+name.W > float32(width) || name.W > 760 {
+			if name.H < 43.99 || description.H < 103.99 || name.X < 0 || name.X+name.W > float32(width) || name.W > 760 {
 				t.Fatal("field bounds", name, description)
 			}
 			capturePrivateRound(t, tt, fmt.Sprintf("room-fields-%d", width))

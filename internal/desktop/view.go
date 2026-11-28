@@ -78,6 +78,8 @@ drained:
 				a.showDMList(a.dm.filter)
 			} else if a.panel == "dm" && !a.devFeatures && a.dm.filter != "" && a.dm.filter != "all" {
 				a.showDMList("all")
+			} else if a.panel == "rooms" && !a.devFeatures && a.rooms.screen != "list" && a.rooms.screen != "" {
+				a.roomAdminBack()
 			} else if a.panel == "search" && a.searchCalendar != "" {
 				a.searchCalendar = ""
 				a.searchInput.Focus(c)
@@ -90,7 +92,15 @@ drained:
 			}
 		})
 	}
-	c.OnShortcut(ui.Cmd, ui.KeyK, func() { a.panel = "search"; a.mentionPicker = false; a.searchInput.Focus(c) })
+	c.OnShortcut(ui.Cmd, ui.KeyK, func() {
+		// Deferred navigation must not retain a context from an older frame.
+		// Search's mounted input applies AutoFocus after discard is confirmed.
+		action := func() { a.panel = "search"; a.mentionPicker = false }
+		if !a.guardRoomNavigation(action) {
+			action()
+			a.searchInput.Focus(c)
+		}
+	})
 	ui.Row(c).Fill().Background(a.colors.canvas).Children(func() {
 		if !a.mobile {
 			a.navigation(c)
@@ -133,6 +143,8 @@ drained:
 	a.loginDialog(c)
 	a.imageDialog(c)
 	a.privateMediaDialog(c)
+	a.roomConfirmDialog(c)
+	a.roomDiscardDialog(c)
 	// A removed/hidden opener must not steal focus on a later visit.
 	if a.profileRestore {
 		a.profileReturn, a.profileRestore = "", false
@@ -205,9 +217,10 @@ func (a *desktop) navigation(c *ui.Context) {
 							}
 						case "mentions":
 							if !a.devFeatures && a.managedChat.auth != nil {
-								a.panel = "room-chat"
-								a.drawerOpen = false
-								a.insertManagedMention()
+								action := func() { a.panel = "room-chat"; a.drawerOpen = false; a.insertManagedMention() }
+								if !a.guardRoomNavigation(action) {
+									action()
+								}
 								break
 							}
 							if a.panel == "dm" {
@@ -223,8 +236,10 @@ func (a *desktop) navigation(c *ui.Context) {
 						case "settings":
 							a.openSettings()
 						default:
-							a.panel = item.panel
-							a.mentionPicker = false
+							action := func() { a.panel = item.panel; a.mentionPicker = false }
+							if !a.guardRoomNavigation(action) {
+								action()
+							}
 						}
 					})
 				}

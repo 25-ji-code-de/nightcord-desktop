@@ -55,6 +55,12 @@ func (a *desktop) windowDots(c *ui.Context) {
 
 // Match view's overlay order so only the frontmost dialog owns the controls.
 func (a *desktop) windowDialog() string {
+	if a.rooms.admin.leave != nil {
+		return "room-discard"
+	}
+	if !a.devFeatures && a.rooms.confirm != nil {
+		return "room-action"
+	}
 	if a.privatePicker.open && (a.devFeatures || a.privatePicker.source != "dm") {
 		return "private-media"
 	}

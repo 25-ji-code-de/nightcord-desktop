@@ -12,6 +12,7 @@ import (
 )
 
 type roomsResult struct {
+	memberCursor string
 	response     roomsResponse
 	config       roomsResponse
 	mine, public []managedRoom
@@ -26,6 +27,8 @@ type roomsJob struct {
 	action, id, secret string
 }
 type roomsState struct {
+	memberCursor                                       string
+	admin                                              roomAdminState
 	policyFocus                                        string
 	directoryMine                                      bool
 	enterID                                            string
@@ -57,6 +60,10 @@ func (a *desktop) closeRooms() {
 	a.roomsEpoch++
 }
 func (a *desktop) openRoomLobby() {
+	if a.guardRoomNavigation(a.openRoomLobby) {
+		return
+	}
+	a.rooms.admin = roomAdminState{}
 	if a.managedChat.auth != nil {
 		a.closeManagedChat()
 	}
@@ -135,6 +142,11 @@ func (a *desktop) roomsDo(action, id string, body any) {
 	r.problem = ""
 	r.notice = ""
 	s, origin := r.auth, r.origin
+	mainMembers := !a.devFeatures
+	memberCursor := r.memberCursor
+	if mainMembers && (action == "members" || action == "members-more" || action == "invites") {
+		r.admin.loadAction = action
+	}
 	if s == nil {
 		s = &passSession{server: strings.TrimRight(a.serverURL, "/")}
 	}
@@ -172,7 +184,19 @@ func (a *desktop) roomsDo(action, id string, body any) {
 			out.response = request("POST", "/api/rooms", body)
 		case "update":
 			out.response = request("PATCH", managedPath(id, ""), body)
-		case "members":
+		case "members", "members-more":
+			if mainMembers {
+				cursor := ""
+				if action == "members-more" {
+					cursor = memberCursor
+				}
+				page := request("GET", managedPath(id, "/members?cursor="+url.QueryEscape(cursor)), nil)
+				out.members, out.memberCursor = page.Members, page.Cursor
+				if page.Cursor != "" && (page.Cursor == cursor || len(page.Cursor) > 200) {
+					out.err = errors.New("成员分页无法继续")
+				}
+				break
+			}
 			cursor := ""
 			seen := map[string]bool{}
 			for i := 0; i < 100; i++ {
@@ -220,6 +244,9 @@ func (a *desktop) pollRooms(c *ui.Context) {
 		job := r.job
 		job.cancel()
 		r.job = nil
+		if !a.devFeatures && result.err == nil && ((job.action == "update" && result.response.Room == nil) || (job.action == "create" && result.response.Room == nil && result.response.RoomID == "")) {
+			result.err = errors.New("操作结果尚未确认，请保留当前资料并重试。")
+		}
 		if result.err != nil {
 			r.problem = result.err.Error()
 			var denied *roomsError
@@ -238,23 +265,53 @@ func (a *desktop) pollRooms(c *ui.Context) {
 				r.joinID = ""
 				r.form = roomSettings{}
 				r.screen = "list"
+				r.admin = roomAdminState{}
 				a.roomsEpoch++
 			}
 			return
 		}
 		r.notice = result.notice
+		if !a.devFeatures {
+			r.confirm = nil
+		}
 		switch job.action {
 		case "list":
 			r.config = result.config
 			r.mine = result.mine
 			r.public = result.public
 			r.screen = "list"
-		case "members":
-			r.members = result.members
+		case "members", "members-more":
+			if job.action == "members" {
+				r.members = nil
+			}
+			for _, m := range result.members {
+				found := false
+				for i, old := range r.members {
+					if old.ID == m.ID {
+						r.members[i] = m
+						found = true
+						break
+					}
+				}
+				if !found {
+					r.members = append(r.members, m)
+				}
+			}
+			r.memberCursor = result.memberCursor
+			r.admin.loadAction = ""
 			r.screen = "members"
 		case "invites":
+			r.admin.loadAction = ""
 			r.invites = result.invites
 			r.screen = "invites"
+		case "update":
+			if !a.devFeatures {
+				r.screen = "settings"
+				r.admin.savedNotice = true
+				r.notice = "房间设置已保存。"
+			} else {
+				r.screen = "detail"
+			}
 		case "preview":
 			r.previewSecret = job.secret
 			r.joinID = job.id
@@ -291,6 +348,13 @@ func (a *desktop) pollRooms(c *ui.Context) {
 			}
 			r.form = roomSettings{VisibilityPolicy: r.current.VisibilityPolicy, Name: r.current.Name, Description: r.current.Description, Discoverability: r.current.Discoverability, JoinPolicy: r.current.JoinPolicy}
 		}
+		if !a.devFeatures && job.action == "update" {
+			r.admin.saved = r.form
+		}
+		if !a.devFeatures && job.action == "create" && result.response.Room != nil && r.current != nil && r.role != "" {
+			r.enterID = ""
+			a.openManagedChat(*r.current)
+		}
 		if r.current != nil && r.role != "" && r.enterID == r.current.ID && (job.action == "get" || job.action == "join" || job.action == "accept") {
 			r.enterID = ""
 			a.openManagedChat(*r.current)
@@ -300,7 +364,11 @@ func (a *desktop) pollRooms(c *ui.Context) {
 		}
 		if job.action == "create" {
 			r.creation = nil
-			if r.current == nil && result.response.RoomID != "" {
+			if result.response.Room == nil && result.response.RoomID != "" {
+				r.current = nil
+				r.role = ""
+				r.form = roomSettings{}
+				r.admin = roomAdminState{}
 				r.joinID = result.response.RoomID
 				r.notice = "房间已创建；当前账号已不是成员，请在我的房间核对"
 				r.screen = "list"
@@ -314,17 +382,32 @@ func (a *desktop) pollRooms(c *ui.Context) {
 		if job.action == "invite" && result.response.Secret != "" {
 			r.generatedSecret = result.response.Secret
 			r.screen = "detail"
+			if !a.devFeatures {
+				r.screen = "invites"
+				a.roomsDo("invites", job.id, nil)
+			}
 		}
 		if memberMutation(job.action) {
+			if !a.devFeatures {
+				r.screen = "members"
+			}
 			r.generatedSecret = ""
 			r.invites = nil
 			a.roomsDo("members", job.id, nil)
 		}
 		if job.action == "archive" {
+			if !a.devFeatures {
+				r.screen = "settings"
+				r.admin.saved = r.form
+				r.notice = "房间已归档。"
+			}
 			r.generatedSecret = ""
 			r.invites = nil
 		}
 		if strings.HasSuffix(job.action, "/revoke") {
+			if !a.devFeatures {
+				r.screen = "invites"
+			}
 			r.generatedSecret = ""
 			a.roomsDo("invites", job.id, nil)
 		}
@@ -375,6 +458,10 @@ func (a *desktop) roomsSettings(c *ui.Context, disabled bool) {
 }
 func (a *desktop) roomsPanel(c *ui.Context) {
 	r := &a.rooms
+	if !a.devFeatures && r.screen != "" && r.screen != "list" {
+		a.mainRoomAdmin(c)
+		return
+	}
 	if !a.devFeatures && (r.screen == "" || r.screen == "list") {
 		a.roomDirectory(c)
 		return

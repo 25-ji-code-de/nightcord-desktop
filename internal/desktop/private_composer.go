@@ -299,6 +299,9 @@ func (a *desktop) privateMessageBody(c *ui.Context, m dmMessage, managed bool) {
 		return transfer.TextData(strings.Join(out, "\n"))
 	}).Children(func() {
 		font, line := float32(15), float32(1.5)
+		if managed && !a.devFeatures {
+			font, line = messageFontSize(c), 1.6
+		}
 		if !managed && !a.devFeatures {
 			font = a.mobileSize(16, 16)
 			line = 1.65
