@@ -71,6 +71,7 @@ type desktop struct {
 
 	pass                                                        *passSession
 	dm                                                          dmState
+	dmConfig                                                    dmConfigState
 	rooms                                                       roomsState
 	managedChat                                                 managedChatState
 	roomsEpoch                                                  int

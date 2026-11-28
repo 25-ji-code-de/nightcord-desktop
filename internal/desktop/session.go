@@ -20,6 +20,9 @@ func (a *desktop) post(fn func()) {
 	services.Invalidate()
 }
 func (a *desktop) shutdown() {
+	if a.dmConfig.cancel != nil {
+		a.dmConfig.cancel()
+	}
 	a.stopOnce.Do(func() {
 		a.clearUpload()
 		a.clearImageAnimation()

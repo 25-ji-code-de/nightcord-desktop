@@ -85,14 +85,14 @@ func (a *desktop) alertScopeFor(source, room string) string {
 	return scopeKey(a.serverURL, source+":"+room, id)
 }
 func (a *desktop) currentAlertScope() string {
+	if a.panel == "dm" {
+		return a.alertScopeFor("dm", a.dm.selected)
+	}
 	if a.panel == "room-chat" || !a.devFeatures && a.managedChat.auth != nil {
 		return a.alertScopeFor("room-chat", a.managedChat.room.ID)
 	}
 	if a.panel == "rooms" && a.rooms.current != nil {
 		return a.alertScopeFor("room-chat", a.rooms.current.ID)
-	}
-	if a.panel == "dm" {
-		return a.alertScopeFor("dm", a.dm.selected)
 	}
 	return a.alertScopeFor("chat", a.roomName)
 }
@@ -112,7 +112,7 @@ func (a *desktop) viewingMessages(source string) bool {
 	}
 	switch source {
 	case "dm":
-		return !a.dm.jump.active && a.dm.list.AtEnd()
+		return (!a.dm.listOnly || !a.dm.compact) && !a.dm.manageOpen && !a.dm.settingsMenuOpen && !a.dm.jump.active && a.dm.list.AtEnd()
 	case "room-chat":
 		return !a.managedChat.jump.active && a.managedChat.list.AtEnd()
 	default:

@@ -71,7 +71,7 @@ func (a *desktop) dmChanged(cv dmConversation, revision int64, silent bool) {
 		}
 		return
 	}
-	if silent || cv.Incoming <= previousIncoming || a.panel == "dm" && d.selected == cv.ID {
+	if silent || cv.Incoming <= previousIncoming || a.panel == "dm" && d.selected == cv.ID && a.viewingMessages("dm") {
 		return
 	}
 	p := a.alertsFor(a.alertScopeFor("dm", cv.ID))
@@ -99,14 +99,26 @@ func (a *desktop) dmNotification(c *ui.Context) {
 		return
 	}
 	width, _ := c.Size()
-	card := ui.Column(c.Key("dm-incoming")).Label("后台私信提醒").Role(ui.RoleStatus).Absolute().Right(16).Bottom(24).Width(min(float32(390), width-32)).Padding(16).Gap(10).Radius(a.radius(12)).Background(a.colors.navigation).Border(1, alpha(a.theme.Accent, .5)).Transition(profileMotion())
-	card.Children(func() {
-		ui.Text(c, n.Name+" 发来私信").Bold().Wrap()
-		ui.Row(c).Gap(8).Children(func() {
-			ui.Button(c, "查看私信").Disabled(a.dm.job != nil).OnClick(func() { a.openDM(); a.selectDM(n.ID); a.dm.toast = nil })
-			ui.Button(c, "关闭私信提醒").OnClick(func() { a.dm.toast = nil })
+	var card ui.Element
+	if a.devFeatures {
+		card = ui.Column(c.Key("dm-incoming")).Label("后台私信提醒").Role(ui.RoleStatus).Absolute().Right(16).Bottom(24).Width(min(float32(390), width-32)).Padding(16).Gap(10).Radius(a.radius(12)).Background(a.colors.navigation).Border(1, alpha(a.theme.Accent, .5)).Transition(profileMotion())
+		card.Children(func() {
+			ui.Text(c, n.Name+" 发来私信").Bold().Wrap()
+			ui.Row(c).Gap(8).Children(func() {
+				ui.Button(c, "查看私信").Disabled(a.dm.job != nil).OnClick(func() { a.openDM(); a.selectDM(n.ID); a.dm.toast = nil })
+				ui.Button(c, "关闭私信提醒").OnClick(func() { a.dm.toast = nil })
+			})
 		})
-	})
+
+	} else {
+		ui.Row(c).Absolute().Top(16).Left(0).Right(0).ZIndex(10).Justify(ui.Center).Children(func() {
+			card = ui.Row(c.Key("dm-incoming")).Label("后台私信提醒").Role(ui.RoleStatus).MaxWidth(width-32).Padding(6).Gap(8).AlignItems(ui.Center).Radius(a.radius(8)).Background(a.colors.sidebar).Border(1, alpha(a.theme.Text, .12)).Shadow(0, 8, 24, 0, ui.RGBA(0, 0, 0, .3)).Transition(profileMotion())
+			card.Children(func() {
+				ui.ButtonBase(c).Label("查看私信").MinWidth(0).MinHeight(44).Padding(8, 12).OnClick(func() { a.openDM(); a.selectDM(n.ID); a.dm.toast = nil }).Children(func() { ui.Text(c, n.Name+" 发来私信 · 查看").FontSize(14).Wrap() })
+				a.dmIcon(c, "关闭私信提醒", "close").Size(44, 44).OnClick(func() { a.dm.toast = nil })
+			})
+		})
+	}
 	if !card.Hovered() && !card.FocusWithin() {
 		n.Remaining -= now.Sub(a.dm.toastTick)
 	}

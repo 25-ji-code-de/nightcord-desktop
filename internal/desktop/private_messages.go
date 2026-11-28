@@ -20,6 +20,10 @@ func privateMessageGroup(current dmMessage, previous *dmMessage) (newDay, groupe
 }
 
 func (a *desktop) dmMessageRow(c *ui.Context, m dmMessage, previous *dmMessage, name string, own, canReply bool, reply, quote func()) {
+	if !a.devFeatures {
+		a.mainDMMessageRow(c, m, previous, name, own, canReply, reply, quote)
+		return
+	}
 	newDay, grouped := privateMessageGroup(m, previous)
 	label := "私信"
 	ui.Column(c.Key(m.Seq)).Label(fmt.Sprintf("%s %d", label, m.Seq)).FillWidth().Children(func() {

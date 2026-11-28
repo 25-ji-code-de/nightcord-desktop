@@ -33,6 +33,9 @@ type dmJob struct {
 	kind, id string
 }
 type dmState struct {
+	compact                       bool
+	manageOpen, settingsMenuOpen  bool
+	listOnly                      bool
 	query, filter                 string
 	conversationScroll            ui.ScrollState
 	jump                          privateHistoryJump
@@ -72,20 +75,23 @@ func (a *desktop) closeDM() {
 	a.dm = dmState{}
 }
 func (a *desktop) openDM() {
-	if !a.devFeatures {
-		return
-	}
-	if a.managedChat.auth != nil {
+	if a.devFeatures && a.managedChat.auth != nil {
 		a.closeManagedChat()
 	}
+	if !a.dmAvailable() {
+		return
+	}
+	a.captureReading()
+	a.dm.toast = nil
+	a.dm.manageOpen = false
+	a.dm.settingsMenuOpen = false
+	a.drawerOpen = false
+	a.dm.listOnly = true
 	a.panel = "dm"
 	a.mentionPicker = false
 	a.ensureDM()
 }
 func (a *desktop) ensureDM() {
-	if !a.devFeatures {
-		return
-	}
 	if a.pass == nil {
 		return
 	}
@@ -94,15 +100,12 @@ func (a *desktop) ensureDM() {
 		a.dm.auth = a.pass
 		a.dm.origin = accountOrigin
 		a.dm.drafts = map[string]*dmDraft{}
-		a.dm.mode = "off"
+		a.dm.mode = ""
 		a.dm.list.FollowEnd = true
 		a.reconnectDM()
 	}
 }
 func (a *desktop) reconnectDM() {
-	if !a.devFeatures {
-		return
-	}
 	d := &a.dm
 	if d.auth == nil {
 		return
@@ -143,6 +146,8 @@ func (a *desktop) selectDM(id string) {
 	}
 	a.privatePicker = privatePickerState{}
 	a.dm.focusDraft = true
+	a.dm.listOnly = false
+	a.dm.settingsMenuOpen = false
 	a.dm.jump = privateHistoryJump{}
 	a.dm.selected = id
 	if cv := a.dmSelected(); cv != nil {
@@ -160,9 +165,15 @@ func (a *desktop) selectDM(id string) {
 	a.dm.list = ui.ListState{FollowEnd: true}
 	a.dmDo("history", id, "", nil)
 }
-func (a *desktop) createDM(peer member) { a.createDMFrom(peer, a.roomName, "") }
+func (a *desktop) createDM(peer member) {
+	if a.managedChat.auth != nil {
+		a.createDMFrom(peer, a.managedChat.room.ID, "managed")
+		return
+	}
+	a.createDMFrom(peer, a.roomName, "")
+}
 func (a *desktop) createDMFrom(peer member, room, sourceType string) {
-	if !a.devFeatures {
+	if !a.dmAvailable() {
 		return
 	}
 	a.openDM()
@@ -299,6 +310,9 @@ func (a *desktop) pollDM(c *ui.Context) {
 		for i := 0; i < 32; i++ {
 			select {
 			case e := <-d.watch.events:
+				if e.mode != "" {
+					d.mode = e.mode
+				}
 				if e.err != nil {
 					d.watch.cancel()
 					d.watch = nil
@@ -319,7 +333,10 @@ func (a *desktop) pollDM(c *ui.Context) {
 					d.expiresAt = e.expiresAt
 					d.retryAttempt = 0
 					d.mode = e.mode
-					d.status = "私信实时连接正常"
+					d.status = ""
+					if d.mode == "read-only" {
+						d.status = "私信当前只读"
+					}
 				}
 				if e.changed {
 					if e.conversation != nil {
@@ -374,6 +391,16 @@ noticesDone:
 				d.messages = nil
 				d.more = false
 			}
+			if job.kind == "accept" {
+				d.filter = "all"
+				d.focusDraft = a.panel == "dm"
+			}
+			if job.kind == "hide" && r.response.Conversation != nil {
+				d.filter = "all"
+				if r.response.Conversation.Hidden {
+					d.filter = "hidden"
+				}
+			}
 			if job.kind == "hide" && r.response.Conversation != nil && !r.response.Conversation.Hidden {
 				a.selectDM(job.id)
 				break
@@ -427,6 +454,10 @@ noticesDone:
 	c.After(50 * time.Millisecond)
 }
 func (a *desktop) dmPanel(c *ui.Context) {
+	if !a.devFeatures {
+		a.mainDMPanel(c)
+		return
+	}
 	d := &a.dm
 	ui.Column(c.Key("dm-panel")).Label("私信面板").Grow(1).MinWidth(0).FillHeight().Children(func() {
 		a.accountPanelHeader(c, "私信", "返回房间", func() { a.goChat(false) })

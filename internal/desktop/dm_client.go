@@ -72,9 +72,13 @@ func dmRequest(ctx context.Context, session *passSession, origin, method, path s
 	if !strings.HasPrefix(path, "/api/dm/") || strings.ContainsAny(path, "\r\n#") {
 		return result, errors.New("私信请求地址无效")
 	}
-	token, err := session.access(ctx)
-	if err != nil {
-		return result, err
+	var token string
+	var err error
+	if method != "GET" || path != "/api/dm/config" {
+		token, err = session.access(ctx)
+		if err != nil {
+			return result, err
+		}
 	}
 	var data []byte
 	if body != nil {
@@ -87,7 +91,9 @@ func dmRequest(ctx context.Context, session *passSession, origin, method, path s
 	if err != nil {
 		return result, errors.New("私信服务器地址无效")
 	}
-	req.Header.Set("Authorization", "Bearer "+token)
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
 	req.Header.Set("Origin", origin)
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
@@ -175,8 +181,8 @@ func (w *dmWatch) run(ctx context.Context, s *passSession, origin string) {
 		emit(dmNotice{err: err, terminal: errors.Is(err, errLoginExpired)})
 		return
 	}
-	if !config.Enabled {
-		emit(dmNotice{err: dmError("dm_disabled"), terminal: true})
+	if config.Mode == "off" || config.Mode == "" && !config.Enabled {
+		emit(dmNotice{mode: "off", err: dmError("dm_disabled"), terminal: true})
 		return
 	}
 	cfg, err := websocket.NewConfig(strings.Replace(s.server, "http", "ws", 1)+"/api/dm/events?account="+url.QueryEscape(s.profile.ID), origin)

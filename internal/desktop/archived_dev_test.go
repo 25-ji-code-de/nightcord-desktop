@@ -111,7 +111,7 @@ func TestArchivedDevDMFilters(t *testing.T) {
 	if !tt.HasText("私信会话 sekai:incoming") || tt.HasText("私信会话 sekai:peer") {
 		t.Fatal("requests filter")
 	}
-	click(t, tt, "筛选已拉黑的会话")
+	click(t, tt, "筛选已隐藏的会话")
 	if !tt.HasText("私信会话 sekai:hidden") || tt.HasText("私信会话 sekai:incoming") {
 		t.Fatal("hidden filter")
 	}

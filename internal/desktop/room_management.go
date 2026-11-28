@@ -118,7 +118,7 @@ func (a *desktop) roomMemberActions(c *ui.Context, m managedMember, busy bool) {
 				draft.Text += mentionToken(memberFor(serverUser{ID: m.ID, Name: m.DisplayName, Authenticated: true})) + " "
 				a.managedChat.focusDraft = true
 			})
-			ui.Button(c, "发私信").Label("用户房私信 " + m.ID).Hidden(!a.devFeatures).Disabled(busy || !a.devFeatures).OnClick(func() {
+			ui.Button(c, "发私信").Label("用户房私信 " + m.ID).Hidden(!a.dmAvailable()).Disabled(busy || !a.devFeatures && a.dmMode() != "on").OnClick(func() {
 				a.createDMFrom(memberFor(serverUser{ID: m.ID, Name: m.DisplayName, Authenticated: true}), r.current.ID, "managed")
 			})
 			scope := a.alertScopeFor("room-chat", r.current.ID)

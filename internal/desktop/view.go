@@ -32,17 +32,14 @@ drained:
 	a.pollMessageHighlight(c)
 	a.pollAttachmentAudio(c)
 	a.beginImageMediaFrame(c)
-	if a.devFeatures {
-		a.pollDM(c)
-		a.pollPrivateJumps(c)
-	} else if a.panel == "dm" || a.panel == "activity" {
+	a.pollDMConfig(c)
+	a.pollDM(c)
+	if !a.devFeatures && a.panel == "activity" {
 		a.panel = "chat"
 	}
 	a.pollRooms(c)
 	a.pollManagedChat(c)
-	if !a.devFeatures {
-		a.pollPrivateJumps(c)
-	}
+	a.pollPrivateJumps(c)
 	a.pollAlerts(c)
 	if c.Preferences().ReduceMotion {
 		c.DisableAnimations()
@@ -75,6 +72,10 @@ drained:
 				a.dm.toast = nil
 			} else if a.alerts.notice != nil {
 				a.alerts.notice = nil
+			} else if a.panel == "dm" && !a.devFeatures && a.dmCompact(c) && a.dm.selected != "" && !a.dm.listOnly {
+				a.showDMList(a.dm.filter)
+			} else if a.panel == "dm" && !a.devFeatures && a.dm.filter != "" && a.dm.filter != "all" {
+				a.showDMList("all")
 			} else if a.panel == "search" && a.searchCalendar != "" {
 				a.searchCalendar = ""
 				a.searchInput.Focus(c)
@@ -123,9 +124,7 @@ drained:
 		})
 	}
 	a.notificationOverlay(c)
-	if a.devFeatures {
-		a.dmNotification(c)
-	}
+	a.dmNotification(c)
 	a.settingsPanel(c)
 	a.profileDialog(c)
 	a.voiceDialog(c)
@@ -169,12 +168,12 @@ func (a *desktop) navigation(c *ui.Context) {
 					if item.panel == "members" && !a.showMembers {
 						label = "展开成员列表"
 					}
-					disabled := item.panel == "dm" && !a.devFeatures
+					disabled := item.panel == "dm" && !a.dmAvailable()
 					if disabled {
 						label = "私信（暂未开放）"
 					}
 					b := a.navigationButton(c, item.icon, label, disabled)
-					if a.devFeatures && item.panel == "dm" && a.dmUnread() > 0 {
+					if item.panel == "dm" && a.dmUnread() > 0 {
 						b.Tooltip(fmt.Sprintf("私信 · %d 条未读", a.dmUnread()))
 					}
 					b.OnClick(func() {
@@ -194,7 +193,7 @@ func (a *desktop) navigation(c *ui.Context) {
 							a.openRoomLobby()
 						case "members":
 							if a.panel == "dm" {
-								a.goChat(false)
+								a.goCurrentChat(false)
 							}
 							a.mentionPicker = false
 							if a.mobile {
@@ -256,7 +255,7 @@ func (a *desktop) navigationButton(c *ui.Context, icon, label string, disabled b
 		count, badge := a.unreadCount(), "未读角标"
 		if icon == "plane" {
 			count, badge = 0, "私信未读角标"
-			if a.devFeatures {
+			if a.dmAvailable() {
 				count = a.dmUnread()
 			}
 		}

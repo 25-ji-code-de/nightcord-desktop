@@ -70,7 +70,7 @@ func (a *desktop) profileDialog(c *ui.Context) {
 					} else {
 						ui.PrimaryButton(c, "提及成员").Label("资料卡提及").OnClick(func() { a.profileOpen = false; a.insertMention(m, c) })
 						a.followMember(c, m)
-						if a.devFeatures {
+						if a.dmAvailable() {
 							ui.Button(c, "发送私信").Disabled(a.pass == nil || !m.profile.Authenticated).OnClick(func() { a.profileOpen = false; a.createDM(m) })
 						}
 					}

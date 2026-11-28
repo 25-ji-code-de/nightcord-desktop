@@ -62,7 +62,9 @@ func TestMainRoomDirectoryLayoutAndGuestActions(t *testing.T) {
 func TestMainPublicRoomDiscoveryOmitsCredentials(t *testing.T) {
 	var paths []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		paths = append(paths, r.URL.Path)
+		if r.URL.Path != "/api/dm/config" {
+			paths = append(paths, r.URL.Path)
+		}
 		if r.Header.Get("Authorization") != "" {
 			t.Error("public directory sent account token")
 		}

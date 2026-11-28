@@ -74,7 +74,7 @@ func TestMainNavigationAndRoster(t *testing.T) {
 	}
 }
 
-func TestMainAccountBindsRoomsButDoesNotStartDM(t *testing.T) {
+func TestMainAccountBindsRoomsAndStartsDM(t *testing.T) {
 	var requests atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { requests.Add(1); http.Error(w, "fixture", 503) }))
 	defer server.Close()
@@ -90,10 +90,10 @@ func TestMainAccountBindsRoomsButDoesNotStartDM(t *testing.T) {
 	a.ensureDM()
 	a.createDM(a.members[0])
 	ui.NewTester(a.view, 1200, 540).Frame()
-	if a.dm.auth != nil || a.dm.watch != nil || requests.Load() != 0 {
-		t.Fatal("disabled DM performed account requests")
+	if a.dm.auth != a.pass {
+		t.Fatal("main DM account watcher missing")
 	}
-	for _, panel := range []string{"dm", "activity"} {
+	for _, panel := range []string{"activity"} {
 		a.panel = panel
 		ui.NewTester(a.view, 760, 540).Frame()
 		if a.panel != "chat" {

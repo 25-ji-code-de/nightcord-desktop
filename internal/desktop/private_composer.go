@@ -279,7 +279,12 @@ func (a *desktop) privateMessageBody(c *ui.Context, m dmMessage, managed bool) {
 		}
 		return transfer.TextData(strings.Join(out, "\n"))
 	}).Children(func() {
-		ui.RichText(c, rendered.spans...).Label(text).FontSize(15).LineHeight(1.5).DrawObjects(rendered.draw)
+		font, line := float32(15), float32(1.5)
+		if !managed && !a.devFeatures {
+			font = a.mobileSize(16, 16)
+			line = 1.65
+		}
+		ui.RichText(c, rendered.spans...).Label(text).FontSize(font).LineHeight(line).DrawObjects(rendered.draw)
 	})
 }
 

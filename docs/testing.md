@@ -110,7 +110,7 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/navigation/native" go test ./internal/desktop -r
 python scripts/compare-screenshots.py --root .qa/navigation
 ```
 
-默认界面回归验证大厅、禁用私信、两种成员栏、资料卡与设置、登录后绑定房间而不启动 DM，以及欢迎提示去重与临时消息不占历史容量。既有测试继续覆盖抽屉、焦点、尺寸变化与减少动画；独立动态记录测试只属于归档实验夹具。
+默认界面回归验证大厅、私信按模式启停、两种成员栏、资料卡与设置、登录后绑定房间并启动账号级 DM，以及欢迎提示去重与临时消息不占历史容量。既有测试继续覆盖抽屉、焦点、尺寸变化与减少动画；独立动态记录测试只属于归档实验夹具。
 
 离线头像使用 MyGo `ui/shader` 的颜色效果，按 CSS `grayscale(.5)` 计算后再应用 45% 透明度。`TestOfflineAvatar` 验证红／绿／蓝、白色、半透明与全透明图片的合成、圆角边缘、100%／150%／200% 比例，以及上线恢复颜色与头像点击资料；不增加图片下载或修改缓存。软件渲染可覆盖颜色矩阵，Windows D3D11 的实际驱动输出仍需实机验证。
 
@@ -152,7 +152,7 @@ python scripts/compare-screenshots.py --root .qa/voice
 
 ## 账号功能本地联调
 
-**完整私信仍属历史实验测试；用户房已是 main 功能。** 私信、用户房 HTTP 与用户房 WebSocket 的内部代码测试随 `go test ./...` 执行，包含原生控件、重试编号、分页、身份校验、取消与账号隔离。
+**私信和用户房均为当前 main 功能。** 私信、用户房 HTTP 与用户房 WebSocket 的内部代码测试随 `go test ./...` 执行，包含原生控件、重试编号、分页、身份校验、取消与账号隔离。
 
 已安装依赖的 Nightcord backend 与 SEKAI Pass checkout 可启动本地真实 Worker 测试。脚本只执行 dry-run 编译、临时数据库和 loopback 请求：
 
@@ -228,7 +228,7 @@ Remove-Item Env:NIGHTCORD_AUDIO_PROBE
 
 ## 指定最新版复核
 
-第 23 轮 dev 对照已撤销；唯一有效基准为线上 `main@336554a`。`capture-navigation.mjs` 检查真实默认 classic，覆盖 classic/current 两种成员栏，断言大厅可见、私信占位禁用、没有消息／动态页签，并将欢迎提示添加到聊天。普通应用构造器启用用户房、禁止 DM 服务。
+第 23 轮 dev 对照已撤销；唯一有效基准为线上 `main@336554a`。`capture-navigation.mjs` 检查真实默认 classic，覆盖 classic/current 两种成员栏，断言大厅可见、尚未初始化私信管理器时的占位禁用、没有消息／动态页签，并将欢迎提示添加到聊天。普通应用构造器启用用户房和私信服务；运行后的 DM 模式由 `capture-dm.mjs` 对照，不能用初始 HTML 占位判断功能关闭。
 
 ```sh
 NIGHTCORD_WEB_OUT=.qa/round25/web node scripts/capture-navigation.mjs
@@ -242,3 +242,14 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round25/native" go test ./internal/desktop -run 
 `capture-rooms.mjs` 用 main 实际 RoomsView／ManagedChatView 和虚构管理器截图大厅、游客“我的房间”和用户房；`capture-settings.mjs` 对照紧凑设置导航及声音／消息／成员分类，拦截启动、外部请求，不调用真实媒体设备。
 
 `chat_reading_test.go` 覆盖阅读锚点、首次打开保留旧位置、新消息首条跳转、重复消息和免打扰计数、输入栏浮层；`alert_controls_test.go` 覆盖设置分类返回、Escape、键盘与布局。`rooms_directory_test.go`、`managed_main_test.go` 覆盖游客请求不携带令牌、用户房默认界面、格式草稿隔离、工具与任务作用域、显示规则显式确认及无请求 ID 的 ready 恢复。全部使用本机虚构服务。图片查看器测试使用独立缓存，防止本机临时端口复用读到旧图片。
+
+## 第 26 轮私信恢复
+
+基准仍为 `main@336554a`，实际调用 `DirectMessageView.render()` 核查 on／read-only／off 模式。`dm_surface_test.go` 覆盖匿名能力、动态入口、宽窄布局、请求／隐藏／只读状态和保留用户房连接；`dm_main_flow_test.go` 使用本机 HTTP 服务验证请求拒绝与重新允许、带回复发送、已读、历史分页、拒收及隐藏／恢复，并验证后台提醒、修订去重与作用域。原有协议身份、取消、重试与 WebSocket 测试继续执行。
+
+```sh
+NIGHTCORD_WEB_OUT=.qa/round26/web node scripts/capture-dm.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round26/native" go test ./internal/desktop -run '^TestMainDMModeNavigationAndSurface' -count=1
+```
+
+网页截图使用当前 main 的真实 DirectMessageView、虚构 manager 并拦截外部请求，覆盖 320／360／760／1200px 的列表、会话、请求、隐藏、只读、菜单和关闭模式；没有真实账号或媒体设备调用。
