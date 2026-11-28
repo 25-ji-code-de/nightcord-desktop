@@ -191,6 +191,7 @@ func (a *desktop) activateIdentity(id string) {
 		return
 	}
 	a.clearUpload()
+	a.clearFileDownloads()
 	a.clearImageAnimation()
 	a.clearImageMedia()
 	a.clearAttachmentAudio()

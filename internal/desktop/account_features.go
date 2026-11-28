@@ -59,6 +59,7 @@ func (a *desktop) bindAccountFeatures(user serverUser) {
 }
 
 func (a *desktop) closeAccountFeatures() {
+	a.clearFileDownloads()
 	a.logoutSystemNotices()
 	a.roomDestination = nil
 	a.publicSuspended = false

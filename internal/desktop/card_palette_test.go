@@ -3,6 +3,7 @@ package desktop
 import (
 	"fmt"
 	"github.com/egoist/mygo/ui"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -18,6 +19,8 @@ func TestCardPaletteScreenshotsAndKeyboard(t *testing.T) {
 				a.applyAppearance()
 				browser := &recordingBrowser{}
 				a.browser = browser
+				var saves atomic.Int32
+				a.fileSaves.picker = func(string) (string, error) { saves.Add(1); return "", nil }
 				inputs := []string{"<$SEKAI:Files:name=project.zip;size=2048;type=application/zip:https://fixture.invalid/project.zip>", "<$SEKAI:Files:name=notes.txt;size=25;type=text/plain:https://fixture.invalid/notes.txt>", "<$SEKAI:Embed:title=一起完成新的作品;desc=保存本次作业的进度与参考资料，继续完善细节。;color=82D18F:https://example.org/work/session/25>"}
 				for i, input := range inputs {
 					a.messages = append(a.messages, message{id: i + 1, author: a.members[0], body: input, when: fmt.Sprintf("15:%02d:00", 30+i), date: "2026-11-28"})
@@ -50,7 +53,8 @@ func TestCardPaletteScreenshotsAndKeyboard(t *testing.T) {
 					tt.Key(0, ui.KeyEnter)
 					tt.Frame()
 				}
-				if len(browser.urls) != 3 || browser.urls[0] != "https://fixture.invalid/project.zip" || browser.urls[2] != "https://example.org/work/session/25" {
+				awaitPrivateUI(t, tt, func() bool { return saves.Load() == 1 && len(a.fileSaves.items) == 0 })
+				if len(browser.urls) != 2 || browser.urls[0] != "https://fixture.invalid/project.zip" || browser.urls[1] != "https://example.org/work/session/25" {
 					t.Fatal("card action duplicated or lost target", browser.urls)
 				}
 			})

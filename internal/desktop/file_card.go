@@ -60,6 +60,14 @@ func (a *desktop) fileCard(c *ui.Context, p sekaiPart) {
 		a.audioCard(c, p, source, title)
 		return
 	}
+
+	ui.Column(c).FillWidth().MinWidth(0).Children(func() {
+		a.fileAttachmentCard(c, p, source, title)
+		a.fileDownloadStatus(c, source, a.messageScope)
+	})
+}
+func (a *desktop) fileAttachmentCard(c *ui.Context, p sekaiPart, source, title string) {
+	scope := a.messageScope
 	width, _ := c.Size()
 	optIn := a.paletteName == "indigo" || a.paletteName == "plum-orchid"
 	iconBG, iconInk := ui.RGBA(167, 139, 250, .15), ui.Hex("#A78BFA")
@@ -109,7 +117,8 @@ func (a *desktop) fileCard(c *ui.Context, p sekaiPart) {
 				ui.Text(c, fileCardMeta(p.desc, title)).Margin(2, 0, 0, 0).Tooltip(p.desc["type"]).Font(referenceMono()).FontSize(messageFontSize(c) * .75).LineHeight(0).TextColor(metaInk).SingleLine().MinWidth(0)
 			})
 		})
-		download := ui.ButtonBase(c).Label("下载 "+title).Tooltip("下载").Shrink(0).Padding(4).Size(28, 28).OnClick(func() { a.openLink(c, source) }).TextColor(actionInk).Transition(hoverMotion(200))
+		saveTrigger := ui.Local(card, "download-focus", func() ui.Handle { return ui.Handle{} })
+		download := ui.ButtonBase(c).Bind(saveTrigger).Label("下载 "+title).Tooltip("下载").Shrink(0).Padding(4).Size(28, 28).OnClick(func() { a.chooseFileDownload(c, source, title, scope, *saveTrigger) }).TextColor(actionInk).Transition(hoverMotion(200))
 		if download.Hovered() && !optIn {
 			download.TextColor(ui.Hex("#FFFFFF"))
 		}

@@ -34,6 +34,7 @@ type completionState struct {
 }
 
 type desktop struct {
+	fileSaves        fileSaveState
 	messageScope     *messageRenderScope
 	roomDestination  *roomDestination
 	roleplay         roleplayState

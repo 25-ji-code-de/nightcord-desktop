@@ -284,3 +284,13 @@ node scripts/account-backend-smoke.mjs ../nightcord-work/backend /path/to/sekai-
 ```
 
 最后一项运行 `TestMainRoomAdminMiniflare`，通过默认原生 UI 创建房间、进入聊天、保存资料、查看成员、生成／撤销邀请并返回聊天。两个真实 Worker 仅在本机运行、账号为虚构测试数据；OAuth 和聊天地址在发送身份前强制检查 loopback。后端构建仅为 dry-run，不部署生产。媒体及音频设备不参与此验收。
+
+
+## 第 29 轮原生文件保存
+
+`file_download_test.go` 只连接 httptest 本机服务，系统保存／显示文件夹使用注入的模拟函数。测试覆盖暂存后提交、已有目标保护、无凭据重定向、取消竞争、保存错误与重试、四项并发上限、目标路径冲突，以及账号／用户房隔离。`TestFileDownloadStatusSnapshots` 生成原生状态截图；系统文件对话框和媒体设备不参与测试。
+
+```sh
+go test -race ./internal/desktop -run 'TestFileDownload|TestFileSaveNames|TestManagedFileDownload' -count=1
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round29/native" go test ./internal/desktop -run 'TestFileDownloadStatusSnapshots|TestCardPalette' -count=1
+```

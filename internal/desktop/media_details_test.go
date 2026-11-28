@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -118,6 +119,8 @@ func TestFileCardMainMessageLayoutAndLinks(t *testing.T) {
 			a.members = []member{memberFor(serverUser{ID: "guest:fixture", Name: "K"})}
 			browser := &recordingBrowser{}
 			a.browser = browser
+			var saves atomic.Int32
+			a.fileSaves.picker = func(string) (string, error) { saves.Add(1); return "", nil }
 			name := strings.Repeat("混音记录非常长的文件名", 6) + ".zip"
 			body := "<$SEKAI:Files:name=" + url.QueryEscape(name) + ";size=1024;type=application/zip:https://fixture.invalid/test.zip>"
 			a.receive(serverEvent{User: serverUser{ID: "guest:fixture", Name: "K"}, Message: body, Timestamp: 1795003200000})
@@ -128,7 +131,8 @@ func TestFileCardMainMessageLayoutAndLinks(t *testing.T) {
 			for _, label := range []string{"打开文件 " + name, "下载 " + name} {
 				click(t, tt, label)
 			}
-			if len(browser.urls) != 2 || browser.urls[0] != "https://fixture.invalid/test.zip" {
+			awaitPrivateUI(t, tt, func() bool { return saves.Load() == 1 && len(a.fileSaves.items) == 0 })
+			if len(browser.urls) != 1 || browser.urls[0] != "https://fixture.invalid/test.zip" {
 				t.Fatal("file actions must open exactly once", browser.urls)
 			}
 		})

@@ -31,6 +31,7 @@ drained:
 	a.pollVoiceActivity(c)
 	a.pollMessageHighlight(c)
 	a.pollAttachmentAudio(c)
+	a.pollFileDownloads(c)
 	a.beginImageMediaFrame(c)
 	a.dm.compact = a.dmCompact(c)
 	a.pollDMConfig(c)

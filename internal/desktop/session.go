@@ -27,6 +27,7 @@ func (a *desktop) shutdown() {
 		a.systemNotices.closing = true
 		a.resetSystemNoticeDelivery()
 		a.clearUpload()
+		a.clearFileDownloads()
 		a.clearImageAnimation()
 		a.clearImageMedia()
 		audio := a.attachmentAudio

@@ -35,6 +35,7 @@ func (a *desktop) messageRevealKey(key string) string {
 	return key
 }
 func (a *desktop) clearManagedMessageMedia() {
+	a.clearManagedFileDownloads()
 	if a.attachmentAudio != nil && a.attachmentAudio.scope != nil {
 		a.clearAttachmentAudio()
 	}
