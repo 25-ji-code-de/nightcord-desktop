@@ -70,6 +70,9 @@ drained:
 	}
 	a.navigationWasMobile, a.navigationMounted = a.mobile, true
 	c.SetTheme(a.theme)
+	if a.panel != "dm" {
+		a.dm.selectedMessage = 0
+	}
 	if (a.panel != "chat" || a.dm.toast != nil || a.devFeatures && a.alerts.notice != nil) && !(a.panel == "chat" && a.completion.kind != "") && !a.settingsOpen && !a.profileOpen && !a.voiceOpen && !a.loginOpen && !a.drawerOpen && !a.imageOpen && !a.privatePicker.open {
 		c.OnShortcut(0, ui.KeyEscape, func() {
 			if a.dismissPrivateCompletion() {

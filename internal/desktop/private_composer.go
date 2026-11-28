@@ -278,7 +278,7 @@ func privateStickerURL(text string) string {
 	}
 	return "https://sticker.nightcord.de5.net/stickers/" + url.PathEscape(parts[0]) + "/" + url.PathEscape(parts[1]) + ".png"
 }
-func (a *desktop) privateMessageBody(c *ui.Context, m dmMessage, managed bool) {
+func (a *desktop) privateMessageBody(c *ui.Context, m dmMessage, managed bool, tap ...func()) {
 	if m.Kind == "sticker" {
 		srcURL := privateStickerURL(m.Text)
 		if srcURL == "" {
@@ -316,7 +316,11 @@ func (a *desktop) privateMessageBody(c *ui.Context, m dmMessage, managed bool) {
 		text = managedDisplayText(text)
 	}
 	rendered := a.renderPrivateText(text, c)
-	ui.Column(c).Selectable().CopyData(func(parts []ui.SelectedText) transfer.Data {
+	textBlock := ui.Column(c).Selectable()
+	if len(tap) > 0 && tap[0] != nil {
+		observeMessageTextTap(c, textBlock, tap[0])
+	}
+	textBlock.CopyData(func(parts []ui.SelectedText) transfer.Data {
 		var out []string
 		for _, part := range parts {
 			out = append(out, rendered.selectedText(part.Start, part.End))
@@ -328,7 +332,10 @@ func (a *desktop) privateMessageBody(c *ui.Context, m dmMessage, managed bool) {
 			font, line = messageFontSize(c), 1.6
 		}
 		if !managed && !a.devFeatures {
-			font = a.mobileSize(16, 16)
+			font = 15
+			if a.dmCompact(c) {
+				font = 16
+			}
 			line = 1.65
 		}
 		ui.RichText(c, rendered.spans...).Label(text).FontSize(font).LineHeight(line).DrawObjects(rendered.draw)

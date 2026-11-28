@@ -33,6 +33,8 @@ type dmJob struct {
 	kind, id string
 }
 type dmState struct {
+	selectedMessage               int64
+	selectionConversation         string
 	reads                         map[string]*dmRead
 	readVisible                   bool
 	readConversation              string
@@ -155,6 +157,8 @@ func (a *desktop) dmSelected() *dmConversation {
 	return nil
 }
 func (a *desktop) selectDM(id string) {
+	a.dm.selectedMessage = 0
+	a.dm.selectionConversation = id
 	a.flushDMReads()
 	if job := a.dm.job; job != nil {
 		if a.devFeatures || (job.kind != "refresh" && job.kind != "history" && job.kind != "older" && job.kind != "locate") {

@@ -19,6 +19,20 @@ func (a *desktop) mainDMQuote(c *ui.Context, label string, seq int64) {
 }
 
 func (a *desktop) mainDMMessageRow(c *ui.Context, m dmMessage, previous *dmMessage, name string, own, canReply bool, reply, quote func()) {
+	if a.dm.selectionConversation != a.dm.selected || a.panel != "dm" {
+		a.dm.selectedMessage = 0
+		a.dm.selectionConversation = a.dm.selected
+	}
+	if !canReply && a.dm.selectedMessage == m.Seq {
+		a.dm.selectedMessage = 0
+	}
+	originalReply := reply
+	reply = func() { a.dm.selectedMessage = 0; originalReply() }
+	compact := a.dmCompact(c)
+	padX, padY, padTextX, avatarSize := float32(24), float32(10), float32(14), float32(34)
+	if compact {
+		padX, padY, padTextX, avatarSize = 16, 9, 12, 28
+	}
 	newDay, grouped := privateMessageGroup(m, previous)
 	person := memberFor(serverUser{ID: m.SenderID, Name: name})
 	if own && a.pass != nil {
@@ -29,7 +43,7 @@ func (a *desktop) mainDMMessageRow(c *ui.Context, m dmMessage, previous *dmMessa
 	name = person.name
 	ui.Column(c.Key(m.Seq)).Label(fmt.Sprintf("私信 %d", m.Seq)).FillWidth().Children(func() {
 		if newDay {
-			ui.Row(c).FillWidth().Margin(8, a.mobileSize(24, 16), 20, a.mobileSize(24, 16)).Gap(12).AlignItems(ui.Center).Children(func() {
+			ui.Row(c).FillWidth().Margin(8, padX, 20, padX).Gap(12).AlignItems(ui.Center).Children(func() {
 				ui.Box(c).Grow(1).Height(1).Background(alpha(a.theme.Text, .08))
 				ui.Text(c, time.UnixMilli(m.Timestamp).Local().Format("1月2日")).Font(referenceMono()).FontSize(11).LineHeight(1.5).TextColor(a.theme.TextMuted)
 				ui.Box(c).Grow(1).Height(1).Background(alpha(a.theme.Text, .08))
@@ -39,8 +53,24 @@ func (a *desktop) mainDMMessageRow(c *ui.Context, m dmMessage, previous *dmMessa
 		if grouped {
 			vertical = 2
 		}
-		row := ui.Row(c).Label(fmt.Sprintf("私信消息行 %d", m.Seq)).TabStop(true).FillWidth().Padding(vertical, a.mobileSize(24, 16)).Gap(10).AlignItems(ui.Start)
-		row.OnShortcut(0, ui.KeyEscape, func() { a.dm.composer.Focus(c) })
+		row := ui.Row(c).Label(fmt.Sprintf("私信消息行 %d", m.Seq)).TabStop(true).FillWidth().Padding(vertical, padX).Gap(10).AlignItems(ui.Start)
+		row.OnShortcut(0, ui.KeyEscape, func() { a.dm.selectedMessage = 0; a.dm.composer.Focus(c) })
+		toggle := func() {
+			if !canReply {
+				return
+			}
+			if a.dm.selectedMessage == m.Seq {
+				a.dm.selectedMessage = 0
+			} else {
+				a.dm.selectedMessage = m.Seq
+			}
+		}
+		if canReply {
+			row.OnClick(toggle)
+		}
+		if a.dm.selectedMessage == m.Seq && row.PressedOutside() {
+			a.dm.selectedMessage = 0
+		}
 		row.ContextMenu(func(menu *ui.Menu) {
 			if menu.Item("回复").Disabled(!canReply).Chosen() {
 				reply()
@@ -53,7 +83,7 @@ func (a *desktop) mainDMMessageRow(c *ui.Context, m dmMessage, previous *dmMessa
 			if own {
 				ui.Box(c).Grow(1)
 			}
-			size := a.mobileSize(34, 28)
+			size := avatarSize
 			avatar := func() {
 				ui.Box(c).Size(size, size).Shrink(0).Margin(2, 0, 0, 0).Children(func() {
 					if !grouped {
@@ -95,8 +125,8 @@ func (a *desktop) mainDMMessageRow(c *ui.Context, m dmMessage, previous *dmMessa
 				if own {
 					bg = a.colors.composer
 				}
-				surface := ui.Column(c).Padding(a.mobileSize(10, 9), a.mobileSize(14, 12)).Radius(a.radius(8)).Background(bg).Border(1, alpha(a.theme.Text, .12)).Transition(hoverMotion(150))
-				if row.Hovered() || row.FocusWithin() {
+				surface := ui.Column(c).Padding(padY, padTextX).Radius(a.radius(8)).Background(bg).Border(1, alpha(a.settingsLineColor(), .08)).Transition(hoverMotion(150))
+				if (row.Hovered() && c.Preferences().Pointer != ui.PointerCoarse) || row.FocusWithin() || a.dm.selectedMessage == m.Seq {
 					surface.BorderColor(alpha(a.theme.Text, .22))
 				}
 				if a.dm.jump.highlight == m.Seq && time.Now().Before(a.dm.jump.until) {
@@ -109,16 +139,19 @@ func (a *desktop) mainDMMessageRow(c *ui.Context, m dmMessage, previous *dmMessa
 					if m.ReplyTo > 0 {
 						quote()
 					}
-					a.privateMessageBody(c, m, false)
+					a.privateMessageBody(c, m, false, toggle)
 				})
 			})
-			show := row.Hovered() || row.FocusWithin()
+			show := (row.Hovered() && c.Preferences().Pointer != ui.PointerCoarse) || row.FocusWithin() || a.dm.selectedMessage == m.Seq
 			target := float32(0)
 			if show {
 				target = 1
 			}
 			opacity := row.AnimateWith("reply", target, 150*time.Millisecond, ui.CubicBezier(0, 0, .58, 1))
-			action := a.dmIcon(c, fmt.Sprintf("回复私信 %d", m.Seq), "message-reply").Absolute().Size(32, 32).Top(24).Background(a.colors.sidebar).Border(1, a.colors.navigation).Opacity(opacity).IgnoreInput(!show).Disabled(!canReply).OnClick(reply)
+			action := a.dmIcon(c, fmt.Sprintf("回复私信 %d", m.Seq), "message-reply").Absolute().Size(32, 32).Top(24).Background(a.colors.sidebar).Border(1, a.colors.navigation).Opacity(opacity).Translate(0, 4*(1-opacity)).Shadow(0, 2, 4, 0, ui.RGBA(0, 0, 0, .3)).HitTest(func(_, _ float32, _ ui.Rect) bool { return show }).Disabled(!canReply).OnClick(reply)
+			if action.Hovered() {
+				action.Background(a.colors.canvas)
+			}
 			if own {
 				action.AttachTo(body, ui.AnchorTopLeft, ui.AnchorTopRight).Left(-8)
 			} else {
@@ -126,6 +159,14 @@ func (a *desktop) mainDMMessageRow(c *ui.Context, m dmMessage, previous *dmMessa
 			}
 			if grouped {
 				action.Top(2)
+			}
+			if compact {
+				action.Size(44, 44).Top(-8)
+				if own {
+					action.Left(32)
+				} else {
+					action.Right(32)
+				}
 			}
 			if own {
 				avatar()
