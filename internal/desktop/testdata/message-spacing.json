@@ -1,0 +1,4526 @@
+{
+  "reference": "main@336554a",
+  "pangu": "7.2.0",
+  "cases": [
+    {
+      "input": "",
+      "spacing": "",
+      "formatted": ""
+    },
+    {
+      "input": "plain English A+B",
+      "spacing": "plain English A+B",
+      "formatted": "plain English A+B"
+    },
+    {
+      "input": "中文ABC",
+      "spacing": "中文 ABC",
+      "formatted": "中文 ABC"
+    },
+    {
+      "input": "ABC中文",
+      "spacing": "ABC 中文",
+      "formatted": "ABC 中文"
+    },
+    {
+      "input": "今天25時",
+      "spacing": "今天 25 時",
+      "formatted": "今天 25 時"
+    },
+    {
+      "input": "日本語ミクAI",
+      "spacing": "日本語ミク AI",
+      "formatted": "日本語ミク AI"
+    },
+    {
+      "input": "韓文한글ABC",
+      "spacing": "韓文한글ABC",
+      "formatted": "韓文한글ABC"
+    },
+    {
+      "input": "你好😀再见AI",
+      "spacing": "你好😀再见 AI",
+      "formatted": "你好😀再见 AI"
+    },
+    {
+      "input": "全形ＡＢＣ中文",
+      "spacing": "全形ＡＢＣ中文",
+      "formatted": "全形ＡＢＣ中文"
+    },
+    {
+      "input": "中文\nAI\r\n中文",
+      "spacing": "中文\nAI\r\n中文",
+      "formatted": "中文\nAI\r\n中文"
+    },
+    {
+      "input": "汉字 A",
+      "spacing": "汉字 A",
+      "formatted": "汉字 A"
+    },
+    {
+      "input": "汉字﻿A",
+      "spacing": "汉字﻿A",
+      "formatted": "汉字﻿A"
+    },
+    {
+      "input": "中文!ABC",
+      "spacing": "中文! ABC",
+      "formatted": "中文! ABC"
+    },
+    {
+      "input": "ABC!中文",
+      "spacing": "ABC! 中文",
+      "formatted": "ABC! 中文"
+    },
+    {
+      "input": "中文!汉字",
+      "spacing": "中文! 汉字",
+      "formatted": "中文! 汉字"
+    },
+    {
+      "input": "A!B",
+      "spacing": "A!B",
+      "formatted": "A!B"
+    },
+    {
+      "input": "A!b",
+      "spacing": "A!b",
+      "formatted": "A!b"
+    },
+    {
+      "input": "1!2",
+      "spacing": "1!2",
+      "formatted": "1!2"
+    },
+    {
+      "input": "中文!!ABC",
+      "spacing": "中文!! ABC",
+      "formatted": "中文!! ABC"
+    },
+    {
+      "input": "ABC!!中文",
+      "spacing": "ABC!! 中文",
+      "formatted": "ABC!! 中文"
+    },
+    {
+      "input": "中文!!汉字",
+      "spacing": "中文!! 汉字",
+      "formatted": "中文!! 汉字"
+    },
+    {
+      "input": "A!!B",
+      "spacing": "A!!B",
+      "formatted": "A!!B"
+    },
+    {
+      "input": "A!!b",
+      "spacing": "A!!b",
+      "formatted": "A!!b"
+    },
+    {
+      "input": "1!!2",
+      "spacing": "1!!2",
+      "formatted": "1!!2"
+    },
+    {
+      "input": "中文;ABC",
+      "spacing": "中文; ABC",
+      "formatted": "中文; ABC"
+    },
+    {
+      "input": "ABC;中文",
+      "spacing": "ABC; 中文",
+      "formatted": "ABC; 中文"
+    },
+    {
+      "input": "中文;汉字",
+      "spacing": "中文; 汉字",
+      "formatted": "中文; 汉字"
+    },
+    {
+      "input": "A;B",
+      "spacing": "A;B",
+      "formatted": "A;B"
+    },
+    {
+      "input": "A;b",
+      "spacing": "A;b",
+      "formatted": "A;b"
+    },
+    {
+      "input": "1;2",
+      "spacing": "1;2",
+      "formatted": "1;2"
+    },
+    {
+      "input": "中文,ABC",
+      "spacing": "中文, ABC",
+      "formatted": "中文, ABC"
+    },
+    {
+      "input": "ABC,中文",
+      "spacing": "ABC, 中文",
+      "formatted": "ABC, 中文"
+    },
+    {
+      "input": "中文,汉字",
+      "spacing": "中文, 汉字",
+      "formatted": "中文, 汉字"
+    },
+    {
+      "input": "A,B",
+      "spacing": "A,B",
+      "formatted": "A,B"
+    },
+    {
+      "input": "A,b",
+      "spacing": "A,b",
+      "formatted": "A,b"
+    },
+    {
+      "input": "1,2",
+      "spacing": "1,2",
+      "formatted": "1,2"
+    },
+    {
+      "input": "中文?ABC",
+      "spacing": "中文? ABC",
+      "formatted": "中文? ABC"
+    },
+    {
+      "input": "ABC?中文",
+      "spacing": "ABC? 中文",
+      "formatted": "ABC? 中文"
+    },
+    {
+      "input": "中文?汉字",
+      "spacing": "中文? 汉字",
+      "formatted": "中文? 汉字"
+    },
+    {
+      "input": "A?B",
+      "spacing": "A?B",
+      "formatted": "A?B"
+    },
+    {
+      "input": "A?b",
+      "spacing": "A?b",
+      "formatted": "A?b"
+    },
+    {
+      "input": "1?2",
+      "spacing": "1?2",
+      "formatted": "1?2"
+    },
+    {
+      "input": "中文:ABC",
+      "spacing": "中文: ABC",
+      "formatted": "中文: ABC"
+    },
+    {
+      "input": "ABC:中文",
+      "spacing": "ABC: 中文",
+      "formatted": "ABC: 中文"
+    },
+    {
+      "input": "中文:汉字",
+      "spacing": "中文: 汉字",
+      "formatted": "中文: 汉字"
+    },
+    {
+      "input": "A:B",
+      "spacing": "A:B",
+      "formatted": "A:B"
+    },
+    {
+      "input": "A:b",
+      "spacing": "A:b",
+      "formatted": "A:b"
+    },
+    {
+      "input": "1:2",
+      "spacing": "1:2",
+      "formatted": "1:2"
+    },
+    {
+      "input": "中文~ABC",
+      "spacing": "中文~ ABC",
+      "formatted": "中文~ ABC"
+    },
+    {
+      "input": "ABC~中文",
+      "spacing": "ABC~中文",
+      "formatted": "ABC~中文"
+    },
+    {
+      "input": "中文~汉字",
+      "spacing": "中文~ 汉字",
+      "formatted": "中文~ 汉字"
+    },
+    {
+      "input": "A~B",
+      "spacing": "A~B",
+      "formatted": "A~B"
+    },
+    {
+      "input": "A~b",
+      "spacing": "A~b",
+      "formatted": "A~b"
+    },
+    {
+      "input": "1~2",
+      "spacing": "1~2",
+      "formatted": "1~2"
+    },
+    {
+      "input": "中文~~ABC",
+      "spacing": "中文~~ ABC",
+      "formatted": "中文~~ ABC"
+    },
+    {
+      "input": "ABC~~中文",
+      "spacing": "ABC~~中文",
+      "formatted": "ABC~~中文"
+    },
+    {
+      "input": "中文~~汉字",
+      "spacing": "中文~~ 汉字",
+      "formatted": "中文~~ 汉字"
+    },
+    {
+      "input": "A~~B",
+      "spacing": "A~~B",
+      "formatted": "A~~B"
+    },
+    {
+      "input": "A~~b",
+      "spacing": "A~~b",
+      "formatted": "A~~b"
+    },
+    {
+      "input": "1~~2",
+      "spacing": "1~~2",
+      "formatted": "1~~2"
+    },
+    {
+      "input": "中文~=ABC",
+      "spacing": "中文 ~= ABC",
+      "formatted": "中文 ~= ABC"
+    },
+    {
+      "input": "ABC~=中文",
+      "spacing": "ABC~= 中文",
+      "formatted": "ABC~= 中文"
+    },
+    {
+      "input": "中文~=汉字",
+      "spacing": "中文 ~= 汉字",
+      "formatted": "中文 ~= 汉字"
+    },
+    {
+      "input": "A~=B",
+      "spacing": "A~=B",
+      "formatted": "A~=B"
+    },
+    {
+      "input": "A~=b",
+      "spacing": "A~=b",
+      "formatted": "A~=b"
+    },
+    {
+      "input": "1~=2",
+      "spacing": "1~=2",
+      "formatted": "1~=2"
+    },
+    {
+      "input": "中文.ABC",
+      "spacing": "中文.ABC",
+      "formatted": "中文.ABC"
+    },
+    {
+      "input": "ABC.中文",
+      "spacing": "ABC. 中文",
+      "formatted": "ABC. 中文"
+    },
+    {
+      "input": "中文.汉字",
+      "spacing": "中文. 汉字",
+      "formatted": "中文. 汉字"
+    },
+    {
+      "input": "A.B",
+      "spacing": "A.B",
+      "formatted": "A.B"
+    },
+    {
+      "input": "A.b",
+      "spacing": "A.b",
+      "formatted": "A.b"
+    },
+    {
+      "input": "1.2",
+      "spacing": "1.2",
+      "formatted": "1.2"
+    },
+    {
+      "input": "中文..ABC",
+      "spacing": "中文..ABC",
+      "formatted": "中文..ABC"
+    },
+    {
+      "input": "ABC..中文",
+      "spacing": "ABC.. 中文",
+      "formatted": "ABC.. 中文"
+    },
+    {
+      "input": "中文..汉字",
+      "spacing": "中文.. 汉字",
+      "formatted": "中文.. 汉字"
+    },
+    {
+      "input": "A..B",
+      "spacing": "A..B",
+      "formatted": "A..B"
+    },
+    {
+      "input": "A..b",
+      "spacing": "A..b",
+      "formatted": "A..b"
+    },
+    {
+      "input": "1..2",
+      "spacing": "1..2",
+      "formatted": "1..2"
+    },
+    {
+      "input": "中文…ABC",
+      "spacing": "中文…ABC",
+      "formatted": "中文…ABC"
+    },
+    {
+      "input": "ABC…中文",
+      "spacing": "ABC… 中文",
+      "formatted": "ABC… 中文"
+    },
+    {
+      "input": "中文…汉字",
+      "spacing": "中文… 汉字",
+      "formatted": "中文… 汉字"
+    },
+    {
+      "input": "A…B",
+      "spacing": "A…B",
+      "formatted": "A…B"
+    },
+    {
+      "input": "A…b",
+      "spacing": "A…b",
+      "formatted": "A…b"
+    },
+    {
+      "input": "1…2",
+      "spacing": "1…2",
+      "formatted": "1…2"
+    },
+    {
+      "input": "中文\"ABC",
+      "spacing": "中文 \"ABC",
+      "formatted": "中文 \"ABC"
+    },
+    {
+      "input": "ABC\"中文",
+      "spacing": "ABC\" 中文",
+      "formatted": "ABC\" 中文"
+    },
+    {
+      "input": "中文\"汉字",
+      "spacing": "中文 \" 汉字",
+      "formatted": "中文 \" 汉字"
+    },
+    {
+      "input": "A\"B",
+      "spacing": "A\"B",
+      "formatted": "A\"B"
+    },
+    {
+      "input": "A\"b",
+      "spacing": "A\"b",
+      "formatted": "A\"b"
+    },
+    {
+      "input": "1\"2",
+      "spacing": "1\"2",
+      "formatted": "1\"2"
+    },
+    {
+      "input": "中文״ABC",
+      "spacing": "中文 ״ABC",
+      "formatted": "中文 ״ABC"
+    },
+    {
+      "input": "ABC״中文",
+      "spacing": "ABC״ 中文",
+      "formatted": "ABC״ 中文"
+    },
+    {
+      "input": "中文״汉字",
+      "spacing": "中文 ״ 汉字",
+      "formatted": "中文 ״ 汉字"
+    },
+    {
+      "input": "A״B",
+      "spacing": "A״B",
+      "formatted": "A״B"
+    },
+    {
+      "input": "A״b",
+      "spacing": "A״b",
+      "formatted": "A״b"
+    },
+    {
+      "input": "1״2",
+      "spacing": "1״2",
+      "formatted": "1״2"
+    },
+    {
+      "input": "中文'ABC",
+      "spacing": "中文 'ABC",
+      "formatted": "中文 'ABC"
+    },
+    {
+      "input": "ABC'中文",
+      "spacing": "ABC' 中文",
+      "formatted": "ABC' 中文"
+    },
+    {
+      "input": "中文'汉字",
+      "spacing": "中文 ' 汉字",
+      "formatted": "中文 ' 汉字"
+    },
+    {
+      "input": "A'B",
+      "spacing": "A'B",
+      "formatted": "A'B"
+    },
+    {
+      "input": "A'b",
+      "spacing": "A'b",
+      "formatted": "A'b"
+    },
+    {
+      "input": "1'2",
+      "spacing": "1'2",
+      "formatted": "1'2"
+    },
+    {
+      "input": "中文“ABC",
+      "spacing": "中文 “ABC",
+      "formatted": "中文 “ABC"
+    },
+    {
+      "input": "ABC“中文",
+      "spacing": "ABC“中文",
+      "formatted": "ABC“中文"
+    },
+    {
+      "input": "中文“汉字",
+      "spacing": "中文 “汉字",
+      "formatted": "中文 “汉字"
+    },
+    {
+      "input": "A“B",
+      "spacing": "A“B",
+      "formatted": "A“B"
+    },
+    {
+      "input": "A“b",
+      "spacing": "A“b",
+      "formatted": "A“b"
+    },
+    {
+      "input": "1“2",
+      "spacing": "1“2",
+      "formatted": "1“2"
+    },
+    {
+      "input": "中文”ABC",
+      "spacing": "中文” ABC",
+      "formatted": "中文” ABC"
+    },
+    {
+      "input": "ABC”中文",
+      "spacing": "ABC” 中文",
+      "formatted": "ABC” 中文"
+    },
+    {
+      "input": "中文”汉字",
+      "spacing": "中文” 汉字",
+      "formatted": "中文” 汉字"
+    },
+    {
+      "input": "A”B",
+      "spacing": "A”B",
+      "formatted": "A”B"
+    },
+    {
+      "input": "A”b",
+      "spacing": "A”b",
+      "formatted": "A”b"
+    },
+    {
+      "input": "1”2",
+      "spacing": "1”2",
+      "formatted": "1”2"
+    },
+    {
+      "input": "中文#ABC",
+      "spacing": "中文 #ABC",
+      "formatted": "中文 #ABC"
+    },
+    {
+      "input": "ABC#中文",
+      "spacing": "ABC# 中文",
+      "formatted": "ABC# 中文"
+    },
+    {
+      "input": "中文#汉字",
+      "spacing": "中文 #汉字",
+      "formatted": "中文 #汉字"
+    },
+    {
+      "input": "A#B",
+      "spacing": "A#B",
+      "formatted": "A#B"
+    },
+    {
+      "input": "A#b",
+      "spacing": "A#b",
+      "formatted": "A#b"
+    },
+    {
+      "input": "1#2",
+      "spacing": "1#2",
+      "formatted": "1#2"
+    },
+    {
+      "input": "中文+ABC",
+      "spacing": "中文 + ABC",
+      "formatted": "中文 + ABC"
+    },
+    {
+      "input": "ABC+中文",
+      "spacing": "ABC + 中文",
+      "formatted": "ABC + 中文"
+    },
+    {
+      "input": "中文+汉字",
+      "spacing": "中文 + 汉字",
+      "formatted": "中文 + 汉字"
+    },
+    {
+      "input": "A+B",
+      "spacing": "A+B",
+      "formatted": "A+B"
+    },
+    {
+      "input": "A+b",
+      "spacing": "A+b",
+      "formatted": "A+b"
+    },
+    {
+      "input": "1+2",
+      "spacing": "1+2",
+      "formatted": "1+2"
+    },
+    {
+      "input": "中文-ABC",
+      "spacing": "中文 - ABC",
+      "formatted": "中文 - ABC"
+    },
+    {
+      "input": "ABC-中文",
+      "spacing": "ABC - 中文",
+      "formatted": "ABC - 中文"
+    },
+    {
+      "input": "中文-汉字",
+      "spacing": "中文 - 汉字",
+      "formatted": "中文 - 汉字"
+    },
+    {
+      "input": "A-B",
+      "spacing": "A-B",
+      "formatted": "A-B"
+    },
+    {
+      "input": "A-b",
+      "spacing": "A-b",
+      "formatted": "A-b"
+    },
+    {
+      "input": "1-2",
+      "spacing": "1-2",
+      "formatted": "1-2"
+    },
+    {
+      "input": "中文*ABC",
+      "spacing": "中文 * ABC",
+      "formatted": "中文 * ABC"
+    },
+    {
+      "input": "ABC*中文",
+      "spacing": "ABC * 中文",
+      "formatted": "ABC * 中文"
+    },
+    {
+      "input": "中文*汉字",
+      "spacing": "中文 * 汉字",
+      "formatted": "中文 * 汉字"
+    },
+    {
+      "input": "A*B",
+      "spacing": "A*B",
+      "formatted": "A*B"
+    },
+    {
+      "input": "A*b",
+      "spacing": "A*b",
+      "formatted": "A*b"
+    },
+    {
+      "input": "1*2",
+      "spacing": "1*2",
+      "formatted": "1*2"
+    },
+    {
+      "input": "中文=ABC",
+      "spacing": "中文 = ABC",
+      "formatted": "中文 = ABC"
+    },
+    {
+      "input": "ABC=中文",
+      "spacing": "ABC = 中文",
+      "formatted": "ABC = 中文"
+    },
+    {
+      "input": "中文=汉字",
+      "spacing": "中文 = 汉字",
+      "formatted": "中文 = 汉字"
+    },
+    {
+      "input": "A=B",
+      "spacing": "A=B",
+      "formatted": "A=B"
+    },
+    {
+      "input": "A=b",
+      "spacing": "A=b",
+      "formatted": "A=b"
+    },
+    {
+      "input": "1=2",
+      "spacing": "1=2",
+      "formatted": "1=2"
+    },
+    {
+      "input": "中文&ABC",
+      "spacing": "中文 & ABC",
+      "formatted": "中文 & ABC"
+    },
+    {
+      "input": "ABC&中文",
+      "spacing": "ABC & 中文",
+      "formatted": "ABC & 中文"
+    },
+    {
+      "input": "中文&汉字",
+      "spacing": "中文 & 汉字",
+      "formatted": "中文 & 汉字"
+    },
+    {
+      "input": "A&B",
+      "spacing": "A&B",
+      "formatted": "A&B"
+    },
+    {
+      "input": "A&b",
+      "spacing": "A&b",
+      "formatted": "A&b"
+    },
+    {
+      "input": "1&2",
+      "spacing": "1&2",
+      "formatted": "1&2"
+    },
+    {
+      "input": "中文/ABC",
+      "spacing": "中文 / ABC",
+      "formatted": "中文 / ABC"
+    },
+    {
+      "input": "ABC/中文",
+      "spacing": "ABC / 中文",
+      "formatted": "ABC / 中文"
+    },
+    {
+      "input": "中文/汉字",
+      "spacing": "中文 / 汉字",
+      "formatted": "中文 / 汉字"
+    },
+    {
+      "input": "A/B",
+      "spacing": "A/B",
+      "formatted": "A/B"
+    },
+    {
+      "input": "A/b",
+      "spacing": "A/b",
+      "formatted": "A/b"
+    },
+    {
+      "input": "1/2",
+      "spacing": "1/2",
+      "formatted": "1/2"
+    },
+    {
+      "input": "中文<ABC",
+      "spacing": "中文 < ABC",
+      "formatted": "中文 < ABC"
+    },
+    {
+      "input": "ABC<中文",
+      "spacing": "ABC < 中文",
+      "formatted": "ABC < 中文"
+    },
+    {
+      "input": "中文<汉字",
+      "spacing": "中文 < 汉字",
+      "formatted": "中文 < 汉字"
+    },
+    {
+      "input": "A<B",
+      "spacing": "A<B",
+      "formatted": "A<B"
+    },
+    {
+      "input": "A<b",
+      "spacing": "A<b",
+      "formatted": "A<b"
+    },
+    {
+      "input": "1<2",
+      "spacing": "1<2",
+      "formatted": "1<2"
+    },
+    {
+      "input": "中文>ABC",
+      "spacing": "中文 > ABC",
+      "formatted": "中文 > ABC"
+    },
+    {
+      "input": "ABC>中文",
+      "spacing": "ABC > 中文",
+      "formatted": "ABC > 中文"
+    },
+    {
+      "input": "中文>汉字",
+      "spacing": "中文 > 汉字",
+      "formatted": "中文 > 汉字"
+    },
+    {
+      "input": "A>B",
+      "spacing": "A>B",
+      "formatted": "A>B"
+    },
+    {
+      "input": "A>b",
+      "spacing": "A>b",
+      "formatted": "A>b"
+    },
+    {
+      "input": "1>2",
+      "spacing": "1>2",
+      "formatted": "1>2"
+    },
+    {
+      "input": "中文(ABC",
+      "spacing": "中文 (ABC",
+      "formatted": "中文 (ABC"
+    },
+    {
+      "input": "ABC(中文",
+      "spacing": "ABC (中文",
+      "formatted": "ABC (中文"
+    },
+    {
+      "input": "中文(汉字",
+      "spacing": "中文 (汉字",
+      "formatted": "中文 (汉字"
+    },
+    {
+      "input": "A(B",
+      "spacing": "A(B",
+      "formatted": "A(B"
+    },
+    {
+      "input": "A(b",
+      "spacing": "A(b",
+      "formatted": "A(b"
+    },
+    {
+      "input": "1(2",
+      "spacing": "1(2",
+      "formatted": "1(2"
+    },
+    {
+      "input": "中文)ABC",
+      "spacing": "中文) ABC",
+      "formatted": "中文) ABC"
+    },
+    {
+      "input": "ABC)中文",
+      "spacing": "ABC) 中文",
+      "formatted": "ABC) 中文"
+    },
+    {
+      "input": "中文)汉字",
+      "spacing": "中文) 汉字",
+      "formatted": "中文) 汉字"
+    },
+    {
+      "input": "A)B",
+      "spacing": "A)B",
+      "formatted": "A)B"
+    },
+    {
+      "input": "A)b",
+      "spacing": "A)b",
+      "formatted": "A)b"
+    },
+    {
+      "input": "1)2",
+      "spacing": "1)2",
+      "formatted": "1)2"
+    },
+    {
+      "input": "中文[ABC",
+      "spacing": "中文 [ABC",
+      "formatted": "中文 [ABC"
+    },
+    {
+      "input": "ABC[中文",
+      "spacing": "ABC [中文",
+      "formatted": "ABC [中文"
+    },
+    {
+      "input": "中文[汉字",
+      "spacing": "中文 [汉字",
+      "formatted": "中文 [汉字"
+    },
+    {
+      "input": "A[B",
+      "spacing": "A[B",
+      "formatted": "A[B"
+    },
+    {
+      "input": "A[b",
+      "spacing": "A[b",
+      "formatted": "A[b"
+    },
+    {
+      "input": "1[2",
+      "spacing": "1[2",
+      "formatted": "1[2"
+    },
+    {
+      "input": "中文]ABC",
+      "spacing": "中文] ABC",
+      "formatted": "中文] ABC"
+    },
+    {
+      "input": "ABC]中文",
+      "spacing": "ABC] 中文",
+      "formatted": "ABC] 中文"
+    },
+    {
+      "input": "中文]汉字",
+      "spacing": "中文] 汉字",
+      "formatted": "中文] 汉字"
+    },
+    {
+      "input": "A]B",
+      "spacing": "A]B",
+      "formatted": "A]B"
+    },
+    {
+      "input": "A]b",
+      "spacing": "A]b",
+      "formatted": "A]b"
+    },
+    {
+      "input": "1]2",
+      "spacing": "1]2",
+      "formatted": "1]2"
+    },
+    {
+      "input": "中文{ABC",
+      "spacing": "中文 {ABC",
+      "formatted": "中文 {ABC"
+    },
+    {
+      "input": "ABC{中文",
+      "spacing": "ABC {中文",
+      "formatted": "ABC {中文"
+    },
+    {
+      "input": "中文{汉字",
+      "spacing": "中文 {汉字",
+      "formatted": "中文 {汉字"
+    },
+    {
+      "input": "A{B",
+      "spacing": "A{B",
+      "formatted": "A{B"
+    },
+    {
+      "input": "A{b",
+      "spacing": "A{b",
+      "formatted": "A{b"
+    },
+    {
+      "input": "1{2",
+      "spacing": "1{2",
+      "formatted": "1{2"
+    },
+    {
+      "input": "中文}ABC",
+      "spacing": "中文} ABC",
+      "formatted": "中文} ABC"
+    },
+    {
+      "input": "ABC}中文",
+      "spacing": "ABC} 中文",
+      "formatted": "ABC} 中文"
+    },
+    {
+      "input": "中文}汉字",
+      "spacing": "中文} 汉字",
+      "formatted": "中文} 汉字"
+    },
+    {
+      "input": "A}B",
+      "spacing": "A}B",
+      "formatted": "A}B"
+    },
+    {
+      "input": "A}b",
+      "spacing": "A}b",
+      "formatted": "A}b"
+    },
+    {
+      "input": "1}2",
+      "spacing": "1}2",
+      "formatted": "1}2"
+    },
+    {
+      "input": "中文%ABC",
+      "spacing": "中文 % ABC",
+      "formatted": "中文 % ABC"
+    },
+    {
+      "input": "ABC%中文",
+      "spacing": "ABC% 中文",
+      "formatted": "ABC% 中文"
+    },
+    {
+      "input": "中文%汉字",
+      "spacing": "中文 % 汉字",
+      "formatted": "中文 % 汉字"
+    },
+    {
+      "input": "A%B",
+      "spacing": "A%B",
+      "formatted": "A%B"
+    },
+    {
+      "input": "A%b",
+      "spacing": "A%b",
+      "formatted": "A%b"
+    },
+    {
+      "input": "1%2",
+      "spacing": "1%2",
+      "formatted": "1%2"
+    },
+    {
+      "input": "中文·ABC",
+      "spacing": "中文・ABC",
+      "formatted": "中文・ABC"
+    },
+    {
+      "input": "ABC·中文",
+      "spacing": "ABC・中文",
+      "formatted": "ABC・中文"
+    },
+    {
+      "input": "中文·汉字",
+      "spacing": "中文・汉字",
+      "formatted": "中文・汉字"
+    },
+    {
+      "input": "A·B",
+      "spacing": "A·B",
+      "formatted": "A·B"
+    },
+    {
+      "input": "A·b",
+      "spacing": "A·b",
+      "formatted": "A·b"
+    },
+    {
+      "input": "1·2",
+      "spacing": "1·2",
+      "formatted": "1·2"
+    },
+    {
+      "input": "中文•ABC",
+      "spacing": "中文・ABC",
+      "formatted": "中文・ABC"
+    },
+    {
+      "input": "ABC•中文",
+      "spacing": "ABC・中文",
+      "formatted": "ABC・中文"
+    },
+    {
+      "input": "中文•汉字",
+      "spacing": "中文・汉字",
+      "formatted": "中文・汉字"
+    },
+    {
+      "input": "A•B",
+      "spacing": "A•B",
+      "formatted": "A•B"
+    },
+    {
+      "input": "A•b",
+      "spacing": "A•b",
+      "formatted": "A•b"
+    },
+    {
+      "input": "1•2",
+      "spacing": "1•2",
+      "formatted": "1•2"
+    },
+    {
+      "input": "中文‧ABC",
+      "spacing": "中文・ABC",
+      "formatted": "中文・ABC"
+    },
+    {
+      "input": "ABC‧中文",
+      "spacing": "ABC・中文",
+      "formatted": "ABC・中文"
+    },
+    {
+      "input": "中文‧汉字",
+      "spacing": "中文・汉字",
+      "formatted": "中文・汉字"
+    },
+    {
+      "input": "A‧B",
+      "spacing": "A‧B",
+      "formatted": "A‧B"
+    },
+    {
+      "input": "A‧b",
+      "spacing": "A‧b",
+      "formatted": "A‧b"
+    },
+    {
+      "input": "1‧2",
+      "spacing": "1‧2",
+      "formatted": "1‧2"
+    },
+    {
+      "input": "你好ABC世界",
+      "spacing": "你好 ABC 世界",
+      "formatted": "你好 ABC 世界"
+    },
+    {
+      "input": "前文你好ABC世界后文",
+      "spacing": "前文你好 ABC 世界后文",
+      "formatted": "前文你好 ABC 世界后文"
+    },
+    {
+      "input": "**你好ABC世界**",
+      "spacing": "** 你好 ABC 世界 **",
+      "formatted": "**你好ABC世界**"
+    },
+    {
+      "input": "*你好ABC世界*",
+      "spacing": "* 你好 ABC 世界 *",
+      "formatted": "*你好ABC世界*"
+    },
+    {
+      "input": "~~你好ABC世界~~",
+      "spacing": "~~你好 ABC 世界~~",
+      "formatted": "~~你好ABC世界~~"
+    },
+    {
+      "input": "||你好ABC世界||",
+      "spacing": "||你好 ABC 世界||",
+      "formatted": "||你好ABC世界||"
+    },
+    {
+      "input": "`你好ABC世界`",
+      "spacing": "`你好ABC世界`",
+      "formatted": "`你好ABC世界`"
+    },
+    {
+      "input": "[你好ABC世界](https://example.org)",
+      "spacing": "[你好 ABC 世界](https://example.org)",
+      "formatted": "[你好ABC世界](https://example.org)"
+    },
+    {
+      "input": "今天2026年",
+      "spacing": "今天 2026 年",
+      "formatted": "今天 2026 年"
+    },
+    {
+      "input": "前文今天2026年后文",
+      "spacing": "前文今天 2026 年后文",
+      "formatted": "前文今天 2026 年后文"
+    },
+    {
+      "input": "**今天2026年**",
+      "spacing": "** 今天 2026 年 **",
+      "formatted": "**今天2026年**"
+    },
+    {
+      "input": "*今天2026年*",
+      "spacing": "* 今天 2026 年 *",
+      "formatted": "*今天2026年*"
+    },
+    {
+      "input": "~~今天2026年~~",
+      "spacing": "~~今天 2026 年~~",
+      "formatted": "~~今天2026年~~"
+    },
+    {
+      "input": "||今天2026年||",
+      "spacing": "||今天 2026 年||",
+      "formatted": "||今天2026年||"
+    },
+    {
+      "input": "`今天2026年`",
+      "spacing": "`今天2026年`",
+      "formatted": "`今天2026年`"
+    },
+    {
+      "input": "[今天2026年](https://example.org)",
+      "spacing": "[今天 2026 年](https://example.org)",
+      "formatted": "[今天2026年](https://example.org)"
+    },
+    {
+      "input": "[stamp0806]",
+      "spacing": "[stamp0806]",
+      "formatted": "[stamp:0806]"
+    },
+    {
+      "input": "前文[stamp0806]后文",
+      "spacing": "前文 [stamp0806] 后文",
+      "formatted": "前文[stamp:0806]后文"
+    },
+    {
+      "input": "**[stamp0806]**",
+      "spacing": "**[stamp0806]**",
+      "formatted": "**[stamp:0806]**"
+    },
+    {
+      "input": "*[stamp0806]*",
+      "spacing": "*[stamp0806]*",
+      "formatted": "*[stamp:0806]*"
+    },
+    {
+      "input": "~~[stamp0806]~~",
+      "spacing": "~~[stamp0806]~~",
+      "formatted": "~~[stamp:0806]~~"
+    },
+    {
+      "input": "||[stamp0806]||",
+      "spacing": "||[stamp0806]||",
+      "formatted": "||[stamp:0806]||"
+    },
+    {
+      "input": "`[stamp0806]`",
+      "spacing": "`[stamp0806]`",
+      "formatted": "`[stamp:0806]`"
+    },
+    {
+      "input": "[[stamp0806]](https://example.org)",
+      "spacing": "[[stamp0806]](https://example.org)",
+      "formatted": "[[stamp:0806]](https://example.org)"
+    },
+    {
+      "input": "[STAMP_0042]",
+      "spacing": "[STAMP_0042]",
+      "formatted": "[stamp:0042]"
+    },
+    {
+      "input": "前文[STAMP_0042]后文",
+      "spacing": "前文 [STAMP_0042] 后文",
+      "formatted": "前文[stamp:0042]后文"
+    },
+    {
+      "input": "**[STAMP_0042]**",
+      "spacing": "**[STAMP_0042]**",
+      "formatted": "**[stamp:0042]**"
+    },
+    {
+      "input": "*[STAMP_0042]*",
+      "spacing": "*[STAMP_0042]*",
+      "formatted": "*[stamp:0042]*"
+    },
+    {
+      "input": "~~[STAMP_0042]~~",
+      "spacing": "~~[STAMP_0042]~~",
+      "formatted": "~~[stamp:0042]~~"
+    },
+    {
+      "input": "||[STAMP_0042]||",
+      "spacing": "||[STAMP_0042]||",
+      "formatted": "||[stamp:0042]||"
+    },
+    {
+      "input": "`[STAMP_0042]`",
+      "spacing": "`[STAMP_0042]`",
+      "formatted": "`[stamp:0042]`"
+    },
+    {
+      "input": "[[STAMP_0042]](https://example.org)",
+      "spacing": "[[STAMP_0042]](https://example.org)",
+      "formatted": "[[stamp:0042]](https://example.org)"
+    },
+    {
+      "input": "[custom_中文ABC]",
+      "spacing": "[custom_中文 ABC]",
+      "formatted": "[custom_中文ABC]"
+    },
+    {
+      "input": "前文[custom_中文ABC]后文",
+      "spacing": "前文 [custom_中文 ABC] 后文",
+      "formatted": "前文[custom_中文ABC]后文"
+    },
+    {
+      "input": "**[custom_中文ABC]**",
+      "spacing": "**[custom_中文 ABC]**",
+      "formatted": "**[custom_中文ABC]**"
+    },
+    {
+      "input": "*[custom_中文ABC]*",
+      "spacing": "*[custom_中文 ABC]*",
+      "formatted": "*[custom_中文ABC]*"
+    },
+    {
+      "input": "~~[custom_中文ABC]~~",
+      "spacing": "~~[custom_中文 ABC]~~",
+      "formatted": "~~[custom_中文ABC]~~"
+    },
+    {
+      "input": "||[custom_中文ABC]||",
+      "spacing": "||[custom_中文 ABC]||",
+      "formatted": "||[custom_中文ABC]||"
+    },
+    {
+      "input": "`[custom_中文ABC]`",
+      "spacing": "`[custom_中文ABC]`",
+      "formatted": "`[custom_中文ABC]`"
+    },
+    {
+      "input": "[[custom_中文ABC]](https://example.org)",
+      "spacing": "[[custom_中文 ABC]](https://example.org)",
+      "formatted": "[[custom_中文ABC]](https://example.org)"
+    },
+    {
+      "input": "[file:https://example.org/中文|混音v2.wav|2048]",
+      "spacing": "[file:https://example.org/中文|混音 v2.wav|2048]",
+      "formatted": "[file:https://example.org/中文|混音v2.wav|2048]"
+    },
+    {
+      "input": "前文[file:https://example.org/中文|混音v2.wav|2048]后文",
+      "spacing": "前文 [file:https://example.org/中文|混音 v2.wav|2048] 后文",
+      "formatted": "前文[file:https://example.org/中文|混音v2.wav|2048]后文"
+    },
+    {
+      "input": "**[file:https://example.org/中文|混音v2.wav|2048]**",
+      "spacing": "**[file:https://example.org/中文|混音 v2.wav|2048]**",
+      "formatted": "**[file:https://example.org/中文|混音v2.wav|2048]**"
+    },
+    {
+      "input": "*[file:https://example.org/中文|混音v2.wav|2048]*",
+      "spacing": "*[file:https://example.org/中文|混音 v2.wav|2048]*",
+      "formatted": "*[file:https://example.org/中文|混音v2.wav|2048]*"
+    },
+    {
+      "input": "~~[file:https://example.org/中文|混音v2.wav|2048]~~",
+      "spacing": "~~[file:https://example.org/中文|混音 v2.wav|2048]~~",
+      "formatted": "~~[file:https://example.org/中文|混音v2.wav|2048]~~"
+    },
+    {
+      "input": "||[file:https://example.org/中文|混音v2.wav|2048]||",
+      "spacing": "||[file:https://example.org/中文|混音 v2.wav|2048]||",
+      "formatted": "||[file:https://example.org/中文|混音v2.wav|2048]||"
+    },
+    {
+      "input": "`[file:https://example.org/中文|混音v2.wav|2048]`",
+      "spacing": "`[file:https://example.org/中文|混音v2.wav|2048]`",
+      "formatted": "`[file:https://example.org/中文|混音v2.wav|2048]`"
+    },
+    {
+      "input": "[[file:https://example.org/中文|混音v2.wav|2048]](https://example.org)",
+      "spacing": "[[file:https://example.org/中文|混音 v2.wav|2048]](https://example.org)",
+      "formatted": "[[file:https://example.org/中文|混音v2.wav|2048]](https://example.org)"
+    },
+    {
+      "input": "<$SEKAI:Mention:name=雪:sekai:peer>",
+      "spacing": "<$SEKAI:Mention:name = 雪: sekai:peer>",
+      "formatted": "<$SEKAI:Mention:name=雪:sekai:peer>"
+    },
+    {
+      "input": "前文<$SEKAI:Mention:name=雪:sekai:peer>后文",
+      "spacing": "前文 <$SEKAI:Mention:name = 雪: sekai:peer> 后文",
+      "formatted": "前文<$SEKAI:Mention:name=雪:sekai:peer>后文"
+    },
+    {
+      "input": "**<$SEKAI:Mention:name=雪:sekai:peer>**",
+      "spacing": "**<$SEKAI:Mention:name = 雪: sekai:peer>**",
+      "formatted": "**<$SEKAI:Mention:name=雪:sekai:peer>**"
+    },
+    {
+      "input": "*<$SEKAI:Mention:name=雪:sekai:peer>*",
+      "spacing": "*<$SEKAI:Mention:name = 雪: sekai:peer>*",
+      "formatted": "*<$SEKAI:Mention:name=雪:sekai:peer>*"
+    },
+    {
+      "input": "~~<$SEKAI:Mention:name=雪:sekai:peer>~~",
+      "spacing": "~~<$SEKAI:Mention:name = 雪: sekai:peer>~~",
+      "formatted": "~~<$SEKAI:Mention:name=雪:sekai:peer>~~"
+    },
+    {
+      "input": "||<$SEKAI:Mention:name=雪:sekai:peer>||",
+      "spacing": "||<$SEKAI:Mention:name = 雪: sekai:peer>||",
+      "formatted": "||<$SEKAI:Mention:name=雪:sekai:peer>||"
+    },
+    {
+      "input": "`<$SEKAI:Mention:name=雪:sekai:peer>`",
+      "spacing": "`<$SEKAI:Mention:name=雪:sekai:peer>`",
+      "formatted": "`<$SEKAI:Mention:name=雪:sekai:peer>`"
+    },
+    {
+      "input": "[<$SEKAI:Mention:name=雪:sekai:peer>](https://example.org)",
+      "spacing": "[<$SEKAI:Mention:name = 雪: sekai:peer>](https://example.org)",
+      "formatted": "[<$SEKAI:Mention:name=雪:sekai:peer>](https://example.org)"
+    },
+    {
+      "input": "<$SEKAI:Format:color=112233:中文ABC>",
+      "spacing": "<$SEKAI:Format:color = 112233: 中文 ABC>",
+      "formatted": "<$SEKAI:Format:color=112233:中文ABC>"
+    },
+    {
+      "input": "前文<$SEKAI:Format:color=112233:中文ABC>后文",
+      "spacing": "前文 <$SEKAI:Format:color = 112233: 中文 ABC> 后文",
+      "formatted": "前文<$SEKAI:Format:color=112233:中文ABC>后文"
+    },
+    {
+      "input": "**<$SEKAI:Format:color=112233:中文ABC>**",
+      "spacing": "**<$SEKAI:Format:color = 112233: 中文 ABC>**",
+      "formatted": "**<$SEKAI:Format:color=112233:中文ABC>**"
+    },
+    {
+      "input": "*<$SEKAI:Format:color=112233:中文ABC>*",
+      "spacing": "*<$SEKAI:Format:color = 112233: 中文 ABC>*",
+      "formatted": "*<$SEKAI:Format:color=112233:中文ABC>*"
+    },
+    {
+      "input": "~~<$SEKAI:Format:color=112233:中文ABC>~~",
+      "spacing": "~~<$SEKAI:Format:color = 112233: 中文 ABC>~~",
+      "formatted": "~~<$SEKAI:Format:color=112233:中文ABC>~~"
+    },
+    {
+      "input": "||<$SEKAI:Format:color=112233:中文ABC>||",
+      "spacing": "||<$SEKAI:Format:color = 112233: 中文 ABC>||",
+      "formatted": "||<$SEKAI:Format:color=112233:中文ABC>||"
+    },
+    {
+      "input": "`<$SEKAI:Format:color=112233:中文ABC>`",
+      "spacing": "`<$SEKAI:Format:color=112233:中文ABC>`",
+      "formatted": "`<$SEKAI:Format:color=112233:中文ABC>`"
+    },
+    {
+      "input": "[<$SEKAI:Format:color=112233:中文ABC>](https://example.org)",
+      "spacing": "[<$SEKAI:Format:color = 112233: 中文 ABC>](https://example.org)",
+      "formatted": "[<$SEKAI:Format:color=112233:中文ABC>](https://example.org)"
+    },
+    {
+      "input": "<$SEKAI:Code:lang=go>\n中文ABC\n<&SEKAI>",
+      "spacing": "<$SEKAI:Code:lang = go>\n中文 ABC\n<&SEKAI>",
+      "formatted": "<$SEKAI:Code:lang=go>\n中文ABC\n<&SEKAI>"
+    },
+    {
+      "input": "前文<$SEKAI:Code:lang=go>\n中文ABC\n<&SEKAI>后文",
+      "spacing": "前文 <$SEKAI:Code:lang = go>\n中文 ABC\n<&SEKAI> 后文",
+      "formatted": "前文<$SEKAI:Code:lang=go>\n中文 ABC\n<&SEKAI> 后文"
+    },
+    {
+      "input": "**<$SEKAI:Code:lang=go>\n中文ABC\n<&SEKAI>**",
+      "spacing": "**<$SEKAI:Code:lang = go>\n中文 ABC\n<&SEKAI>**",
+      "formatted": "**<$SEKAI:Code:lang=go>\n中文ABC\n<&SEKAI>**"
+    },
+    {
+      "input": "*<$SEKAI:Code:lang=go>\n中文ABC\n<&SEKAI>*",
+      "spacing": "*<$SEKAI:Code:lang = go>\n中文 ABC\n<&SEKAI>*",
+      "formatted": "*<$SEKAI:Code:lang=go>\n中文ABC\n<&SEKAI>*"
+    },
+    {
+      "input": "~~<$SEKAI:Code:lang=go>\n中文ABC\n<&SEKAI>~~",
+      "spacing": "~~<$SEKAI:Code:lang = go>\n中文 ABC\n<&SEKAI>~~",
+      "formatted": "~~<$SEKAI:Code:lang=go>\n中文ABC\n<&SEKAI>~~"
+    },
+    {
+      "input": "||<$SEKAI:Code:lang=go>\n中文ABC\n<&SEKAI>||",
+      "spacing": "||<$SEKAI:Code:lang = go>\n中文 ABC\n<&SEKAI>||",
+      "formatted": "||<$SEKAI:Code:lang=go>\n中文ABC\n<&SEKAI>||"
+    },
+    {
+      "input": "`<$SEKAI:Code:lang=go>\n中文ABC\n<&SEKAI>`",
+      "spacing": "`<$SEKAI:Code:lang=go>\n中文ABC\n<&SEKAI>`",
+      "formatted": "`<$SEKAI:Code:lang=go>\n中文ABC\n<&SEKAI>`"
+    },
+    {
+      "input": "[<$SEKAI:Code:lang=go>\n中文ABC\n<&SEKAI>](https://example.org)",
+      "spacing": "[<$SEKAI:Code:lang = go>\n中文 ABC\n<&SEKAI>](https://example.org)",
+      "formatted": "[<$SEKAI:Code:lang=go>\n中文ABC\n<&SEKAI>](https://example.org)"
+    },
+    {
+      "input": "<$SEKAI:Code:lang=go>\r\n中文ABC\r\n<&SEKAI>\r\n",
+      "spacing": "<$SEKAI:Code:lang = go>\r\n中文 ABC\r\n<&SEKAI>\r\n",
+      "formatted": "<$SEKAI:Code:lang=go>\r\n中文ABC\r\n<&SEKAI>\r\n"
+    },
+    {
+      "input": "前文<$SEKAI:Code:lang=go>\r\n中文ABC\r\n<&SEKAI>\r\n后文",
+      "spacing": "前文 <$SEKAI:Code:lang = go>\r\n中文 ABC\r\n<&SEKAI>\r\n后文",
+      "formatted": "前文<$SEKAI:Code:lang=go>\r\n中文ABC\r\n<&SEKAI>\r\n后文"
+    },
+    {
+      "input": "**<$SEKAI:Code:lang=go>\r\n中文ABC\r\n<&SEKAI>\r\n**",
+      "spacing": "**<$SEKAI:Code:lang = go>\r\n中文 ABC\r\n<&SEKAI>\r\n**",
+      "formatted": "**<$SEKAI:Code:lang=go>\r\n中文ABC\r\n<&SEKAI>\r\n**"
+    },
+    {
+      "input": "*<$SEKAI:Code:lang=go>\r\n中文ABC\r\n<&SEKAI>\r\n*",
+      "spacing": "*<$SEKAI:Code:lang = go>\r\n中文 ABC\r\n<&SEKAI>\r\n*",
+      "formatted": "*<$SEKAI:Code:lang=go>\r\n中文ABC\r\n<&SEKAI>\r\n*"
+    },
+    {
+      "input": "~~<$SEKAI:Code:lang=go>\r\n中文ABC\r\n<&SEKAI>\r\n~~",
+      "spacing": "~~<$SEKAI:Code:lang = go>\r\n中文 ABC\r\n<&SEKAI>\r\n~~",
+      "formatted": "~~<$SEKAI:Code:lang=go>\r\n中文ABC\r\n<&SEKAI>\r\n~~"
+    },
+    {
+      "input": "||<$SEKAI:Code:lang=go>\r\n中文ABC\r\n<&SEKAI>\r\n||",
+      "spacing": "||<$SEKAI:Code:lang = go>\r\n中文 ABC\r\n<&SEKAI>\r\n||",
+      "formatted": "||<$SEKAI:Code:lang=go>\r\n中文ABC\r\n<&SEKAI>\r\n||"
+    },
+    {
+      "input": "`<$SEKAI:Code:lang=go>\r\n中文ABC\r\n<&SEKAI>\r\n`",
+      "spacing": "`<$SEKAI:Code:lang=go>\r\n中文ABC\r\n<&SEKAI>\r\n`",
+      "formatted": "`<$SEKAI:Code:lang=go>\r\n中文ABC\r\n<&SEKAI>\r\n`"
+    },
+    {
+      "input": "[<$SEKAI:Code:lang=go>\r\n中文ABC\r\n<&SEKAI>\r\n](https://example.org)",
+      "spacing": "[<$SEKAI:Code:lang = go>\r\n中文 ABC\r\n<&SEKAI>\r\n](https://example.org)",
+      "formatted": "[<$SEKAI:Code:lang=go>\r\n中文ABC\r\n<&SEKAI>\r\n](https://example.org)"
+    },
+    {
+      "input": "__SEKAI_0__中文",
+      "spacing": "__SEKAI_0__中文",
+      "formatted": "__SEKAI_0__中文"
+    },
+    {
+      "input": "前文__SEKAI_0__中文后文",
+      "spacing": "前文__SEKAI_0__中文后文",
+      "formatted": "前文__SEKAI_0__中文后文"
+    },
+    {
+      "input": "**__SEKAI_0__中文**",
+      "spacing": "**__SEKAI_0__中文 **",
+      "formatted": "**__SEKAI_0__中文**"
+    },
+    {
+      "input": "*__SEKAI_0__中文*",
+      "spacing": "*__SEKAI_0__中文 *",
+      "formatted": "*__SEKAI_0__中文*"
+    },
+    {
+      "input": "~~__SEKAI_0__中文~~",
+      "spacing": "~~__SEKAI_0__中文~~",
+      "formatted": "~~__SEKAI_0__中文~~"
+    },
+    {
+      "input": "||__SEKAI_0__中文||",
+      "spacing": "||__SEKAI_0__中文||",
+      "formatted": "||__SEKAI_0__中文||"
+    },
+    {
+      "input": "`__SEKAI_0__中文`",
+      "spacing": "`__SEKAI_0__中文`",
+      "formatted": "`__SEKAI_0__中文`"
+    },
+    {
+      "input": "[__SEKAI_0__中文](https://example.org)",
+      "spacing": "[__SEKAI_0__中文](https://example.org)",
+      "formatted": "[__SEKAI_0__中文](https://example.org)"
+    },
+    {
+      "input": "___SEKAI_0__中文",
+      "spacing": "___SEKAI_0__中文",
+      "formatted": "___SEKAI_0__中文"
+    },
+    {
+      "input": "前文___SEKAI_0__中文后文",
+      "spacing": "前文___SEKAI_0__中文后文",
+      "formatted": "前文___SEKAI_0__中文后文"
+    },
+    {
+      "input": "**___SEKAI_0__中文**",
+      "spacing": "**___SEKAI_0__中文 **",
+      "formatted": "**___SEKAI_0__中文**"
+    },
+    {
+      "input": "*___SEKAI_0__中文*",
+      "spacing": "*___SEKAI_0__中文 *",
+      "formatted": "*___SEKAI_0__中文*"
+    },
+    {
+      "input": "~~___SEKAI_0__中文~~",
+      "spacing": "~~___SEKAI_0__中文~~",
+      "formatted": "~~___SEKAI_0__中文~~"
+    },
+    {
+      "input": "||___SEKAI_0__中文||",
+      "spacing": "||___SEKAI_0__中文||",
+      "formatted": "||___SEKAI_0__中文||"
+    },
+    {
+      "input": "`___SEKAI_0__中文`",
+      "spacing": "`___SEKAI_0__中文`",
+      "formatted": "`___SEKAI_0__中文`"
+    },
+    {
+      "input": "[___SEKAI_0__中文](https://example.org)",
+      "spacing": "[___SEKAI_0__中文](https://example.org)",
+      "formatted": "[___SEKAI_0__中文](https://example.org)"
+    },
+    {
+      "input": "中文/home/user目录",
+      "spacing": "中文 /home/user 目录",
+      "formatted": "中文 /home/user 目录"
+    },
+    {
+      "input": "中文src/index.js文件",
+      "spacing": "中文 src/index.js 文件",
+      "formatted": "中文 src/index.js 文件"
+    },
+    {
+      "input": "中文/path/文件",
+      "spacing": "中文 /path/ 文件",
+      "formatted": "中文 /path/ 文件"
+    },
+    {
+      "input": "中文C:\\Users\\Public文件",
+      "spacing": "中文 C:\\Users\\Public 文件",
+      "formatted": "中文 C:\\Users\\Public 文件"
+    },
+    {
+      "input": "中文A/B测试",
+      "spacing": "中文 A / B 测试",
+      "formatted": "中文 A / B 测试"
+    },
+    {
+      "input": "中文a/b/c测试",
+      "spacing": "中文 a/b/c 测试",
+      "formatted": "中文 a/b/c 测试"
+    },
+    {
+      "input": "中文Python3.10函数()",
+      "spacing": "中文 Python3.10 函数 ()",
+      "formatted": "中文 Python3.10 函数 ()"
+    },
+    {
+      "input": "中文foo(bar)函数",
+      "spacing": "中文 foo (bar) 函数",
+      "formatted": "中文 foo (bar) 函数"
+    },
+    {
+      "input": "中文obj.method(x)方法",
+      "spacing": "中文 obj.method(x) 方法",
+      "formatted": "中文 obj.method(x) 方法"
+    },
+    {
+      "input": "中文e-mail地址",
+      "spacing": "中文 e-mail 地址",
+      "formatted": "中文 e-mail 地址"
+    },
+    {
+      "input": "中文GPT-4模型",
+      "spacing": "中文 GPT-4 模型",
+      "formatted": "中文 GPT-4 模型"
+    },
+    {
+      "input": "中文A-B汉字",
+      "spacing": "中文 A - B 汉字",
+      "formatted": "中文 A - B 汉字"
+    },
+    {
+      "input": "中文A-1汉字",
+      "spacing": "中文 A-1 汉字",
+      "formatted": "中文 A-1 汉字"
+    },
+    {
+      "input": "中文John's名字",
+      "spacing": "中文 John's 名字",
+      "formatted": "中文 John's 名字"
+    },
+    {
+      "input": "中文'汉字'中文",
+      "spacing": "中文'汉字'中文",
+      "formatted": "中文'汉字'中文"
+    },
+    {
+      "input": "中文\"  ABC  \"中文",
+      "spacing": "中文 \"ABC\" 中文",
+      "formatted": "中文 \"ABC\" 中文"
+    },
+    {
+      "input": "<span title=\"中文ABC\">中文ABC</span>",
+      "spacing": "<span title=\"中文 ABC\">中文 ABC</span>",
+      "formatted": "<span title=\"中文 ABC\">中文 ABC</span>"
+    },
+    {
+      "input": "中文<div data-name=\"ABC中文\">内容</div>",
+      "spacing": "中文<div data-name=\"ABC 中文\">内容</div>",
+      "formatted": "中文<div data-name=\"ABC 中文\">内容</div>"
+    },
+    {
+      "input": "中文(   ABC  )中文",
+      "spacing": "中文 (ABC) 中文",
+      "formatted": "中文 (ABC) 中文"
+    },
+    {
+      "input": "中文(\nABC\n)中文",
+      "spacing": "中文 (\nABC\n) 中文",
+      "formatted": "中文 (\nABC\n) 中文"
+    },
+    {
+      "input": "中文.a(b)",
+      "spacing": "中文.a(b)",
+      "formatted": "中文.a(b)"
+    },
+    {
+      "input": "https://example.org/中文#Tag",
+      "spacing": "https://example.org/中文 #Tag",
+      "formatted": "https://example.org/中文 #Tag"
+    },
+    {
+      "input": "`中文ABC`中文",
+      "spacing": "`中文ABC` 中文",
+      "formatted": "`中文ABC`中文"
+    },
+    {
+      "input": "汉字\r\"foo中文\"",
+      "spacing": "汉字\r\"foo 中文\"",
+      "formatted": "汉字\r\"foo 中文\""
+    },
+    {
+      "input": "汉字 \"foo中文\"",
+      "spacing": "汉字 \"foo 中文\"",
+      "formatted": "汉字 \"foo 中文\""
+    },
+    {
+      "input": "汉字 \"foo中文\"",
+      "spacing": "汉字 \"foo 中文\"",
+      "formatted": "汉字 \"foo 中文\""
+    },
+    {
+      "input": "汉字\"ABC\r中文\"",
+      "spacing": "汉字 \"ABC\r中文 \"",
+      "formatted": "汉字 \"ABC\r中文 \""
+    },
+    {
+      "input": "汉字<div\rtitle=\"中文ABC\">正文</div>",
+      "spacing": "汉字<div\rtitle=\"中文 ABC\">正文</div>",
+      "formatted": "汉字<div\rtitle=\"中文 ABC\">正文</div>"
+    },
+    {
+      "input": "汉字*\rABC*中文",
+      "spacing": "汉字 *\rABC * 中文",
+      "formatted": "汉字 *\rABC * 中文"
+    },
+    {
+      "input": "汉字[ABC\r中文]",
+      "spacing": "汉字 [ABC\r中文]",
+      "formatted": "汉字[ABC\r中文]"
+    },
+    {
+      "input": "汉字<$SEKAI:Code:lang=go>\nA\r中\n<&SEKAI>\r",
+      "spacing": "汉字 <$SEKAI:Code:lang = go>\nA\r中\n<&SEKAI>\r",
+      "formatted": "汉字<$SEKAI:Code:lang=go>\nA\r中\n<&SEKAI>\r"
+    },
+    {
+      "input": "汉字\"ABC\n中文\"",
+      "spacing": "汉字 \"ABC\n中文 \"",
+      "formatted": "汉字 \"ABC\n中文 \""
+    },
+    {
+      "input": "汉字<div\ntitle=\"中文ABC\">正文</div>",
+      "spacing": "汉字<div\ntitle=\"中文 ABC\">正文</div>",
+      "formatted": "汉字<div\ntitle=\"中文 ABC\">正文</div>"
+    },
+    {
+      "input": "汉字*\nABC*中文",
+      "spacing": "汉字 *\nABC * 中文",
+      "formatted": "汉字 *\nABC * 中文"
+    },
+    {
+      "input": "汉字[ABC\n中文]",
+      "spacing": "汉字 [ABC\n中文]",
+      "formatted": "汉字[ABC\n中文]"
+    },
+    {
+      "input": "汉字<$SEKAI:Code:lang=go>\nA\n中\n<&SEKAI>\n",
+      "spacing": "汉字 <$SEKAI:Code:lang = go>\nA\n中\n<&SEKAI>\n",
+      "formatted": "汉字<$SEKAI:Code:lang=go>\nA\n中\n<&SEKAI>\n"
+    },
+    {
+      "input": "汉字\"ABC\r\n中文\"",
+      "spacing": "汉字 \"ABC\r\n中文 \"",
+      "formatted": "汉字 \"ABC\r\n中文 \""
+    },
+    {
+      "input": "汉字<div\r\ntitle=\"中文ABC\">正文</div>",
+      "spacing": "汉字<div\r\ntitle=\"中文 ABC\">正文</div>",
+      "formatted": "汉字<div\r\ntitle=\"中文 ABC\">正文</div>"
+    },
+    {
+      "input": "汉字*\r\nABC*中文",
+      "spacing": "汉字 *\r\nABC * 中文",
+      "formatted": "汉字 *\r\nABC * 中文"
+    },
+    {
+      "input": "汉字[ABC\r\n中文]",
+      "spacing": "汉字 [ABC\r\n中文]",
+      "formatted": "汉字[ABC\r\n中文]"
+    },
+    {
+      "input": "汉字<$SEKAI:Code:lang=go>\nA\r\n中\n<&SEKAI>\r\n",
+      "spacing": "汉字 <$SEKAI:Code:lang = go>\nA\r\n中\n<&SEKAI>\r\n",
+      "formatted": "汉字<$SEKAI:Code:lang=go>\nA\r\n中\n<&SEKAI>\r\n"
+    },
+    {
+      "input": "汉字\"ABC 中文\"",
+      "spacing": "汉字 \"ABC 中文\"",
+      "formatted": "汉字 \"ABC 中文\""
+    },
+    {
+      "input": "汉字<div title=\"中文ABC\">正文</div>",
+      "spacing": "汉字<div title=\"中文 ABC\">正文</div>",
+      "formatted": "汉字<div title=\"中文 ABC\">正文</div>"
+    },
+    {
+      "input": "汉字* ABC*中文",
+      "spacing": "汉字 * ABC * 中文",
+      "formatted": "汉字 * ABC * 中文"
+    },
+    {
+      "input": "汉字[ABC 中文]",
+      "spacing": "汉字 [ABC 中文]",
+      "formatted": "汉字[ABC 中文]"
+    },
+    {
+      "input": "汉字<$SEKAI:Code:lang=go>\nA 中\n<&SEKAI> ",
+      "spacing": "汉字 <$SEKAI:Code:lang = go>\nA 中\n<&SEKAI> ",
+      "formatted": "汉字<$SEKAI:Code:lang=go>\nA 中\n<&SEKAI> "
+    },
+    {
+      "input": "汉字\"ABC 中文\"",
+      "spacing": "汉字 \"ABC 中文\"",
+      "formatted": "汉字 \"ABC 中文\""
+    },
+    {
+      "input": "汉字<div title=\"中文ABC\">正文</div>",
+      "spacing": "汉字<div title=\"中文 ABC\">正文</div>",
+      "formatted": "汉字<div title=\"中文 ABC\">正文</div>"
+    },
+    {
+      "input": "汉字* ABC*中文",
+      "spacing": "汉字 * ABC * 中文",
+      "formatted": "汉字 * ABC * 中文"
+    },
+    {
+      "input": "汉字[ABC 中文]",
+      "spacing": "汉字 [ABC 中文]",
+      "formatted": "汉字[ABC 中文]"
+    },
+    {
+      "input": "汉字<$SEKAI:Code:lang=go>\nA 中\n<&SEKAI> ",
+      "spacing": "汉字 <$SEKAI:Code:lang = go>\nA 中\n<&SEKAI> ",
+      "formatted": "汉字<$SEKAI:Code:lang=go>\nA 中\n<&SEKAI> "
+    },
+    {
+      "input": "汉字\"ABC 中文\"",
+      "spacing": "汉字 \"ABC 中文\"",
+      "formatted": "汉字 \"ABC 中文\""
+    },
+    {
+      "input": "汉字<div title=\"中文ABC\">正文</div>",
+      "spacing": "汉字<div title=\"中文 ABC\">正文</div>",
+      "formatted": "汉字<div title=\"中文 ABC\">正文</div>"
+    },
+    {
+      "input": "汉字* ABC*中文",
+      "spacing": "汉字 * ABC * 中文",
+      "formatted": "汉字 * ABC * 中文"
+    },
+    {
+      "input": "汉字[ABC 中文]",
+      "spacing": "汉字 [ABC 中文]",
+      "formatted": "汉字[ABC 中文]"
+    },
+    {
+      "input": "汉字<$SEKAI:Code:lang=go>\nA 中\n<&SEKAI> ",
+      "spacing": "汉字 <$SEKAI:Code:lang = go>\nA 中\n<&SEKAI> ",
+      "formatted": "汉字<$SEKAI:Code:lang=go>\nA 中\n<&SEKAI> "
+    },
+    {
+      "input": "汉字\"ABC 中文\"",
+      "spacing": "汉字 \"ABC 中文 \"",
+      "formatted": "汉字 \"ABC 中文 \""
+    },
+    {
+      "input": "汉字<div title=\"中文ABC\">正文</div>",
+      "spacing": "汉字<div title=\"中文 ABC\">正文</div>",
+      "formatted": "汉字<div title=\"中文 ABC\">正文</div>"
+    },
+    {
+      "input": "汉字* ABC*中文",
+      "spacing": "汉字 * ABC * 中文",
+      "formatted": "汉字 * ABC * 中文"
+    },
+    {
+      "input": "汉字[ABC 中文]",
+      "spacing": "汉字 [ABC 中文]",
+      "formatted": "汉字[ABC 中文]"
+    },
+    {
+      "input": "汉字<$SEKAI:Code:lang=go>\nA 中\n<&SEKAI> ",
+      "spacing": "汉字 <$SEKAI:Code:lang = go>\nA 中\n<&SEKAI> ",
+      "formatted": "汉字<$SEKAI:Code:lang=go>\nA 中\n<&SEKAI> "
+    },
+    {
+      "input": "汉字\"ABC 中文\"",
+      "spacing": "汉字 \"ABC 中文 \"",
+      "formatted": "汉字 \"ABC 中文 \""
+    },
+    {
+      "input": "汉字<div title=\"中文ABC\">正文</div>",
+      "spacing": "汉字<div title=\"中文 ABC\">正文</div>",
+      "formatted": "汉字<div title=\"中文 ABC\">正文</div>"
+    },
+    {
+      "input": "汉字* ABC*中文",
+      "spacing": "汉字 * ABC * 中文",
+      "formatted": "汉字 * ABC * 中文"
+    },
+    {
+      "input": "汉字[ABC 中文]",
+      "spacing": "汉字 [ABC 中文]",
+      "formatted": "汉字[ABC 中文]"
+    },
+    {
+      "input": "汉字<$SEKAI:Code:lang=go>\nA 中\n<&SEKAI> ",
+      "spacing": "汉字 <$SEKAI:Code:lang = go>\nA 中\n<&SEKAI> ",
+      "formatted": "汉字<$SEKAI:Code:lang=go>\nA 中\n<&SEKAI> "
+    },
+    {
+      "input": "汉字\"ABC 中文\"",
+      "spacing": "汉字 \"ABC 中文\"",
+      "formatted": "汉字 \"ABC 中文\""
+    },
+    {
+      "input": "汉字<div title=\"中文ABC\">正文</div>",
+      "spacing": "汉字<div title=\"中文 ABC\">正文</div>",
+      "formatted": "汉字<div title=\"中文 ABC\">正文</div>"
+    },
+    {
+      "input": "汉字* ABC*中文",
+      "spacing": "汉字 * ABC * 中文",
+      "formatted": "汉字 * ABC * 中文"
+    },
+    {
+      "input": "汉字[ABC 中文]",
+      "spacing": "汉字 [ABC 中文]",
+      "formatted": "汉字[ABC 中文]"
+    },
+    {
+      "input": "汉字<$SEKAI:Code:lang=go>\nA 中\n<&SEKAI> ",
+      "spacing": "汉字 <$SEKAI:Code:lang = go>\nA 中\n<&SEKAI> ",
+      "formatted": "汉字<$SEKAI:Code:lang=go>\nA 中\n<&SEKAI> "
+    },
+    {
+      "input": "汉字\"ABC﻿中文\"",
+      "spacing": "汉字 \"ABC﻿中文\"",
+      "formatted": "汉字 \"ABC﻿中文\""
+    },
+    {
+      "input": "汉字<div﻿title=\"中文ABC\">正文</div>",
+      "spacing": "汉字<div﻿title=\"中文 ABC\">正文</div>",
+      "formatted": "汉字<div﻿title=\"中文 ABC\">正文</div>"
+    },
+    {
+      "input": "汉字*﻿ABC*中文",
+      "spacing": "汉字 *﻿ABC * 中文",
+      "formatted": "汉字 *﻿ABC * 中文"
+    },
+    {
+      "input": "汉字[ABC﻿中文]",
+      "spacing": "汉字 [ABC﻿中文]",
+      "formatted": "汉字[ABC﻿中文]"
+    },
+    {
+      "input": "汉字<$SEKAI:Code:lang=go>\nA﻿中\n<&SEKAI>﻿",
+      "spacing": "汉字 <$SEKAI:Code:lang = go>\nA﻿中\n<&SEKAI>﻿",
+      "formatted": "汉字<$SEKAI:Code:lang=go>\nA﻿中\n<&SEKAI>﻿"
+    },
+    {
+      "input": "中文HTML_TAG_PLACEHOLDER_0",
+      "spacing": "中文HTML_TAG_PLACEHOLDER_0",
+      "formatted": "中文HTML_TAG_PLACEHOLDER_0"
+    },
+    {
+      "input": "中文<HTML_TAG_PLACEHOLDER_0",
+      "spacing": "中文 <",
+      "formatted": "中文 <"
+    },
+    {
+      "input": "中文BACKTICK_CONTENT_9",
+      "spacing": "中文",
+      "formatted": "中文"
+    },
+    {
+      "input": "中文SINGLE_QUOTE_CJK_PLACEHOLDER_0",
+      "spacing": "中文",
+      "formatted": "中文"
+    },
+    {
+      "input": "βaB日β2あ日 )1A字/字A😀2",
+      "spacing": "βaB 日 β2 あ日 ) 1A 字 / 字 A😀2",
+      "formatted": "βaB 日 β2 あ日 ) 1A 字 / 字 A😀2"
+    },
+    {
+      "input": " #%.Bα+#字汉βA~)字/%.",
+      "spacing": " #%.Bα+# 字汉 βA~) 字/%.",
+      "formatted": " #%.Bα+# 字汉 βA~) 字/%."
+    },
+    {
+      "input": "あ汉😀α~aあ.字a:/ 日~21\n",
+      "spacing": "あ汉😀α~a あ. 字 a:/ 日~ 21\n",
+      "formatted": "あ汉😀α~a あ. 字 a:/ 日~ 21\n"
+    },
+    {
+      "input": "βα #:αあ/字#1日B)あ/1/",
+      "spacing": "βα #:α あ/字#1 日 B) あ/1/",
+      "formatted": "βα #:α あ/字#1 日 B) あ/1/"
+    },
+    {
+      "input": "(α+a:' -:日(-あ/(-%.",
+      "spacing": "(α+a:' -:日 (- あ/(-%.",
+      "formatted": "(α+a:' -:日 (- あ/(-%."
+    },
+    {
+      "input": " /βa+\n #😀'+αB\n~a(-",
+      "spacing": " /βa+\n #😀'+αB\n~a(-",
+      "formatted": " /βa+\n #😀'+αB\n~a(-"
+    },
+    {
+      "input": "~/+.😀'%日 ' A:.Bα .",
+      "spacing": "~/+.😀'% 日 ' A:.Bα .",
+      "formatted": "~/+.😀'% 日 ' A:.Bα ."
+    },
+    {
+      "input": "😀-字-1'~α%汉あ\n+A😀α12",
+      "spacing": "😀- 字 - 1'~α% 汉あ\n+A😀α12",
+      "formatted": "😀- 字 - 1'~α% 汉あ\n+A😀α12"
+    },
+    {
+      "input": "~日(A字A:A字-~)+汉:汉字/",
+      "spacing": "~日 (A 字 A:A 字 -~)+ 汉: 汉字/",
+      "formatted": "~日 (A 字 A:A 字 -~)+ 汉: 汉字/"
+    },
+    {
+      "input": "\".1a\"\nあ'+)😀日字A~-:-",
+      "spacing": "\".1a\"\nあ '+)😀日字 A~-:-",
+      "formatted": "\".1a\"\nあ '+)😀日字 A~-:-"
+    },
+    {
+      "input": "~α%日字日(α+/あ'β.:汉%2",
+      "spacing": "~α% 日字日 (α+/あ 'β.:汉 %2",
+      "formatted": "~α% 日字日 (α+/あ 'β.:汉 %2"
+    },
+    {
+      "input": "%#1'\"A%.B\n:α%#BAB日",
+      "spacing": "%#1'\"A%.B\n:α%#BAB 日",
+      "formatted": "%#1'\"A%.B\n:α%#BAB 日"
+    },
+    {
+      "input": "B\n\"/~-:/%-あ/+' 2:a",
+      "spacing": "B\n\"/~-:/%- あ/+' 2:a",
+      "formatted": "B\n\"/~-:/%- あ/+' 2:a"
+    },
+    {
+      "input": "\"A:-+)(汉:aβα\"日(#B/",
+      "spacing": "\"A:-+)(汉: aβα\" 日 (#B/",
+      "formatted": "\"A:-+)(汉: aβα\" 日 (#B/"
+    },
+    {
+      "input": "あα~)%\n 汉%)~a~aあA(日",
+      "spacing": "あ α~)%\n 汉 %)~a~a あ A (日",
+      "formatted": "あ α~)%\n 汉 %)~a~a あ A (日"
+    },
+    {
+      "input": "~#(α😀-%日1汉B-1\n(/😀日",
+      "spacing": "~#(α😀-% 日 1 汉 B-1\n(/😀日",
+      "formatted": "~#(α😀-% 日 1 汉 B-1\n(/😀日"
+    },
+    {
+      "input": "+#1A字αβA:α%.βa字a~\n",
+      "spacing": "+#1A 字 αβA:α%.βa 字 a~\n",
+      "formatted": "+#1A 字 αβA:α%.βa 字 a~\n"
+    },
+    {
+      "input": "+-%a 日+/1αβα(#B汉字/",
+      "spacing": "+-% a 日 +/1αβα(#B 汉字/",
+      "formatted": "+-% a 日 +/1αβα(#B 汉字/"
+    },
+    {
+      "input": "😀#+#~a%/B2:2:'あ' '",
+      "spacing": "😀#+#~a%/B2:2:'あ' '",
+      "formatted": "😀#+#~a%/B2:2:'あ' '"
+    },
+    {
+      "input": "あa1)あ-~a字'βα .😀/:α",
+      "spacing": "あ a1) あ -~a 字 'βα .😀/:α",
+      "formatted": "あ a1) あ -~a 字 'βα .😀/:α"
+    },
+    {
+      "input": "~汉B'~.β/%aβ.~日 #βA",
+      "spacing": "~汉 B'~.β/% aβ.~日 #βA",
+      "formatted": "~汉 B'~.β/% aβ.~日 #βA"
+    },
+    {
+      "input": "字汉\"/字2:日あ汉+/%日+.1a",
+      "spacing": "字汉 \"/字 2: 日あ汉 +/% 日 +.1a",
+      "formatted": "字汉 \"/字 2: 日あ汉 +/% 日 +.1a"
+    },
+    {
+      "input": "%-字汉字-β)β'%' '😀\n😀.",
+      "spacing": "%- 字汉字 -β)β'%' '😀\n😀.",
+      "formatted": "%- 字汉字 -β)β'%' '😀\n😀."
+    },
+    {
+      "input": "β/B2(a字-~A字#+)字/あa",
+      "spacing": "β/B2 (a 字 -~A 字#+) 字/あ a",
+      "formatted": "β/B2 (a 字 -~A 字#+) 字/あ a"
+    },
+    {
+      "input": "あ\n+.:A+α1汉βα~-:/12",
+      "spacing": "あ\n+.:A+α1 汉 βα~-:/12",
+      "formatted": "あ\n+.:A+α1 汉 βα~-:/12"
+    },
+    {
+      "input": ":.(a+.😀\n -Ba\"'\"'β2",
+      "spacing": ":.(a+.😀\n -Ba\"'\"'β2",
+      "formatted": ":.(a+.😀\n -Ba\"'\"'β2"
+    },
+    {
+      "input": "(aB\n A\"日\"α字-~/~/ )",
+      "spacing": "(aB\n A\"日\"α 字 -~/~/)",
+      "formatted": "(aB\n A\"日\"α 字 -~/~/)"
+    },
+    {
+      "input": ":)😀-~-%α1αβ汉😀'(汉+/",
+      "spacing": ":)😀-~-%α1αβ 汉😀'(汉 +/",
+      "formatted": ":)😀-~-%α1αβ 汉😀'(汉 +/"
+    },
+    {
+      "input": "~#%)😀α1汉1/1日\"'B日~#",
+      "spacing": "~#%)😀α1 汉 1 / 1 日 \"'B 日~#",
+      "formatted": "~#%)😀α1 汉 1 / 1 日 \"'B 日~#"
+    },
+    {
+      "input": "()~a1/~'字α字'1A:2あ汉",
+      "spacing": "()~a1/~' 字 α 字 '1A:2 あ汉",
+      "formatted": "()~a1/~' 字 α 字 '1A:2 あ汉"
+    },
+    {
+      "input": "字. )\"ABAβ2 /あ/\"2あ.",
+      "spacing": "字. )\"ABAβ2 /あ/\"2 あ.",
+      "formatted": "字. )\"ABAβ2 /あ/\"2 あ."
+    },
+    {
+      "input": "%'B.:2\"2\"a(.β\n(/字-",
+      "spacing": "%'B.:2\"2\"a (.β\n(/字 -",
+      "formatted": "%'B.:2\"2\"a (.β\n(/字 -"
+    },
+    {
+      "input": "1a😀日~汉%)字-\")12 a1\n",
+      "spacing": "1a😀日~ 汉 %) 字 -\") 12 a1\n",
+      "formatted": "1a😀日~ 汉 %) 字 -\") 12 a1\n"
+    },
+    {
+      "input": "~A%\n~2~)%2あ.字2~#字\n",
+      "spacing": "~A%\n~2~)%2 あ. 字 2~# 字\n",
+      "formatted": "~A%\n~2~)%2 あ. 字 2~# 字\n"
+    },
+    {
+      "input": "B.\"Aβa+α:\n1.BA:):2",
+      "spacing": "B.\"Aβa+α:\n1.BA:):2",
+      "formatted": "B.\"Aβa+α:\n1.BA:):2"
+    },
+    {
+      "input": "😀\nあαあ'β'あ汉:日\"a1日😀/",
+      "spacing": "😀\nあ α あ 'β' あ汉: 日 \"a1 日😀/",
+      "formatted": "😀\nあ α あ 'β' あ汉: 日 \"a1 日😀/"
+    },
+    {
+      "input": "\"'あ'字a:汉:\nβ#1)~/あ2",
+      "spacing": "\"'あ'字 a: 汉:\nβ#1)~/あ 2",
+      "formatted": "\"'あ'字 a: 汉:\nβ#1)~/あ 2"
+    },
+    {
+      "input": "あ2あa1a\"'B-:)字2~.%2",
+      "spacing": "あ 2 あ a1a\"'B-:) 字 2~.%2",
+      "formatted": "あ 2 あ a1a\"'B-:) 字 2~.%2"
+    },
+    {
+      "input": "\"α~AB#字)1.(21日😀/あ汉",
+      "spacing": "\"α~AB# 字) 1.(21 日😀/あ汉",
+      "formatted": "\"α~AB# 字) 1.(21 日😀/あ汉"
+    },
+    {
+      "input": "😀A\")β- a(2 -%#~-β/",
+      "spacing": "😀A\")β- a(2 -%#~-β/",
+      "formatted": "😀A\")β- a(2 -%#~-β/"
+    },
+    {
+      "input": "+汉(αβ2~日(#字/1) #(a",
+      "spacing": "+ 汉 (αβ2~日 (# 字 / 1) #(a",
+      "formatted": "+ 汉 (αβ2~日 (# 字 / 1) #(a"
+    },
+    {
+      "input": "%αβa字/\"a😀a😀)~2😀#:2",
+      "spacing": "%αβa 字/\"a😀a😀)~2😀#:2",
+      "formatted": "%αβa 字/\"a😀a😀)~2😀#:2"
+    },
+    {
+      "input": "B2~\nあ日β#😀a字汉 '1aB#",
+      "spacing": "B2~\nあ日 β#😀a 字汉 '1aB#",
+      "formatted": "B2~\nあ日 β#😀a 字汉 '1aB#"
+    },
+    {
+      "input": "BA AB-字aあ-~a~\nβ/β)",
+      "spacing": "BA AB - 字 a あ -~a~\nβ/β)",
+      "formatted": "BA AB - 字 a あ -~a~\nβ/β)"
+    },
+    {
+      "input": "あAあ.\"α:#字.B2😀日😀)1)",
+      "spacing": "あ A あ.\"α:# 字.B2😀日😀) 1)",
+      "formatted": "あ A あ.\"α:# 字.B2😀日😀) 1)"
+    },
+    {
+      "input": "B':A:A:2字) -\")字.:/",
+      "spacing": "B':A:A:2 字) -\") 字.:/",
+      "formatted": "B':A:A:2 字) -\") 字.:/"
+    },
+    {
+      "input": "%.~αB.😀aβ-\"日βαB'B汉",
+      "spacing": "%.~αB.😀aβ-\" 日 βαB'B 汉",
+      "formatted": "%.~αB.😀aβ-\" 日 βαB'B 汉"
+    },
+    {
+      "input": "()+2%汉1#1/😀α(#~2%\n",
+      "spacing": "()+2% 汉 1#1/😀α(#~2%\n",
+      "formatted": "()+2% 汉 1#1/😀α(#~2%\n"
+    },
+    {
+      "input": "😀汉B2β2+#(\nβ-+/1A~a",
+      "spacing": "😀汉 B2β2+#(\nβ-+/1A~a",
+      "formatted": "😀汉 B2β2+#(\nβ-+/1A~a"
+    },
+    {
+      "input": "あ)%-1)😀A '()(\n\")😀#",
+      "spacing": "あ)%-1)😀A '()(\n\")😀#",
+      "formatted": "あ)%-1)😀A '()(\n\")😀#"
+    },
+    {
+      "input": "(α%/あ日:-あ\n(A\"汉+#:.",
+      "spacing": "(α%/あ日:- あ\n(A\" 汉 +#:.",
+      "formatted": "(α%/あ日:- あ\n(A\" 汉 +#:."
+    },
+    {
+      "input": "+)😀/+'+2+-あ日β汉 'βA",
+      "spacing": "+)😀/+'+2+- あ日 β 汉 'βA",
+      "formatted": "+)😀/+'+2+- あ日 β 汉 'βA"
+    },
+    {
+      "input": "😀Aあ'\"汉+α😀):日%\n%日\"A",
+      "spacing": "😀A あ '\" 汉 +α😀):日 %\n% 日 \"A",
+      "formatted": "😀A あ '\" 汉 +α😀):日 %\n% 日 \"A"
+    },
+    {
+      "input": " -1日B#\".β. \n+)+' A",
+      "spacing": " -1 日 B#\".β. \n+)+' A",
+      "formatted": " -1 日 B#\".β. \n+)+' A"
+    },
+    {
+      "input": "βA -\".字aB#:日βA\"'β'",
+      "spacing": "βA -\".字 aB#:日 βA\"'β'",
+      "formatted": "βA -\".字 aB#:日 βA\"'β'"
+    },
+    {
+      "input": "😀)(α😀日あ21日β\n:aあα+)",
+      "spacing": "😀)(α😀日あ 21 日 β\n:a あ α+)",
+      "formatted": "😀)(α😀日あ 21 日 β\n:a あ α+)"
+    },
+    {
+      "input": "('%α 2:#😀日あα()(汉1日",
+      "spacing": "('%α 2:#😀日あ α()(汉 1 日",
+      "formatted": "('%α 2:#😀日あ α()(汉 1 日"
+    },
+    {
+      "input": "1#β#あA%#%汉\"a\"A(#β#",
+      "spacing": "1#β# あ A%#% 汉 \"a\"A (#β#",
+      "formatted": "1#β# あ A%#% 汉 \"a\"A (#β#"
+    },
+    {
+      "input": "字α1/(日😀2\"-あ2字α😀2字α",
+      "spacing": "字 α1/(日😀2\"- あ 2 字 α😀2 字 α",
+      "formatted": "字 α1/(日😀2\"- あ 2 字 α😀2 字 α"
+    },
+    {
+      "input": "\"2%2😀'字a:)字日あ)(日1)",
+      "spacing": "\"2%2😀' 字 a:) 字日あ)(日 1)",
+      "formatted": "\"2%2😀' 字 a:) 字日あ)(日 1)"
+    },
+    {
+      "input": "+'字A%A\".\"日:2😀日%a~汉",
+      "spacing": "+' 字 A% A\".\" 日: 2😀日 % a~汉",
+      "formatted": "+' 字 A% A\".\" 日: 2😀日 % a~汉"
+    },
+    {
+      "input": "+.%a😀/%'BAβ#:2:#\"\n",
+      "spacing": "+.%a😀/%'BAβ#:2:#\"\n",
+      "formatted": "+.%a😀/%'BAβ#:2:#\"\n"
+    },
+    {
+      "input": "\"'βα1#%汉B汉(a\")+-\"2",
+      "spacing": "\"'βα1#% 汉 B 汉 (a\")+-\"2",
+      "formatted": "\"'βα1#% 汉 B 汉 (a\")+-\"2"
+    },
+    {
+      "input": "😀\n字日('(汉1ABA+汉:2 日",
+      "spacing": "😀\n字日 ('(汉 1ABA + 汉: 2 日",
+      "formatted": "😀\n字日 ('(汉 1ABA + 汉: 2 日"
+    },
+    {
+      "input": "%α .β#あ2BA😀α:汉😀α 汉",
+      "spacing": "%α .β# あ 2BA😀α:汉😀α 汉",
+      "formatted": "%α .β# あ 2BA😀α:汉😀α 汉"
+    },
+    {
+      "input": "(汉%)あ2:\nB'%日(-BAβ\n",
+      "spacing": "(汉 %) あ 2:\nB'% 日 (-BAβ\n",
+      "formatted": "(汉 %) あ 2:\nB'% 日 (-BAβ\n"
+    },
+    {
+      "input": ":-\".β)字α\"a字A\"2+A~.",
+      "spacing": ":-\".β) 字 α\"a 字 A\"2 + A~.",
+      "formatted": ":-\".β) 字 α\"a 字 A\"2 + A~."
+    },
+    {
+      "input": "%2字汉:/%-\")%a~a(汉😀)",
+      "spacing": "%2 字汉:/%-\")% a~a (汉😀)",
+      "formatted": "%2 字汉:/%-\")% a~a (汉😀)"
+    },
+    {
+      "input": "😀)😀'~日字a\"'😀α\"\nあ-%-",
+      "spacing": "😀)😀'~日字 a\"'😀α\"\nあ -%-",
+      "formatted": "😀)😀'~日字 a\"'😀α\"\nあ -%-"
+    },
+    {
+      "input": "あA~α α(a~.βa:\nβα1'",
+      "spacing": "あ A~α α(a~.βa:\nβα1'",
+      "formatted": "あ A~α α(a~.βa:\nβα1'"
+    },
+    {
+      "input": "字.B日😀/ A~日😀)β-B'+/",
+      "spacing": "字.B 日😀/ A~日😀)β-B'+/",
+      "formatted": "字.B 日😀/ A~日😀)β-B'+/"
+    },
+    {
+      "input": "(αあ汉😀#β汉%.β-😀a%2😀/",
+      "spacing": "(α あ汉😀#β 汉 %.β-😀a%2😀/",
+      "formatted": "(α あ汉😀#β 汉 %.β-😀a%2😀/"
+    },
+    {
+      "input": "\"-~α😀# .(aあ2 2\"- )",
+      "spacing": "\"-~α😀# .(a あ 2 2\"-)",
+      "formatted": "\"-~α😀# .(a あ 2 2\"-)"
+    },
+    {
+      "input": "😀#😀)1.B汉+汉B/(α\"日字/",
+      "spacing": "😀#😀) 1.B 汉 + 汉 B/(α\" 日字/",
+      "formatted": "😀#😀) 1.B 汉 + 汉 B/(α\" 日字/"
+    },
+    {
+      "input": "あα%α😀/あ)%)あ'あ#β\n:-",
+      "spacing": "あ α%α😀/あ)%) あ ' あ #β\n:-",
+      "formatted": "あ α%α😀/あ)%) あ ' あ #β\n:-"
+    },
+    {
+      "input": "~A 2😀a+2😀α😀/B日あ#\"'",
+      "spacing": "~A 2😀a + 2😀α😀/B 日あ #\"'",
+      "formatted": "~A 2😀a + 2😀α😀/B 日あ #\"'"
+    },
+    {
+      "input": "~α字Aあα%a:-:aβ汉\"-あ日",
+      "spacing": "~α 字 A あ α% a:-:aβ 汉 \"- あ日",
+      "formatted": "~α 字 A あ α% a:-:aβ 汉 \"- あ日"
+    },
+    {
+      "input": ":汉:'😀.~a%2:'+2%/β-",
+      "spacing": ":汉:'😀.~a%2:'+2%/β-",
+      "formatted": ":汉:'😀.~a%2:'+2%/β-"
+    },
+    {
+      "input": " 日字#:/+212 日字汉B/βa",
+      "spacing": " 日字#:/+212 日字汉 B/βa",
+      "formatted": " 日字#:/+212 日字汉 B/βa"
+    },
+    {
+      "input": "β'B#1α1日字-BA(A%\n字α",
+      "spacing": "β'B#1α1 日字 - BA (A%\n字 α",
+      "formatted": "β'B#1α1 日字 - BA (A%\n字 α"
+    },
+    {
+      "input": " -%α - aβ)😀/あ汉😀a 汉",
+      "spacing": " -%α - aβ)😀/あ汉😀a 汉",
+      "formatted": " -%α - aβ)😀/あ汉😀a 汉"
+    },
+    {
+      "input": "βa(2Ba~汉:a #B-字.あ-",
+      "spacing": "βa (2Ba~汉: a #B- 字. あ -",
+      "formatted": "βa (2Ba~汉: a #B- 字. あ -"
+    },
+    {
+      "input": "(α+) '😀-:A('B'字)あ\n",
+      "spacing": "(α+) '😀-:A ('B' 字) あ\n",
+      "formatted": "(α+) '😀-:A ('B' 字) あ\n"
+    },
+    {
+      "input": "あ# A~'字ABA1#%2😀α()",
+      "spacing": "あ# A~' 字 ABA1#%2😀α()",
+      "formatted": "あ# A~' 字 ABA1#%2😀α()"
+    },
+    {
+      "input": " \nあ) .:) /字'あ/😀a1.",
+      "spacing": " \nあ) .:) /字 ' あ/😀a1.",
+      "formatted": " \nあ) .:) /字 ' あ/😀a1."
+    },
+    {
+      "input": "😀#+'😀-あα:a(2\"-\"'BA",
+      "spacing": "😀#+'😀- あ α:a (2\"-\"'BA",
+      "formatted": "😀#+'😀- あ α:a (2\"-\"'BA"
+    },
+    {
+      "input": "%-B/\")あ#~#字α~汉1.:2",
+      "spacing": "%-B/\") あ #~# 字 α~汉 1.:2",
+      "formatted": "%-B/\") あ #~# 字 α~汉 1.:2"
+    },
+    {
+      "input": "あ/%.%\n+.Baβ-+α%)+日",
+      "spacing": "あ/%.%\n+.Baβ-+α%)+ 日",
+      "formatted": "あ/%.%\n+.Baβ-+α%)+ 日"
+    },
+    {
+      "input": "😀-\"21.あ2+a~A%/\"# \n",
+      "spacing": "😀-\"21. あ 2 + a~A%/\"# \n",
+      "formatted": "😀-\"21. あ 2 + a~A%/\"# \n"
+    },
+    {
+      "input": ":/(αあα%2β日字-B/1.😀)",
+      "spacing": ":/(α あ α%2β 日字 - B/1.😀)",
+      "formatted": ":/(α あ α%2β 日字 - B/1.😀)"
+    },
+    {
+      "input": "~'(#\"a%α~-B2あ日\"-:a",
+      "spacing": "~'(#\"a%α~-B2 あ日\"-:a",
+      "formatted": "~'(#\"a%α~-B2 あ日\"-:a"
+    },
+    {
+      "input": " '1# 日 日(':2+2あ#:a",
+      "spacing": " '1# 日 日 (':2 + 2 あ #:a",
+      "formatted": " '1# 日 日 (':2 + 2 あ #:a"
+    },
+    {
+      "input": "字A\"'B)😀.B日1/あ/B'~'",
+      "spacing": "字 A\"'B)😀.B 日 1/あ/B'~'",
+      "formatted": "字 A\"'B)😀.B 日 1/あ/B'~'"
+    },
+    {
+      "input": "字' a(A😀-あ' a~)あ日:-",
+      "spacing": "字 ' a (A😀- あ ' a~) あ日:-",
+      "formatted": "字 ' a (A😀- あ ' a~) あ日:-"
+    },
+    {
+      "input": "😀.:/ 汉%2+汉\"#1a(日\"a",
+      "spacing": "😀.:/ 汉 %2 + 汉 \"#1a (日\" a",
+      "formatted": "😀.:/ 汉 %2 + 汉 \"#1a (日\" a"
+    },
+    {
+      "input": "😀#+':\nあ日(#\"'1日(#β.",
+      "spacing": "😀#+':\nあ日 (#\"'1 日 (#β.",
+      "formatted": "😀#+':\nあ日 (#\"'1 日 (#β."
+    },
+    {
+      "input": "\"# α~#%)β日字.~日\"汉%#",
+      "spacing": "\"# α~#%)β 日字.~日\" 汉 %#",
+      "formatted": "\"# α~#%)β 日字.~日\" 汉 %#"
+    },
+    {
+      "input": "%.あAあ'β汉+/B日 AB)😀'",
+      "spacing": "%.あ A あ 'β 汉 +/B 日 AB)😀'",
+      "formatted": "%.あ A あ 'β 汉 +/B 日 AB)😀'"
+    },
+    {
+      "input": "😀汉\".B-あA😀A字)\"#β.%汉",
+      "spacing": "😀汉 \".B- あ A😀A 字)\"#β.% 汉",
+      "formatted": "😀汉 \".B- あ A😀A 字)\"#β.% 汉"
+    },
+    {
+      "input": "B/あ日あ/字'\"2字日%) A\"a",
+      "spacing": "B/あ日あ/字 '\"2 字日 %) A\"a",
+      "formatted": "B/あ日あ/字 '\"2 字日 %) A\"a"
+    },
+    {
+      "input": "β2BA 日B21a%'あ日😀日(A",
+      "spacing": "β2BA 日 B21a%' あ日😀日 (A",
+      "formatted": "β2BA 日 B21a%' あ日😀日 (A"
+    },
+    {
+      "input": " \n(汉\"\n😀.:/B日あ#βa+/",
+      "spacing": " \n(汉 \"\n😀.:/B 日あ#βa+/",
+      "formatted": " \n(汉 \"\n😀.:/B 日あ#βa+/"
+    },
+    {
+      "input": " 汉%aB-:2%a(/Ba 汉B)",
+      "spacing": " 汉 % aB-:2% a (/Ba 汉 B)",
+      "formatted": " 汉 % aB-:2% a (/Ba 汉 B)"
+    },
+    {
+      "input": "1a%汉1.😀'+日+A\"2😀':)",
+      "spacing": "1a% 汉 1.😀'+ 日 + A\"2😀':)",
+      "formatted": "1a% 汉 1.😀'+ 日 + A\"2😀':)"
+    },
+    {
+      "input": "+汉(日~汉%'😀日β2:/B2\"'",
+      "spacing": "+ 汉 (日~ 汉 %'😀日 β2:/B2\"'",
+      "formatted": "+ 汉 (日~ 汉 %'😀日 β2:/B2\"'"
+    },
+    {
+      "input": "1'字aβ日あ'B#12😀汉😀A%日",
+      "spacing": "1' 字 aβ 日あ 'B#12😀汉😀A% 日",
+      "formatted": "1' 字 aβ 日あ 'B#12😀汉😀A% 日"
+    },
+    {
+      "input": "字\n字α\"Aあ\nB-😀\n%)字2\"#",
+      "spacing": "字\n字 α\"A あ\nB-😀\n%) 字 2\"#",
+      "formatted": "字\n字 α\"A あ\nB-😀\n%) 字 2\"#"
+    },
+    {
+      "input": "B- \n字#字日 /%A+/(\n字\n",
+      "spacing": "B- \n字#字日 /% A+/(\n字\n",
+      "formatted": "B- \n字#字日 /% A+/(\n字\n"
+    },
+    {
+      "input": "+.B.😀/:.😀.(汉~/ /(\n",
+      "spacing": "+.B.😀/:.😀.(汉~/ /(\n",
+      "formatted": "+.B.😀/:.😀.(汉~/ /(\n"
+    },
+    {
+      "input": "\"'B\n(#\"\n #\"日:\n:21汉",
+      "spacing": "\"'B\n(#\"\n #\" 日:\n:21 汉",
+      "formatted": "\"'B\n(#\"\n #\" 日:\n:21 汉"
+    },
+    {
+      "input": "あ# -(α1.😀a()B)~)B/",
+      "spacing": "あ# -(α1.😀a () B)~) B/",
+      "formatted": "あ# -(α1.😀a () B)~) B/"
+    },
+    {
+      "input": "βaBA😀αあ/%)字α字#β'1α",
+      "spacing": "βaBA😀α あ/%) 字 α 字 #β'1α",
+      "formatted": "βaBA😀α あ/%) 字 α 字 #β'1α"
+    },
+    {
+      "input": "😀2:2\".1\n #B)βA1日+/",
+      "spacing": "😀2:2\".1\n #B)βA1 日 +/",
+      "formatted": "😀2:2\".1\n #B)βA1 日 +/"
+    },
+    {
+      "input": "()~/β#字aβ#(a字-+#+)",
+      "spacing": "()~/β# 字 aβ#(a 字 -+#+)",
+      "formatted": "()~/β# 字 aβ#(a 字 -+#+)"
+    },
+    {
+      "input": "字-βaB/+α字α\"A😀2\"日 '",
+      "spacing": "字 -βaB/+α 字 α\"A😀2\" 日 '",
+      "formatted": "字 -βaB/+α 字 α\"A😀2\" 日 '"
+    },
+    {
+      "input": "~汉字日(汉BaβA1.B2%日~)",
+      "spacing": "~汉字日 (汉 BaβA1.B2% 日~)",
+      "formatted": "~汉字日 (汉 BaβA1.B2% 日~)"
+    },
+    {
+      "input": "😀a:a+)字汉(\nB/+)B-+-",
+      "spacing": "😀a:a+) 字汉 (\nB/+) B-+-",
+      "formatted": "😀a:a+) 字汉 (\nB/+) B-+-"
+    },
+    {
+      "input": "+#\"2Ba:/β-😀#~aβ#:A",
+      "spacing": "+#\"2Ba:/β-😀#~aβ#:A",
+      "formatted": "+#\"2Ba:/β-😀#~aβ#:A"
+    },
+    {
+      "input": "字AB日:#😀/😀aβ)%汉 A\")",
+      "spacing": "字 AB 日:#😀/😀aβ)% 汉 A\")",
+      "formatted": "字 AB 日:#😀/😀aβ)% 汉 A\")"
+    },
+    {
+      "input": "βa%-(日β日()あ2:\n~'1'",
+      "spacing": "βa%-(日 β 日 () あ 2:\n~'1'",
+      "formatted": "βa%-(日 β 日 () あ 2:\n~'1'"
+    },
+    {
+      "input": "+日%-~)(.1.(汉 '(\n\"-",
+      "spacing": "+ 日 %-~)(.1.(汉 '(\n\"-",
+      "formatted": "+ 日 %-~)(.1.(汉 '(\n\"-"
+    },
+    {
+      "input": " Aβ日β-B\n+A\"汉~汉\"日1.",
+      "spacing": " Aβ 日 β-B\n+A\"汉~ 汉\" 日 1.",
+      "formatted": " Aβ 日 β-B\n+A\"汉~ 汉\" 日 1."
+    },
+    {
+      "input": "字-:2β汉\"αBA(a+α😀a:-",
+      "spacing": "字 -:2β 汉 \"αBA (a+α😀a:-",
+      "formatted": "字 -:2β 汉 \"αBA (a+α😀a:-"
+    },
+    {
+      "input": "あ212😀日あ/:a+\n+\nβ\n\"汉",
+      "spacing": "あ 212😀日あ/:a+\n+\nβ\n\" 汉",
+      "formatted": "あ 212😀日あ/:a+\n+\nβ\n\" 汉"
+    },
+    {
+      "input": "(- 2:日+汉β日~日(-1α%)",
+      "spacing": "(- 2: 日 + 汉 β 日~ 日 (-1α%)",
+      "formatted": "(- 2: 日 + 汉 β 日~ 日 (-1α%)"
+    },
+    {
+      "input": "字A\"):/あ汉β2あ'字-:.~)",
+      "spacing": "字 A\"):/あ汉 β2 あ ' 字 -:.~)",
+      "formatted": "字 A\"):/あ汉 β2 あ ' 字 -:.~)"
+    },
+    {
+      "input": ":2(aB)B日Bαあα+日β日(#",
+      "spacing": ":2 (aB) B 日 Bα あ α+ 日 β 日 (#",
+      "formatted": ":2 (aB) B 日 Bα あ α+ 日 β 日 (#"
+    },
+    {
+      "input": "字α:#\"2 A:A~)~日😀.β\n",
+      "spacing": "字 α:#\"2 A:A~)~日😀.β\n",
+      "formatted": "字 α:#\"2 A:A~)~日😀.β\n"
+    },
+    {
+      "input": "B21'字-\"\n:\nあ\n -あA+a",
+      "spacing": "B21' 字 -\"\n:\nあ\n - あ A + a",
+      "formatted": "B21' 字 -\"\n:\nあ\n - あ A + a"
+    },
+    {
+      "input": "B日 α字.:-~/1A a+)~#",
+      "spacing": "B 日 α 字.:-~/1A a+)~#",
+      "formatted": "B 日 α 字.:-~/1A a+)~#"
+    },
+    {
+      "input": "~汉:)字/(\n字#~a:.:α~#",
+      "spacing": "~汉：) 字/(\n字 #~a:.:α~#",
+      "formatted": "~汉：) 字/(\n字 #~a:.:α~#"
+    },
+    {
+      "input": "B-字aβ.😀)+汉:α~.1α 汉",
+      "spacing": "B- 字 aβ.😀)+ 汉:α~.1α 汉",
+      "formatted": "B- 字 aβ.😀)+ 汉:α~.1α 汉"
+    },
+    {
+      "input": "+\n~'~日β2(#(日(日β-β#",
+      "spacing": "+\n~'~日 β2 (#(日 (日 β-β#",
+      "formatted": "+\n~'~日 β2 (#(日 (日 β-β#"
+    },
+    {
+      "input": "1/字\n😀\n+) )~/\"-%-+日",
+      "spacing": "1/字\n😀\n+) )~/\"-%-+ 日",
+      "formatted": "1/字\n😀\n+) )~/\"-%-+ 日"
+    },
+    {
+      "input": "1\n+日βα字#B-~'\"Aあ2あ2",
+      "spacing": "1\n+ 日 βα 字 #B-~'\"A あ 2 あ 2",
+      "formatted": "1\n+ 日 βα 字 #B-~'\"A あ 2 あ 2"
+    },
+    {
+      "input": ":A(日あ.%-(日β/ .%汉 -",
+      "spacing": ":A (日あ.%-(日 β/ .% 汉 -",
+      "formatted": ":A (日あ.%-(日 β/ .% 汉 -"
+    },
+    {
+      "input": "β日β日(汉(\n~/1\n\"A%#~.",
+      "spacing": "β 日 β 日 (汉 (\n~/1\n\"A%#~.",
+      "formatted": "β 日 β 日 (汉 (\n~/1\n\"A%#~."
+    },
+    {
+      "input": "+\n(\nB)Ba~)😀- /~汉+a",
+      "spacing": "+\n(\nB) Ba~)😀- /~汉 + a",
+      "formatted": "+\n(\nB) Ba~)😀- /~汉 + a"
+    },
+    {
+      "input": "β\n~-%汉字日:a😀日β#あ'+汉",
+      "spacing": "β\n~-% 汉字日: a😀日 β# あ '+ 汉",
+      "formatted": "β\n~-% 汉字日: a😀日 β# あ '+ 汉"
+    },
+    {
+      "input": "%.字αβ2+.Bα~2字'1#字)",
+      "spacing": "%.字 αβ2+.Bα~2 字 '1# 字)",
+      "formatted": "%.字 αβ2+.Bα~2 字 '1# 字)"
+    },
+    {
+      "input": "BA:A%α😀/+#%汉~':aB/",
+      "spacing": "BA:A%α😀/+#% 汉~':aB/",
+      "formatted": "BA:A%α😀/+#% 汉~':aB/"
+    },
+    {
+      "input": "1/βa\"日β#:# a~)あa\"A",
+      "spacing": "1/βa\"日 β#:# a~) あ a\"A",
+      "formatted": "1/βa\"日 β#:# a~) あ a\"A"
+    },
+    {
+      "input": "😀2あ日(.('B\nB日 Aβ汉B#",
+      "spacing": "😀2 あ日 (.('B\nB 日 Aβ 汉 B#",
+      "formatted": "😀2 あ日 (.('B\nB 日 Aβ 汉 B#"
+    },
+    {
+      "input": "1/ #😀'~a α A(Aあα\"/",
+      "spacing": "1/ #😀'~a α A (A あ α\"/",
+      "formatted": "1/ #😀'~a α A (A あ α\"/"
+    },
+    {
+      "input": "1'%日%ABaB2~α1)~/1/",
+      "spacing": "1'% 日 % ABaB2~α1)~/1/",
+      "formatted": "1'% 日 % ABaB2~α1)~/1/"
+    },
+    {
+      "input": "~日 a 汉1-+):# 2%日()",
+      "spacing": "~日 a 汉 1-+):# 2% 日 ()",
+      "formatted": "~日 a 汉 1-+):# 2% 日 ()"
+    },
+    {
+      "input": "(A%汉😀a a~A字日 'β# 2",
+      "spacing": "(A% 汉😀a a~A 字日 'β# 2",
+      "formatted": "(A% 汉😀a a~A 字日 'β# 2"
+    },
+    {
+      "input": ":#\"# 'B.字汉字日 -B日\"汉",
+      "spacing": ":#\"# 'B. 字汉字日 -B 日\" 汉",
+      "formatted": ":#\"# 'B. 字汉字日 -B 日\" 汉"
+    },
+    {
+      "input": "😀/ #(2あ2β2😀A~- #B/",
+      "spacing": "😀/ #(2 あ 2β2😀A~- #B/",
+      "formatted": "😀/ #(2 あ 2β2😀A~- #B/"
+    },
+    {
+      "input": "あ'字/ 'β汉%.1/B汉\"A1.",
+      "spacing": "あ ' 字/ 'β 汉 %.1/B 汉 \"A1.",
+      "formatted": "あ ' 字/ 'β 汉 %.1/B 汉 \"A1."
+    },
+    {
+      "input": "1αβ/😀-+#(/B#(\n%α%'",
+      "spacing": "1αβ/😀-+#(/B#(\n%α%'",
+      "formatted": "1αβ/😀-+#(/B#(\n%α%'"
+    },
+    {
+      "input": ":#:\n~\n:#(\nあa%日:.\"/",
+      "spacing": ":#:\n~\n:#(\nあ a% 日:.\"/",
+      "formatted": ":#:\n~\n:#(\nあ a% 日:.\"/"
+    },
+    {
+      "input": "😀#%#B汉1-\"\n😀A:日:#1A",
+      "spacing": "😀#%#B 汉 1-\"\n😀A: 日:#1A",
+      "formatted": "😀#%#B 汉 1-\"\n😀A: 日:#1A"
+    },
+    {
+      "input": "字a 2+αB\n%-(汉あ汉βaあ\n",
+      "spacing": "字 a 2+αB\n%-(汉あ汉 βa あ\n",
+      "formatted": "字 a 2+αB\n%-(汉あ汉 βa あ\n"
+    },
+    {
+      "input": "~汉(日\"a+\n\"α%α\".~\n字#",
+      "spacing": "~汉 (日 \"a+\n\"α%α\".~\n字#",
+      "formatted": "~汉 (日 \"a+\n\"α%α\".~\n字#"
+    },
+    {
+      "input": "B.1a1Aβ)β)字-B/:#%/",
+      "spacing": "B.1a1Aβ)β) 字 - B/:#%/",
+      "formatted": "B.1a1Aβ)β) 字 - B/:#%/"
+    },
+    {
+      "input": "12+a%.あ-+/B汉あAあa%.",
+      "spacing": "12 + a%.あ -+/B 汉あ A あ a%.",
+      "formatted": "12 + a%.あ -+/B 汉あ A あ a%."
+    },
+    {
+      "input": "+.B.\"α12\"αあα /~):2",
+      "spacing": "+.B.\"α12\"α あ α /~):2",
+      "formatted": "+.B.\"α12\"α あ α /~):2"
+    },
+    {
+      "input": "+汉\"日β日😀A() 2字'+)字α",
+      "spacing": "+ 汉 \" 日 β 日😀A () 2 字 '+) 字 α",
+      "formatted": "+ 汉 \" 日 β 日😀A () 2 字 '+) 字 α"
+    },
+    {
+      "input": "(/字A~-~汉:-β\n:汉字'\"'",
+      "spacing": "(/字 A~-~汉:-β\n:汉字 '\"'",
+      "formatted": "(/字 A~-~汉:-β\n:汉字 '\"'"
+    },
+    {
+      "input": "字/1A\"#😀-βa😀)\"日あa~汉",
+      "spacing": "字 / 1A\"#😀-βa😀)\" 日あ a~汉",
+      "formatted": "字 / 1A\"#😀-βa😀)\" 日あ a~汉"
+    },
+    {
+      "input": ":汉Bα+2\"AB'~a字'あαあα",
+      "spacing": ":汉 Bα+2\"AB'~a 字 ' あ α あ α",
+      "formatted": ":汉 Bα+2\"AB'~a 字 ' あ α あ α"
+    },
+    {
+      "input": "B- 汉β2:.B.+/ #B-B\n",
+      "spacing": "B- 汉 β2:.B.+/ #B - B\n",
+      "formatted": "B- 汉 β2:.B.+/ #B - B\n"
+    },
+    {
+      "input": "😀\n(- a\"\n\"日%-字日+.(2",
+      "spacing": "😀\n(- a\"\n\" 日 %- 字日 +.(2",
+      "formatted": "😀\n(- a\"\n\" 日 %- 字日 +.(2"
+    },
+    {
+      "input": " a~2:# .+-あ/B-😀2\"汉",
+      "spacing": " a~2:# .+- あ / B-😀2\" 汉",
+      "formatted": " a~2:# .+- あ / B-😀2\" 汉"
+    },
+    {
+      "input": "😀A 'あα字# \n字α%汉Ba😀A",
+      "spacing": "😀A ' あ α 字# \n字 α% 汉 Ba😀A",
+      "formatted": "😀A ' あ α 字# \n字 α% 汉 Ba😀A"
+    },
+    {
+      "input": " 2β-+/ 日あ\n😀汉%A:α1α",
+      "spacing": " 2β-+/ 日あ\n😀汉 % A:α1α",
+      "formatted": " 2β-+/ 日あ\n😀汉 % A:α1α"
+    },
+    {
+      "input": "~'字'β2+αβαあ/%':a(2",
+      "spacing": "~'字'β2+αβα あ/%':a (2",
+      "formatted": "~'字'β2+αβα あ/%':a (2"
+    },
+    {
+      "input": "😀汉字-%a1.%2😀)%\n字aあα",
+      "spacing": "😀汉字 -% a1.%2😀)%\n字 a あ α",
+      "formatted": "😀汉字 -% a1.%2😀)%\n字 a あ α"
+    },
+    {
+      "input": "~\n~-字a字\nあα:日字a字A(a",
+      "spacing": "~\n~- 字 a 字\nあ α:日字 a 字 A (a",
+      "formatted": "~\n~- 字 a 字\nあ α:日字 a 字 A (a"
+    },
+    {
+      "input": "β.字'1汉~' '😀日+\n~- 汉",
+      "spacing": "β.字 '1 汉~' '😀日 +\n~- 汉",
+      "formatted": "β.字 '1 汉~' '😀日 +\n~- 汉"
+    },
+    {
+      "input": "字a '\"/~'%A字汉%/字日~2",
+      "spacing": "字 a '\"/~'% A 字汉 %/字日~ 2",
+      "formatted": "字 a '\"/~'% A 字汉 %/字日~ 2"
+    },
+    {
+      "input": "%/B#😀汉βA~#~-(-%A字.",
+      "spacing": "%/B#😀汉 βA~#~-(-% A 字.",
+      "formatted": "%/B#😀汉 βA~#~-(-% A 字."
+    },
+    {
+      "input": "+日😀\n😀\nあ日B.~汉~-あA 汉",
+      "spacing": "+ 日😀\n😀\nあ日 B.~汉~- あ A 汉",
+      "formatted": "+ 日😀\n😀\nあ日 B.~汉~- あ A 汉"
+    },
+    {
+      "input": "あ#あα(a:)😀2B#😀)βAB)",
+      "spacing": "あ #あ α(a:)😀2B#😀)βAB)",
+      "formatted": "あ #あ α(a:)😀2B#😀)βAB)"
+    },
+    {
+      "input": "1.β-%) .字2β日()12+A",
+      "spacing": "1.β-%) .字 2β 日 () 12 + A",
+      "formatted": "1.β-%) .字 2β 日 () 12 + A"
+    },
+    {
+      "input": "1#あα(2 'あA a字汉%) .",
+      "spacing": "1# あ α(2 ' あ A a 字汉 %) .",
+      "formatted": "1# あ α(2 ' あ A a 字汉 %) ."
+    },
+    {
+      "input": "+a字/βa+#1汉字日1-+汉:)",
+      "spacing": "+a 字/βa+#1 汉字日 1-+ 汉：)",
+      "formatted": "+a 字/βa+#1 汉字日 1-+ 汉：)"
+    },
+    {
+      "input": "~#B)あα+\nβ#%'+α+α1α",
+      "spacing": "~#B) あ α+\nβ#%'+α+α1α",
+      "formatted": "~#B) あ α+\nβ#%'+α+α1α"
+    },
+    {
+      "input": "β/+A字)%-(日Bα字-:\n+α",
+      "spacing": "β/+A 字)%-(日 Bα 字 -:\n+α",
+      "formatted": "β/+A 字)%-(日 Bα 字 -:\n+α"
+    },
+    {
+      "input": "+#:aBA+'1#:汉B'B'字A",
+      "spacing": "+#:aBA+'1#:汉 B'B' 字 A",
+      "formatted": "+#:aBA+'1#:汉 B'B' 字 A"
+    },
+    {
+      "input": "+)+.1)😀2β-%日β.B\n~α",
+      "spacing": "+)+.1)😀2β-% 日 β.B\n~α",
+      "formatted": "+)+.1)😀2β-% 日 β.B\n~α"
+    },
+    {
+      "input": "(.(a:)+Aあ汉%AあA😀.%α",
+      "spacing": "(.(a:)+A あ汉 % A あ A😀.%α",
+      "formatted": "(.(a:)+A あ汉 % A あ A😀.%α"
+    },
+    {
+      "input": "β汉+-:汉(α \n1A😀\n:)\"日",
+      "spacing": "β 汉 +-:汉 (α \n1A😀\n:)\" 日",
+      "formatted": "β 汉 +-:汉 (α \n1A😀\n:)\" 日"
+    },
+    {
+      "input": "+日+a字'β/(Aβ\nB汉 -1-",
+      "spacing": "+ 日 + a 字 'β/(Aβ\nB 汉 -1-",
+      "formatted": "+ 日 + a 字 'β/(Aβ\nB 汉 -1-"
+    },
+    {
+      "input": "%'\"#(.+#+)+.\"日%.1日",
+      "spacing": "%'\"#(.+#+)+.\" 日 %.1 日",
+      "formatted": "%'\"#(.+#+)+.\" 日 %.1 日"
+    },
+    {
+      "input": "あαβ汉(/+日B2%汉%汉%日+日",
+      "spacing": "あ αβ 汉 (/+ 日 B2% 汉 % 汉 % 日 + 日",
+      "formatted": "あ αβ 汉 (/+ 日 B2% 汉 % 汉 % 日 + 日"
+    },
+    {
+      "input": "😀#😀' \n:)1'あα~αあ2 a",
+      "spacing": "😀#😀' \n:) 1' あ α~α あ 2 a",
+      "formatted": "😀#😀' \n:) 1' あ α~α あ 2 a"
+    },
+    {
+      "input": "~#B# 汉字) .字.β' 汉~/",
+      "spacing": "~#B# 汉字) .字.β' 汉~/",
+      "formatted": "~#B# 汉字) .字.β' 汉~/"
+    },
+    {
+      "input": " .😀αβA )あ.%\n~α(\nβ#",
+      "spacing": " .😀αβA ) あ.%\n~α(\nβ#",
+      "formatted": " .😀αβA ) あ.%\n~α(\nβ#"
+    },
+    {
+      "input": "+) A 2字.~\n1\nBa😀α1#",
+      "spacing": "+) A 2 字.~\n1\nBa😀α1#",
+      "formatted": "+) A 2 字.~\n1\nBa😀α1#"
+    },
+    {
+      "input": "β汉%):a😀. 汉\"a~α:-\"2",
+      "spacing": "β 汉 %):a😀. 汉 \"a~α:-\"2",
+      "formatted": "β 汉 %):a😀. 汉 \"a~α:-\"2"
+    },
+    {
+      "input": "(2\"'%2字.β)😀\nあ)字2~\n",
+      "spacing": "(2\"'%2 字.β)😀\nあ) 字 2~\n",
+      "formatted": "(2\"'%2 字.β)😀\nあ) 字 2~\n"
+    },
+    {
+      "input": "+汉 2%\n+A字汉~A -+\nB日",
+      "spacing": "+ 汉 2%\n+A 字汉~ A -+\nB 日",
+      "formatted": "+ 汉 2%\n+A 字汉~ A -+\nB 日"
+    },
+    {
+      "input": "\"#βA+)B\n+/β汉😀α%.Bα",
+      "spacing": "\"#βA+) B\n+/β 汉😀α%.Bα",
+      "formatted": "\"#βA+) B\n+/β 汉😀α%.Bα"
+    },
+    {
+      "input": "字2+#~a%a%'~α()%):\n",
+      "spacing": "字 2+#~a% a%'~α()%):\n",
+      "formatted": "字 2+#~a% a%'~α()%):\n"
+    },
+    {
+      "input": "あ-B.~.+.:\nβ-:α%α😀2",
+      "spacing": "あ - B.~.+.:\nβ-:α%α😀2",
+      "formatted": "あ - B.~.+.:\nβ-:α%α😀2"
+    },
+    {
+      "input": ":\nB-~/:2:/😀/字/~)(\n",
+      "spacing": ":\nB-~/:2:/😀/字/~)(\n",
+      "formatted": ":\nB-~/:2:/😀/字/~)(\n"
+    },
+    {
+      "input": "字\n字汉β.1汉%\n😀#😀α1/あ#",
+      "spacing": "字\n字汉 β.1 汉 %\n😀#😀α1 / あ#",
+      "formatted": "字\n字汉 β.1 汉 %\n😀#😀α1 / あ#"
+    },
+    {
+      "input": "~2B2😀a+汉+-字A #Bα+/",
+      "spacing": "~2B2😀a+ 汉 +- 字 A #Bα+/",
+      "formatted": "~2B2😀a+ 汉 +- 字 A #Bα+/"
+    },
+    {
+      "input": "\"日 '字aβ日:.\"'%.あ/😀'",
+      "spacing": "\"日 ' 字 aβ 日:.\"'%.あ/😀'",
+      "formatted": "\"日 ' 字 aβ 日:.\"'%.あ/😀'"
+    },
+    {
+      "input": "あ日あα 21#+#:.+α\"#\"α",
+      "spacing": "あ日あ α 21#+#:.+α\"#\"α",
+      "formatted": "あ日あ α 21#+#:.+α\"#\"α"
+    },
+    {
+      "input": "😀/:)~):/:\nB2%αあ2~A",
+      "spacing": "😀/:)~):/:\nB2%α あ 2~A",
+      "formatted": "😀/:)~):/:\nB2%α あ 2~A"
+    },
+    {
+      "input": "%A 日+日:/ A\"a(#%#12",
+      "spacing": "% A 日 + 日:/ A\"a (#%#12",
+      "formatted": "% A 日 + 日:/ A\"a (#%#12"
+    },
+    {
+      "input": ":-1日β汉字日\"#(-B.~.1/",
+      "spacing": ":-1 日 β 汉字日 \"#(-B.~.1/",
+      "formatted": ":-1 日 β 汉字日 \"#(-B.~.1/"
+    },
+    {
+      "input": " -字/+-1日~.+)\"A:AB'",
+      "spacing": " - 字/+-1 日~.+)\"A:AB'",
+      "formatted": " - 字/+-1 日~.+)\"A:AB'"
+    },
+    {
+      "input": "(a:2😀#1\n1.B日1α字A(α",
+      "spacing": "(a:2😀#1\n1.B 日 1α 字 A (α",
+      "formatted": "(a:2😀#1\n1.B 日 1α 字 A (α"
+    },
+    {
+      "input": "~'('\"Aβ21汉\"2B汉字)1日",
+      "spacing": "~'('\"Aβ21 汉\" 2B 汉字) 1 日",
+      "formatted": "~'('\"Aβ21 汉\" 2B 汉字) 1 日"
+    },
+    {
+      "input": "(α%# 2(A~日\")字/😀-あ2",
+      "spacing": "(α%# 2 (A~日 \") 字/😀- あ 2",
+      "formatted": "(α%# 2 (A~日 \") 字/😀- あ 2"
+    },
+    {
+      "input": "β#😀#\"/1汉(#~/字αBaβ日",
+      "spacing": "β#😀#\"/1 汉 (#~/字 αBaβ 日",
+      "formatted": "β#😀#\"/1 汉 (#~/字 αBaβ 日"
+    },
+    {
+      "input": "あ.+A('\".:/β/~A:'B#",
+      "spacing": "あ.+A ('\".:/β/~A:'B#",
+      "formatted": "あ.+A ('\".:/β/~A:'B#"
+    },
+    {
+      "input": "😀#B'字α\"'('\") .\"汉:)",
+      "spacing": "😀#B' 字 α\"'('\") .\" 汉：)",
+      "formatted": "😀#B' 字 α\"'('\") .\" 汉：)"
+    },
+    {
+      "input": "😀日~汉(' 2\"α\"日あ日~α~汉",
+      "spacing": "😀日~ 汉 (' 2\"α\" 日あ日~α~汉",
+      "formatted": "😀日~ 汉 (' 2\"α\" 日あ日~α~汉"
+    },
+    {
+      "input": "\"α:日字/1#~)(/ A1α字#",
+      "spacing": "\"α:日字/1#~)(/ A1α 字#",
+      "formatted": "\"α:日字/1#~)(/ A1α 字#"
+    },
+    {
+      "input": "+)1.あ/字.:. 日あ.(/:α",
+      "spacing": "+) 1. あ/字.:. 日あ.(/:α",
+      "formatted": "+) 1. あ/字.:. 日あ.(/:α"
+    },
+    {
+      "input": "(汉+2(a~日字汉字.あ2:2😀.",
+      "spacing": "(汉 + 2 (a~日字汉字. あ 2:2😀.",
+      "formatted": "(汉 + 2 (a~日字汉字. あ 2:2😀."
+    },
+    {
+      "input": "(日あ212😀.~/\"/字a /\"2",
+      "spacing": "(日あ 212😀.~/\"/字 a /\"2",
+      "formatted": "(日あ 212😀.~/\"/字 a /\"2"
+    },
+    {
+      "input": "~A(汉+2β2あ) .:Aあ) '",
+      "spacing": "~A (汉 + 2β2 あ) .:A あ) '",
+      "formatted": "~A (汉 + 2β2 あ) .:A あ) '"
+    },
+    {
+      "input": " -あ)+\n%#+)β.Ba+A字汉",
+      "spacing": " - あ)+\n%#+)β.Ba + A 字汉",
+      "formatted": " - あ)+\n%#+)β.Ba + A 字汉"
+    },
+    {
+      "input": " -%α\"#:a1)1a😀α+.B\n",
+      "spacing": " -%α\"#:a1)1a😀α+.B\n",
+      "formatted": " -%α\"#:a1)1a😀α+.B\n"
+    },
+    {
+      "input": "\"21αβ日B'字\nあ.%2%aB-",
+      "spacing": "\"21αβ 日 B' 字\nあ.%2% aB-",
+      "formatted": "\"21αβ 日 B' 字\nあ.%2% aB-"
+    },
+    {
+      "input": "あ日:\n(A~#:)字21aB\n:#",
+      "spacing": "あ日:\n(A~#:) 字 21aB\n:#",
+      "formatted": "あ日:\n(A~#:) 字 21aB\n:#"
+    },
+    {
+      "input": "😀A\"\n1汉1Aあ\n \nあ日(α1\n",
+      "spacing": "😀A\"\n1 汉 1A あ\n \nあ日 (α1\n",
+      "formatted": "😀A\"\n1 汉 1A あ\n \nあ日 (α1\n"
+    },
+    {
+      "input": "1-β.β'字-あ)字.%-%#Bα",
+      "spacing": "1-β.β' 字 - あ) 字.%-%#Bα",
+      "formatted": "1-β.β' 字 - あ) 字.%-%#Bα"
+    },
+    {
+      "input": "%'+- #字.B\n😀-+)😀汉(2",
+      "spacing": "%'+- #字.B\n😀-+)😀汉 (2",
+      "formatted": "%'+- #字.B\n😀-+)😀汉 (2"
+    },
+    {
+      "input": "B)Ba\"-+\nβaあ)β汉😀-%a",
+      "spacing": "B) Ba\"-+\nβa あ)β 汉😀-% a",
+      "formatted": "B) Ba\"-+\nβa あ)β 汉😀-% a"
+    },
+    {
+      "input": "β\n .1a%/字)(A\"#β#+#",
+      "spacing": "β\n .1a%/字)(A\"#β#+#",
+      "formatted": "β\n .1a%/字)(A\"#β#+#"
+    },
+    {
+      "input": "1a%汉B-😀A+A~.字':)~日",
+      "spacing": "1a% 汉 B-😀A + A~.字 ':)~日",
+      "formatted": "1a% 汉 B-😀A + A~.字 ':)~日"
+    },
+    {
+      "input": "1/β汉%-1A+)(2%.:汉β-",
+      "spacing": "1/β 汉 %-1A+)(2%.:汉 β-",
+      "formatted": "1/β 汉 %-1A+)(2%.:汉 β-"
+    },
+    {
+      "input": "😀日~汉あ2+.+A1.あ#BAβ2",
+      "spacing": "😀日~ 汉あ 2+.+A1. あ #BAβ2",
+      "formatted": "😀日~ 汉あ 2+.+A1. あ #BAβ2"
+    },
+    {
+      "input": "字a A .B#~αBα1'+)\"'",
+      "spacing": "字 a A .B#~αBα1'+)\"'",
+      "formatted": "字 a A .B#~αBα1'+)\"'"
+    },
+    {
+      "input": "😀a:) αB#😀'あ/(. )βA",
+      "spacing": "😀a:) αB#😀' あ/(.)βA",
+      "formatted": "😀a:) αB#😀' あ/(.)βA"
+    },
+    {
+      "input": "あ.%/%/字'+2B汉+)1' 汉",
+      "spacing": "あ.%/%/字 '+2B 汉 +) 1' 汉",
+      "formatted": "あ.%/%/字 '+2B 汉 +) 1' 汉"
+    },
+    {
+      "input": "B日1'~/+2:汉+日あ2\"-+汉",
+      "spacing": "B 日 1'~/+2: 汉 + 日あ 2\"-+ 汉",
+      "formatted": "B 日 1'~/+2: 汉 + 日あ 2\"-+ 汉"
+    },
+    {
+      "input": "1#😀)あa~α(a() a:αβ#",
+      "spacing": "1#😀) あ a~α(a () a:αβ#",
+      "formatted": "1#😀) あ a~α(a () a:αβ#"
+    },
+    {
+      "input": "1'(a~汉1#字-あA:)😀a(#",
+      "spacing": "1'(a~汉 1# 字 - あ A:)😀a (#",
+      "formatted": "1'(a~汉 1# 字 - あ A:)😀a (#"
+    },
+    {
+      "input": "β#1) 日1.字2BA1#あ.%.",
+      "spacing": "β#1) 日 1. 字 2BA1# あ.%.",
+      "formatted": "β#1) 日 1. 字 2BA1# あ.%."
+    },
+    {
+      "input": "(α字日😀a%/βα\"汉(汉字)あ'",
+      "spacing": "(α 字日😀a%/βα\" 汉 (汉字) あ'",
+      "formatted": "(α 字日😀a%/βα\" 汉 (汉字) あ'"
+    },
+    {
+      "input": "😀α1-β.あ-β):汉~a+汉 '",
+      "spacing": "😀α1-β.あ -β):汉~ a+ 汉 '",
+      "formatted": "😀α1-β.あ -β):汉~ a+ 汉 '"
+    },
+    {
+      "input": "(\n字汉😀#字\n~a+#+日(-β2",
+      "spacing": "(\n字汉😀# 字\n~a+#+ 日 (-β2",
+      "formatted": "(\n字汉😀# 字\n~a+#+ 日 (-β2"
+    },
+    {
+      "input": "+A:汉1a /~'~'+α1)%.",
+      "spacing": "+A: 汉 1a /~'~'+α1)%.",
+      "formatted": "+A: 汉 1a /~'~'+α1)%."
+    },
+    {
+      "input": "(\n~)1\n\".B'1Aβ-:#B#",
+      "spacing": "(\n~)1\n\".B'1Aβ-:#B#",
+      "formatted": "(\n~)1\n\".B'1Aβ-:#B#"
+    },
+    {
+      "input": "😀21a -βa字α:'😀-字\nβ)",
+      "spacing": "😀21a -βa 字 α:'😀- 字\nβ)",
+      "formatted": "😀21a -βa 字 α:'😀- 字\nβ)"
+    },
+    {
+      "input": "%汉B日あ#1/あ#:\n1#B'+.",
+      "spacing": "% 汉 B 日あ #1 / あ #:\n1#B'+.",
+      "formatted": "% 汉 B 日あ #1 / あ #:\n1#B'+."
+    },
+    {
+      "input": "%#+#~- A+'😀/%'12あ\n",
+      "spacing": "%#+#~- A+'😀/%'12 あ\n",
+      "formatted": "%#+#~- A+'😀/%'12 あ\n"
+    },
+    {
+      "input": "(αあ'~)%汉+'βa~/ -😀.",
+      "spacing": "(α あ '~)% 汉 +'βa~/ -😀.",
+      "formatted": "(α あ '~)% 汉 +'βa~/ -😀."
+    },
+    {
+      "input": "字'😀2B日(\n~# 日%a #\"2",
+      "spacing": "字 '😀2B 日 (\n~# 日 % a #\"2",
+      "formatted": "字 '😀2B 日 (\n~# 日 % a #\"2"
+    },
+    {
+      "input": "B-%#:汉β\n+#あαβ日(日~)",
+      "spacing": "B-%#:汉 β\n+# あ αβ 日 (日~)",
+      "formatted": "B-%#:汉 β\n+# あ αβ 日 (日~)"
+    },
+    {
+      "input": "%日 '\"/ .%'あ日\"' a~'",
+      "spacing": "% 日 '\"/ .%' あ日\"' a~'",
+      "formatted": "% 日 '\"/ .%' あ日\"' a~'"
+    },
+    {
+      "input": "B-()あ-字a%α\"2%A~#(2",
+      "spacing": "B-() あ - 字 a%α\"2% A~#(2",
+      "formatted": "B-() あ - 字 a%α\"2% A~#(2"
+    },
+    {
+      "input": "12+a%-+)😀α😀- A 汉~.",
+      "spacing": "12 + a%-+)😀α😀- A 汉~.",
+      "formatted": "12 + a%-+)😀α😀- A 汉~."
+    },
+    {
+      "input": "1'~)1/~'+)字-あ#字.あa",
+      "spacing": "1'~) 1/~'+) 字 - あ #字. あ a",
+      "formatted": "1'~) 1/~'+) 字 - あ #字. あ a"
+    },
+    {
+      "input": "字/~α+)%#字#\"AB2\"\n:汉",
+      "spacing": "字/~α+)%# 字 #\"AB2\"\n:汉",
+      "formatted": "字/~α+)%# 字 #\"AB2\"\n:汉"
+    },
+    {
+      "input": "字日%/\"A1α1日B)😀日()😀\n",
+      "spacing": "字日 %/\"A1α1 日 B)😀日 ()😀\n",
+      "formatted": "字日 %/\"A1α1 日 B)😀日 ()😀\n"
+    },
+    {
+      "input": "β'あ.B'字汉+\nB/%A字αあ/",
+      "spacing": "β' あ.B' 字汉 +\nB/% A 字 α あ/",
+      "formatted": "β' あ.B' 字汉 +\nB/% A 字 α あ/"
+    },
+    {
+      "input": "あ'+.+.1汉B.字a:.βαβ/",
+      "spacing": "あ '+.+.1 汉 B. 字 a:.βαβ/",
+      "formatted": "あ '+.+.1 汉 B. 字 a:.βαβ/"
+    },
+    {
+      "input": "😀#あ日 汉~. -😀.\"2あ2(A",
+      "spacing": "😀# あ日 汉~. -😀.\"2 あ 2 (A",
+      "formatted": "😀# あ日 汉~. -😀.\"2 あ 2 (A"
+    },
+    {
+      "input": ":a(汉:日字2%)(汉B)%日 a",
+      "spacing": ":a (汉: 日字 2%)(汉 B)% 日 a",
+      "formatted": ":a (汉: 日字 2%)(汉 B)% 日 a"
+    },
+    {
+      "input": "B#%/+汉字':/\".😀2('あ-",
+      "spacing": "B#%/+ 汉字 ':/\".😀2 (' あ -",
+      "formatted": "B#%/+ 汉字 ':/\".😀2 (' あ -"
+    },
+    {
+      "input": "1'~/\"日\"/B) )β.あa #",
+      "spacing": "1'~/\"日\"/B) )β.あ a #",
+      "formatted": "1'~/\"日\"/B) )β.あ a #"
+    },
+    {
+      "input": "あ#:)あA+#あ21)β-β\nβ\n",
+      "spacing": "あ #:) あ A+# あ 21)β-β\nβ\n",
+      "formatted": "あ #:) あ A+# あ 21)β-β\nβ\n"
+    },
+    {
+      "input": "(2\") .1A%\n~汉:/字)+2",
+      "spacing": "(2\") .1A%\n~汉:/字)+2",
+      "formatted": "(2\") .1A%\n~汉:/字)+2"
+    },
+    {
+      "input": "+2%'(-😀- 日あ\n字α%.あ汉",
+      "spacing": "+2%'(-😀- 日あ\n字 α%.あ汉",
+      "formatted": "+2%'(-😀- 日あ\n字 α%.あ汉"
+    },
+    {
+      "input": "字'\"-%汉あ)B汉😀/😀)1α(日",
+      "spacing": "字 '\"-% 汉あ) B 汉😀/😀) 1α(日",
+      "formatted": "字 '\"-% 汉あ) B 汉😀/😀) 1α(日"
+    },
+    {
+      "input": "%. '%#字α字#:汉あ)%/β.",
+      "spacing": "%. '%# 字 α 字 #:汉あ)%/β.",
+      "formatted": "%. '%# 字 α 字 #:汉あ)%/β."
+    },
+    {
+      "input": "B)β'%α+\nβ-β-('字A α",
+      "spacing": "B)β'%α+\nβ-β-(' 字 A α",
+      "formatted": "B)β'%α+\nβ-β-(' 字 A α"
+    },
+    {
+      "input": "1\nあ.\"2\"AB/:#~-%\n字a",
+      "spacing": "1\nあ.\"2\"AB/:#~-%\n字 a",
+      "formatted": "1\nあ.\"2\"AB/:#~-%\n字 a"
+    },
+    {
+      "input": "字-1αB汉1/😀\nB.字):.:A",
+      "spacing": "字 - 1αB 汉 1/😀\nB. 字):.:A",
+      "formatted": "字 - 1αB 汉 1/😀\nB. 字):.:A"
+    },
+    {
+      "input": "~2~' .\".\"a~a\"aB.あ日",
+      "spacing": "~2~' .\".\"a~a\"aB. あ日",
+      "formatted": "~2~' .\".\"a~a\"aB. あ日"
+    },
+    {
+      "input": "β#1'+'~\n+/%)字/1日\"A",
+      "spacing": "β#1'+'~\n+/%) 字/1 日 \"A",
+      "formatted": "β#1'+'~\n+/%) 字/1 日 \"A"
+    },
+    {
+      "input": "字A(\n%汉1a+\n(日\"-😀汉12",
+      "spacing": "字 A (\n% 汉 1a+\n(日 \"-😀汉 12",
+      "formatted": "字 A (\n% 汉 1a+\n(日 \"-😀汉 12"
+    },
+    {
+      "input": "あ/1'あ'あA😀/字'\".+\n1'",
+      "spacing": "あ/1'あ'あ A😀/字 '\".+\n1'",
+      "formatted": "あ/1'あ'あ A😀/字 '\".+\n1'"
+    },
+    {
+      "input": "B#\"'%日()%'字\n:汉~-あα",
+      "spacing": "B#\"'% 日 ()%' 字\n:汉~- あ α",
+      "formatted": "B#\"'% 日 ()%' 字\n:汉~- あ α"
+    },
+    {
+      "input": "あ)1-1-😀/あ- aあ'~)\"'",
+      "spacing": "あ) 1-1-😀/あ - a あ '~)\"'",
+      "formatted": "あ) 1-1-😀/あ - a あ '~)\"'"
+    },
+    {
+      "input": "\".\")+\n%2字a:-:'+AB.",
+      "spacing": "\".\")+\n%2 字 a:-:'+AB.",
+      "formatted": "\".\")+\n%2 字 a:-:'+AB."
+    },
+    {
+      "input": "~21.%'😀)+/β日%a字-字.",
+      "spacing": "~21.%'😀)+/β 日 % a 字 - 字.",
+      "formatted": "~21.%'😀)+/β 日 % a 字 - 字."
+    },
+    {
+      "input": "字Aあ.%2😀-+-😀/~)~aあ/",
+      "spacing": "字 A あ.%2😀-+-😀/~)~a あ/",
+      "formatted": "字 A あ.%2😀-+-😀/~)~a あ/"
+    },
+    {
+      "input": "字汉1'BA字Aあ'😀2😀日あ/:.",
+      "spacing": "字汉 1'BA 字 A あ '😀2😀日あ/:.",
+      "formatted": "字汉 1'BA 字 A あ '😀2😀日あ/:."
+    },
+    {
+      "input": "%Aあ\n\"2BαB-121'字'+.",
+      "spacing": "% A あ\n\"2BαB-121'字'+.",
+      "formatted": "% A あ\n\"2BαB-121'字'+."
+    },
+    {
+      "input": "字汉%2+\n字\nβA%\nあ/%)~汉",
+      "spacing": "字汉 %2+\n字\nβA%\nあ/%)~汉",
+      "formatted": "字汉 %2+\n字\nβA%\nあ/%)~汉"
+    },
+    {
+      "input": "+\n\"日1)あ#~\n:#\".~.1a",
+      "spacing": "+\n\" 日 1) あ #~\n:#\".~.1a",
+      "formatted": "+\n\" 日 1) あ #~\n:#\".~.1a"
+    },
+    {
+      "input": "1\n1/1α%a\"日(/😀汉:2()",
+      "spacing": "1\n1/1α% a\" 日 (/😀汉: 2 ()",
+      "formatted": "1\n1/1α% a\" 日 (/😀汉: 2 ()"
+    },
+    {
+      "input": " A1'B#%#%-(2:'\"A字-",
+      "spacing": " A1'B#%#%-(2:'\"A 字 -",
+      "formatted": " A1'B#%#%-(2:'\"A 字 -"
+    },
+    {
+      "input": ":αβ/%)(日1#~日あaあ#😀'",
+      "spacing": ":αβ/%)(日 1#~日あ a あ #😀'",
+      "formatted": ":αβ/%)(日 1#~日あ a あ #😀'"
+    },
+    {
+      "input": ":aB/+/\"2😀2B汉B#:.字)",
+      "spacing": ":aB/+/\"2😀2B 汉 B#:.字)",
+      "formatted": ":aB/+/\"2😀2B 汉 B#:.字)"
+    },
+    {
+      "input": "😀)+2😀日%\n字\nあ\n+/😀a+)",
+      "spacing": "😀)+2😀日 %\n字\nあ\n+/😀a+)",
+      "formatted": "😀)+2😀日 %\n字\nあ\n+/😀a+)"
+    },
+    {
+      "input": "(汉~/(α\"A~#:):A1日~/",
+      "spacing": "(汉~/(α\"A~#:):A1 日~/",
+      "formatted": "(汉~/(α\"A~#:):A1 日~/"
+    },
+    {
+      "input": " a+αあαあ汉('BA%.\"汉😀'",
+      "spacing": " a+α あ α あ汉 ('BA%.\" 汉😀'",
+      "formatted": " a+α あ α あ汉 ('BA%.\" 汉😀'"
+    },
+    {
+      "input": "\"2(\n+2βA:A字a:A(汉😀-",
+      "spacing": "\"2 (\n+2βA:A 字 a:A (汉😀-",
+      "formatted": "\"2 (\n+2βA:A 字 a:A (汉😀-"
+    },
+    {
+      "input": "😀A%α%)\"' α -:'B-B#",
+      "spacing": "😀A%α%)\"' α -:'B-B#",
+      "formatted": "😀A%α%)\"' α -:'B-B#"
+    },
+    {
+      "input": "+/~汉()+)B#:)1α字)+\n",
+      "spacing": "+/~汉 ()+) B#:) 1α 字)+\n",
+      "formatted": "+/~汉 ()+) B#:) 1α 字)+\n"
+    },
+    {
+      "input": "あ'(汉%a😀a\"/あ/+.β/あ)",
+      "spacing": "あ '(汉 % a😀a\"/あ/+.β/あ)",
+      "formatted": "あ '(汉 % a😀a\"/あ/+.β/あ)"
+    },
+    {
+      "input": "字. /%#+Aβ\nあ2%日 汉1a",
+      "spacing": "字. /%#+Aβ\nあ 2% 日 汉 1a",
+      "formatted": "字. /%#+Aβ\nあ 2% 日 汉 1a"
+    },
+    {
+      "input": "(汉字'字汉β)~a字日%汉あ' a",
+      "spacing": "(汉字 ' 字汉 β)~a 字日 % 汉あ ' a",
+      "formatted": "(汉字 ' 字汉 β)~a 字日 % 汉あ ' a"
+    },
+    {
+      "input": "+A😀日1/~'\"汉%2(汉+a('",
+      "spacing": "+A😀日 1/~'\" 汉 %2 (汉 + a ('",
+      "formatted": "+A😀日 1/~'\" 汉 %2 (汉 + a ('"
+    },
+    {
+      "input": " .字汉+2\"汉B)(A字aβ.βα",
+      "spacing": " .字汉 + 2\" 汉 B)(A 字 aβ.βα",
+      "formatted": " .字汉 + 2\" 汉 B)(A 字 aβ.βα"
+    },
+    {
+      "input": "\"'(A\"汉~#%a(汉あ':aB)",
+      "spacing": "\"'(A\" 汉~#% a (汉あ ':aB)",
+      "formatted": "\"'(A\" 汉~#% a (汉あ ':aB)"
+    },
+    {
+      "input": "B':'あA~2\"汉%/字汉+)あ/",
+      "spacing": "B':' あ A~2\" 汉 %/字汉 +) あ/",
+      "formatted": "B':' あ A~2\" 汉 %/字汉 +) あ/"
+    },
+    {
+      "input": " #(a%A字a1α:a+日~α\"/",
+      "spacing": " #(a% A 字 a1α:a+ 日~α\"/",
+      "formatted": " #(a% A 字 a1α:a+ 日~α\"/"
+    },
+    {
+      "input": "あ-β.B汉あ\n a:21日1'B.",
+      "spacing": "あ -β.B 汉あ\n a:21 日 1'B.",
+      "formatted": "あ -β.B 汉あ\n a:21 日 1'B."
+    },
+    {
+      "input": "1A\"汉 #B#B.%汉\"Aβ2😀-",
+      "spacing": "1A\"汉 #B#B.% 汉\" Aβ2😀-",
+      "formatted": "1A\"汉 #B#B.% 汉\" Aβ2😀-"
+    },
+    {
+      "input": " -~.字汉字\n😀-あ汉字)B#β汉",
+      "spacing": " -~.字汉字\n😀- あ汉字) B#β 汉",
+      "formatted": " -~.字汉字\n😀- あ汉字) B#β 汉"
+    },
+    {
+      "input": "β汉+汉\"/%α1'+- )B\nβ.",
+      "spacing": "β 汉 + 汉 \"/%α1'+- ) B\nβ.",
+      "formatted": "β 汉 + 汉 \"/%α1'+- ) B\nβ."
+    },
+    {
+      "input": "1汉β汉B#\"Aβ/字A字):)1-",
+      "spacing": "1 汉 β 汉 B#\"Aβ/字 A 字):) 1-",
+      "formatted": "1 汉 β 汉 B#\"Aβ/字 A 字):) 1-"
+    },
+    {
+      "input": "B.(日😀)+.+a+汉あ汉 汉1α",
+      "spacing": "B.(日😀)+.+a+ 汉あ汉 汉 1α",
+      "formatted": "B.(日😀)+.+a+ 汉あ汉 汉 1α"
+    },
+    {
+      "input": "(2+\n()1-字汉~#\"α~.\"\n",
+      "spacing": "(2+\n() 1 - 字汉~#\"α~.\"\n",
+      "formatted": "(2+\n() 1 - 字汉~#\"α~.\"\n"
+    },
+    {
+      "input": "字21a+2字α%日😀#(2 .+汉",
+      "spacing": "字 21a + 2 字 α% 日😀#(2 .+ 汉",
+      "formatted": "字 21a + 2 字 α% 日😀#(2 .+ 汉"
+    },
+    {
+      "input": "%a+)😀#βaβ)(A\"2%#\"-",
+      "spacing": "%a+)😀#βaβ)(A\"2%#\"-",
+      "formatted": "%a+)😀#βaβ)(A\"2%#\"-"
+    },
+    {
+      "input": "あ\n%日~aB\n字2B2βa字/あ日",
+      "spacing": "あ\n% 日~ aB\n字 2B2βa 字 / あ日",
+      "formatted": "あ\n% 日~ aB\n字 2B2βa 字 / あ日"
+    },
+    {
+      "input": "%-+\n😀a+日12\"日B.βa~#",
+      "spacing": "%-+\n😀a+ 日 12\" 日 B.βa~#",
+      "formatted": "%-+\n😀a+ 日 12\" 日 B.βa~#"
+    },
+    {
+      "input": "~'+日1a~\n~α😀-1汉%2~\n",
+      "spacing": "~'+ 日 1a~\n~α😀-1 汉 %2~\n",
+      "formatted": "~'+ 日 1a~\n~α😀-1 汉 %2~\n"
+    },
+    {
+      "input": "\"α\"#βA()字汉:汉:.+ABA",
+      "spacing": "\"α\"#βA () 字汉: 汉:.+ABA",
+      "formatted": "\"α\"#βA () 字汉: 汉:.+ABA"
+    },
+    {
+      "input": ":/β日~'字-β.:2字aB)+a",
+      "spacing": ":/β 日~' 字 -β.:2 字 aB)+a",
+      "formatted": ":/β 日~' 字 -β.:2 字 aB)+a"
+    },
+    {
+      "input": " '😀\n😀α+/😀A:)😀2β\n1.",
+      "spacing": " '😀\n😀α+/😀A:)😀2β\n1.",
+      "formatted": " '😀\n😀α+/😀A:)😀2β\n1."
+    },
+    {
+      "input": ":A:α字\n😀汉+日:#😀2あ日βα",
+      "spacing": ":A:α 字\n😀汉 + 日:#😀2 あ日 βα",
+      "formatted": ":A:α 字\n😀汉 + 日:#😀2 あ日 βα"
+    },
+    {
+      "input": "1.😀汉字A字A α字a .%/😀日",
+      "spacing": "1.😀汉字 A 字 A α 字 a .%/😀日",
+      "formatted": "1.😀汉字 A 字 A α 字 a .%/😀日"
+    },
+    {
+      "input": "(\n😀α:日B\n:/\"#+a1#β'",
+      "spacing": "(\n😀α:日 B\n:/\"#+a1#β'",
+      "formatted": "(\n😀α:日 B\n:/\"#+a1#β'"
+    },
+    {
+      "input": "β#(\n1'\"#😀日βAβA😀2:2",
+      "spacing": "β#(\n1'\"#😀日 βAβA😀2:2",
+      "formatted": "β#(\n1'\"#😀日 βAβA😀2:2"
+    },
+    {
+      "input": "\"#βA+A(α\"a~):α\"汉 日",
+      "spacing": "\"#βA + A (α\"a~):α\" 汉 日",
+      "formatted": "\"#βA + A (α\"a~):α\" 汉 日"
+    },
+    {
+      "input": "β2 汉+aβ.%2\"- 日 \n1日",
+      "spacing": "β2 汉 + aβ.%2\"- 日 \n1 日",
+      "formatted": "β2 汉 + aβ.%2\"- 日 \n1 日"
+    },
+    {
+      "input": "(a:#1汉あ.B/あ\n+α%a~日",
+      "spacing": "(a:#1 汉あ.B / あ\n+α% a~日",
+      "formatted": "(a:#1 汉あ.B / あ\n+α% a~日"
+    },
+    {
+      "input": "~-字'β\n%汉\"\n .+日😀'😀#",
+      "spacing": "~- 字 'β\n% 汉 \"\n .+ 日😀'😀#",
+      "formatted": "~- 字 'β\n% 汉 \"\n .+ 日😀'😀#"
+    },
+    {
+      "input": "😀)βA 'Bαあ#~a%2 日あ#",
+      "spacing": "😀)βA 'Bα あ #~a%2 日あ#",
+      "formatted": "😀)βA 'Bα あ #~a%2 日あ#"
+    },
+    {
+      "input": "β\n\"-%日β.字.~aあ\n字)😀a",
+      "spacing": "β\n\"-% 日 β.字.~a あ\n字)😀a",
+      "formatted": "β\n\"-% 日 β.字.~a あ\n字)😀a"
+    },
+    {
+      "input": "1-(#β汉 '字.\"/:.😀A字汉",
+      "spacing": "1-(#β 汉 ' 字.\"/:.😀A 字汉",
+      "formatted": "1-(#β 汉 ' 字.\"/:.😀A 字汉"
+    },
+    {
+      "input": "βα(.B-B\n😀\n字'%.~\n(-",
+      "spacing": "βα(.B - B\n😀\n字 '%.~\n(-",
+      "formatted": "βα(.B - B\n😀\n字 '%.~\n(-"
+    },
+    {
+      "input": "B2~汉あ)(日(/ #あ\nBA1日",
+      "spacing": "B2~汉あ)(日 (/ #あ\nBA1 日",
+      "formatted": "B2~汉あ)(日 (/ #あ\nBA1 日"
+    },
+    {
+      "input": "~A:α\"α1)~)%'βA+aβα",
+      "spacing": "~A:α\"α1)~)%'βA+aβα",
+      "formatted": "~A:α\"α1)~)%'βA+aβα"
+    },
+    {
+      "input": "1日(汉😀日%A A%)~.😀#B-",
+      "spacing": "1 日 (汉😀日 % A A%)~.😀#B-",
+      "formatted": "1 日 (汉😀日 % A A%)~.😀#B-"
+    },
+    {
+      "input": "字-%汉 -字\n~日1汉β\n -あ2",
+      "spacing": "字 -% 汉 - 字\n~日 1 汉 β\n - あ 2",
+      "formatted": "字 -% 汉 - 字\n~日 1 汉 β\n - あ 2"
+    },
+    {
+      "input": "😀)1/😀a~2β-😀a \nあ#あ.",
+      "spacing": "😀) 1/😀a~2β-😀a \nあ #あ.",
+      "formatted": "😀) 1/😀a~2β-😀a \nあ #あ."
+    },
+    {
+      "input": "B2β2\".+A -あ/~2😀/:-",
+      "spacing": "B2β2\".+A - あ/~2😀/:-",
+      "formatted": "B2β2\".+A - あ/~2😀/:-"
+    },
+    {
+      "input": "字aB/あ\n:'%\n%A+\nB'~\n",
+      "spacing": "字 aB / あ\n:'%\n% A+\nB'~\n",
+      "formatted": "字 aB / あ\n:'%\n% A+\nB'~\n"
+    },
+    {
+      "input": "()+α aB- 日あ.\"汉(日1#",
+      "spacing": "()+α aB- 日あ.\" 汉 (日 1#",
+      "formatted": "()+α aB- 日あ.\" 汉 (日 1#"
+    },
+    {
+      "input": "1A%\n字.β'~'字):' .(汉",
+      "spacing": "1A%\n字.β'~' 字):' .(汉",
+      "formatted": "1A%\n字.β'~' 字):' .(汉"
+    },
+    {
+      "input": "(-1'%'(-😀a~- 汉 )1\n",
+      "spacing": "(-1'%'(-😀a~- 汉) 1\n",
+      "formatted": "(-1'%'(-😀a~- 汉) 1\n"
+    },
+    {
+      "input": "(#あ汉😀α字α\"-%2β2%\n字\n",
+      "spacing": "(# あ汉😀α 字 α\"-%2β2%\n字\n",
+      "formatted": "(# あ汉😀α 字 α\"-%2β2%\n字\n"
+    },
+    {
+      "input": "1#1)~aβ汉β/字A .あA(.",
+      "spacing": "1#1)~aβ 汉 β/字 A .あ A (.",
+      "formatted": "1#1)~aβ 汉 β/字 A .あ A (."
+    },
+    {
+      "input": "1Aあ#(日1a+汉(/:#字\n:2",
+      "spacing": "1A あ #(日 1a + 汉 (/:# 字\n:2",
+      "formatted": "1A あ #(日 1a + 汉 (/:# 字\n:2"
+    },
+    {
+      "input": "\"/~A字αβA+a%-1.1.あα",
+      "spacing": "\"/~A 字 αβA + a%-1.1. あ α",
+      "formatted": "\"/~A 字 αβA + a%-1.1. あ α"
+    },
+    {
+      "input": "+#😀.(A😀α A 汉:2\"#1日",
+      "spacing": "+#😀.(A😀α A 汉: 2\"#1 日",
+      "formatted": "+#😀.(A😀α A 汉: 2\"#1 日"
+    },
+    {
+      "input": "あ/~)+2字):\n+-あ/(2字\n",
+      "spacing": "あ/~)+2 字):\n+- あ/(2 字\n",
+      "formatted": "あ/~)+2 字):\n+- あ/(2 字\n"
+    },
+    {
+      "input": "+A%日(aβ-+/βαβ-あ/(a",
+      "spacing": "+A% 日 (aβ-+/βαβ- あ/(a",
+      "formatted": "+A% 日 (aβ-+/βαβ- あ/(a"
+    },
+    {
+      "input": " )%)😀'1/β-%日βαB汉~/",
+      "spacing": " )%)😀'1/β-% 日 βαB 汉~/",
+      "formatted": " )%)😀'1/β-% 日 βαB 汉~/"
+    },
+    {
+      "input": "+'~汉β#('%\nβ#😀)あ/:/",
+      "spacing": "+'~汉 β#('%\nβ#😀) あ/:/",
+      "formatted": "+'~汉 β#('%\nβ#😀) あ/:/"
+    },
+    {
+      "input": ":αβ#~.あ日β2(α%A字汉B\n",
+      "spacing": ":αβ#~.あ日 β2 (α% A 字汉 B\n",
+      "formatted": ":αβ#~.あ日 β2 (α% A 字汉 B\n"
+    },
+    {
+      "input": "%.%汉~A😀α%a%2%汉😀\nβ2",
+      "spacing": "%.% 汉~ A😀α% a%2% 汉😀\nβ2",
+      "formatted": "%.% 汉~ A😀α% a%2% 汉😀\nβ2"
+    },
+    {
+      "input": " 汉1α~2あa%'B2~/%2:/",
+      "spacing": " 汉 1α~2 あ a%'B2~/%2:/",
+      "formatted": " 汉 1α~2 あ a%'B2~/%2:/"
+    },
+    {
+      "input": ":日+\nB2Ba😀#+)~\n%-Bα",
+      "spacing": ":日 +\nB2Ba😀#+)~\n%-Bα",
+      "formatted": ":日 +\nB2Ba😀#+)~\n%-Bα"
+    },
+    {
+      "input": "B2~#1.😀)B2あa😀a%a~-",
+      "spacing": "B2~#1.😀) B2 あ a😀a% a~-",
+      "formatted": "B2~#1.😀) B2 あ a😀a% a~-"
+    },
+    {
+      "input": "%/ 汉+A()\"#%A+2(.%)",
+      "spacing": "%/ 汉 + A ()\"#% A + 2 (.%)",
+      "formatted": "%/ 汉 + A ()\"#% A + 2 (.%)"
+    },
+    {
+      "input": "BA\"#1# .~日字α a('+-",
+      "spacing": "BA\"#1# .~日字 α a ('+-",
+      "formatted": "BA\"#1# .~日字 α a ('+-"
+    },
+    {
+      "input": "β-+'1\n1)~日12😀)+2 α",
+      "spacing": "β-+'1\n1)~日 12😀)+2 α",
+      "formatted": "β-+'1\n1)~日 12😀)+2 α"
+    },
+    {
+      "input": "12β-%汉β日β#あ\nあ.~)~\n",
+      "spacing": "12β-% 汉 β 日 β# あ\nあ.~)~\n",
+      "formatted": "12β-% 汉 β 日 β# あ\nあ.~)~\n"
+    },
+    {
+      "input": "あ2:/1A%a /(汉(Aあ/β2",
+      "spacing": "あ 2:/1A% a /(汉 (A あ/β2",
+      "formatted": "あ 2:/1A% a /(汉 (A あ/β2"
+    },
+    {
+      "input": "B.B):'あ日1汉\"α1/1汉()",
+      "spacing": "B.B):' あ日 1 汉 \"α1 / 1 汉 ()",
+      "formatted": "B.B):' あ日 1 汉 \"α1 / 1 汉 ()"
+    },
+    {
+      "input": "\"'(.:#(汉~日B.字2字日%#",
+      "spacing": "\"'(.:#(汉~ 日 B. 字 2 字日 %#",
+      "formatted": "\"'(.:#(汉~ 日 B. 字 2 字日 %#"
+    },
+    {
+      "input": "B2(a1#1)~/Baあ'字日😀.",
+      "spacing": "B2 (a1#1)~/Ba あ ' 字日😀.",
+      "formatted": "B2 (a1#1)~/Ba あ ' 字日😀."
+    },
+    {
+      "input": "1a字日β)~日😀.:Aあ汉字/:2",
+      "spacing": "1a 字日 β)~日😀.:A あ汉字/:2",
+      "formatted": "1a 字日 β)~日😀.:A あ汉字/:2"
+    },
+    {
+      "input": "1-あ/:日(a\".('1)B\n:A",
+      "spacing": "1 - あ/:日 (a\".('1) B\n:A",
+      "formatted": "1 - あ/:日 (a\".('1) B\n:A"
+    },
+    {
+      "input": "1\nあ'β'😀/あAβ2\"'😀AB'",
+      "spacing": "1\nあ 'β'😀/あ Aβ2\"'😀AB'",
+      "formatted": "1\nあ 'β'😀/あ Aβ2\"'😀AB'"
+    },
+    {
+      "input": "(#あαβ/(-あ.%'字.B日β#",
+      "spacing": "(# あ αβ/(- あ.%' 字.B 日 β#",
+      "formatted": "(# あ αβ/(- あ.%' 字.B 日 β#"
+    },
+    {
+      "input": "1#あα😀#\".\"#~.~α -字\n",
+      "spacing": "1# あ α😀#\".\"#~.~α - 字\n",
+      "formatted": "1# あ α😀#\".\"#~.~α - 字\n"
+    },
+    {
+      "input": "B#😀.+α .B/字'\"'あA(a",
+      "spacing": "B#😀.+α .B / 字 '\"' あ A (a",
+      "formatted": "B#😀.+α .B / 字 '\"' あ A (a"
+    },
+    {
+      "input": "~a:a:) )あa1日(aβ-:汉",
+      "spacing": "~a:a:) ) あ a1 日 (aβ-:汉",
+      "formatted": "~a:a:) ) あ a1 日 (aβ-:汉"
+    },
+    {
+      "input": "字日 汉+-~\nβ2%-(日😀\nβ)",
+      "spacing": "字日 汉 +-~\nβ2%-(日😀\nβ)",
+      "formatted": "字日 汉 +-~\nβ2%-(日😀\nβ)"
+    },
+    {
+      "input": "字-あ汉\")1汉 'B#β) 2%\n",
+      "spacing": "字 - あ汉 \") 1 汉 'B#β) 2%\n",
+      "formatted": "字 - あ汉 \") 1 汉 'B#β) 2%\n"
+    },
+    {
+      "input": "あa1日B-B#%-%\nB日あ#~'",
+      "spacing": "あ a1 日 B - B#%-%\nB 日あ #~'",
+      "formatted": "あ a1 日 B - B#%-%\nB 日あ #~'"
+    },
+    {
+      "input": "%\nあ2字日:A(汉字-あ#:2(日",
+      "spacing": "%\nあ 2 字日: A (汉字 - あ #:2 (日",
+      "formatted": "%\nあ 2 字日: A (汉字 - あ #:2 (日"
+    },
+    {
+      "input": "βαB.😀A\"#字.~\n%/B-\")",
+      "spacing": "βαB.😀A\"# 字.~\n%/B-\")",
+      "formatted": "βαB.😀A\"# 字.~\n%/B-\")"
+    },
+    {
+      "input": "βA字a:汉あ-%日😀A1'('+α",
+      "spacing": "βA 字 a: 汉あ -% 日😀A1'('+α",
+      "formatted": "βA 字 a: 汉あ -% 日😀A1'('+α"
+    },
+    {
+      "input": "%a1汉😀/(\n:α1汉βAβA😀/",
+      "spacing": "% a1 汉😀/(\n:α1 汉 βAβA😀/",
+      "formatted": "% a1 汉😀/(\n:α1 汉 βAβA😀/"
+    },
+    {
+      "input": "1)+日 a:2😀\n字-あα:'字α",
+      "spacing": "1)+ 日 a:2😀\n字 - あ α:' 字 α",
+      "formatted": "1)+ 日 a:2😀\n字 - あ α:' 字 α"
+    },
+    {
+      "input": ":'1. 2😀汉%\n1A(2:/~#",
+      "spacing": ":'1. 2😀汉 %\n1A (2:/~#",
+      "formatted": ":'1. 2😀汉 %\n1A (2:/~#"
+    },
+    {
+      "input": "BA字aB汉~a%αβ2:/\"2:'",
+      "spacing": "BA 字 aB 汉~ a%αβ2:/\"2:'",
+      "formatted": "BA 字 aB 汉~ a%αβ2:/\"2:'"
+    },
+    {
+      "input": "1α #B)字#%) '字- \n:.",
+      "spacing": "1α #B) 字 #%) ' 字 - \n:.",
+      "formatted": "1α #B) 字 #%) ' 字 - \n:."
+    },
+    {
+      "input": "(日:α字日字α\"a+2+#Ba .",
+      "spacing": "(日:α 字日字 α\"a + 2+#Ba .",
+      "formatted": "(日:α 字日字 α\"a + 2+#Ba ."
+    },
+    {
+      "input": "字)1#~)B汉~21αβ\n A\"'",
+      "spacing": "字) 1#~) B 汉~ 21αβ\n A\"'",
+      "formatted": "字) 1#~) B 汉~ 21αβ\n A\"'"
+    },
+    {
+      "input": "1\n~'あ#😀A(2😀)😀汉😀\n+\n",
+      "spacing": "1\n~' あ #😀A (2😀)😀汉😀\n+\n",
+      "formatted": "1\n~' あ #😀A (2😀)😀汉😀\n+\n"
+    },
+    {
+      "input": "\"-1)~汉(2 .():\n α😀a",
+      "spacing": "\"-1)~汉 (2 .():\n α😀a",
+      "formatted": "\"-1)~汉 (2 .():\n α😀a"
+    },
+    {
+      "input": ":)B2 /~AB/%日B日1\n(#",
+      "spacing": ":) B2 /~AB/% 日 B 日 1\n(#",
+      "formatted": ":) B2 /~AB/% 日 B 日 1\n(#"
+    },
+    {
+      "input": "字a%日\"'😀/+汉 α:/ '%a",
+      "spacing": "字 a% 日 \"'😀/+ 汉 α:/ '% a",
+      "formatted": "字 a% 日 \"'😀/+ 汉 α:/ '% a"
+    },
+    {
+      "input": "+\nあ汉(a%)~2字)β.βα .",
+      "spacing": "+\nあ汉 (a%)~2 字)β.βα .",
+      "formatted": "+\nあ汉 (a%)~2 字)β.βα ."
+    },
+    {
+      "input": "~'😀/B) 'B'あα:a+.:#",
+      "spacing": "~'😀/B) 'B' あ α:a+.:#",
+      "formatted": "~'😀/B) 'B' あ α:a+.:#"
+    },
+    {
+      "input": "βαBA(/\"2(a\"#Bα+'~\n",
+      "spacing": "βαBA(/\"2(a\"#Bα+'~\n",
+      "formatted": "βαBA(/\"2(a\"#Bα+'~\n"
+    },
+    {
+      "input": "😀\nβ-:)あa~#字21. 2+#",
+      "spacing": "😀\nβ-:) あ a~# 字 21. 2+#",
+      "formatted": "😀\nβ-:) あ a~# 字 21. 2+#"
+    },
+    {
+      "input": "~21'β#😀日%日😀-+\nあ-字-",
+      "spacing": "~21'β#😀日 % 日😀-+\nあ - 字 -",
+      "formatted": "~21'β#😀日 % 日😀-+\nあ - 字 -"
+    },
+    {
+      "input": "B):汉()β2~α+)あ-:#βa",
+      "spacing": "B):汉 ()β2~α+) あ -:#βa",
+      "formatted": "B):汉 ()β2~α+) あ -:#βa"
+    },
+    {
+      "input": "字\nβ汉β)~.~#BA:α12(.",
+      "spacing": "字\nβ 汉 β)~.~#BA:α12 (.",
+      "formatted": "字\nβ 汉 β)~.~#BA:α12 (."
+    },
+    {
+      "input": "βα+)(-1-\"汉:/Baβ汉β-",
+      "spacing": "βα+)(-1-\" 汉:/Baβ 汉 β-",
+      "formatted": "βα+)(-1-\" 汉:/Baβ 汉 β-"
+    },
+    {
+      "input": "B'字'B\nβ-1a%21# #β-",
+      "spacing": "B'字'B\nβ-1a%21# #β-",
+      "formatted": "B'字'B\nβ-1a%21# #β-"
+    },
+    {
+      "input": "B-β/1.あ)あα%-+日😀'+#",
+      "spacing": "B-β/1. あ) あ α%-+ 日😀'+#",
+      "formatted": "B-β/1. あ) あ α%-+ 日😀'+#"
+    },
+    {
+      "input": ":a字)β日字2(汉😀/β/:α~/",
+      "spacing": ":a 字)β 日字 2 (汉😀/β/:α~/",
+      "formatted": ":a 字)β 日字 2 (汉😀/β/:α~/"
+    },
+    {
+      "input": "~#%/あ日(/ /BA αB-\"日",
+      "spacing": "~#%/あ日 (/ /BA αB-\" 日",
+      "formatted": "~#%/あ日 (/ /BA αB-\" 日"
+    },
+    {
+      "input": "\"a1.12あ#:日あ\n:/:汉\"'",
+      "spacing": "\"a1.12 あ #:日あ\n:/:汉 \"'",
+      "formatted": "\"a1.12 あ #:日あ\n:/:汉 \"'"
+    },
+    {
+      "input": "1#\".~α(.字\n(.\"#β\n1.",
+      "spacing": "1#\".~α(.字\n(.\"#β\n1.",
+      "formatted": "1#\".~α(.字\n(.\"#β\n1."
+    },
+    {
+      "input": "1'(Aβ2('😀α+/😀2 -:2",
+      "spacing": "1'(Aβ2('😀α+/😀2 -:2",
+      "formatted": "1'(Aβ2('😀α+/😀2 -:2"
+    },
+    {
+      "input": "😀日%汉(αBαあ\n字α~#Bα:-",
+      "spacing": "😀日 % 汉 (αBα あ\n字 α~#Bα:-",
+      "formatted": "😀日 % 汉 (αBα あ\n字 α~#Bα:-"
+    },
+    {
+      "input": "😀)😀日β汉\"#+)(A字- -βα",
+      "spacing": "😀)😀日 β 汉 \"#+)(A 字 - -βα",
+      "formatted": "😀)😀日 β 汉 \"#+)(A 字 - -βα"
+    },
+    {
+      "input": "😀.字日~α α:)\"/+'(-~α",
+      "spacing": "😀.字日~α α:)\"/+'(-~α",
+      "formatted": "😀.字日~α α:)\"/+'(-~α"
+    },
+    {
+      "input": " A+/(汉%'B-+' )\". -",
+      "spacing": " A+/(汉 %'B-+')\". -",
+      "formatted": " A+/(汉 %'B-+')\". -"
+    },
+    {
+      "input": "12+/ 汉β-😀α\"#B'~汉~)",
+      "spacing": "12+/ 汉 β-😀α\"#B'~汉~)",
+      "formatted": "12+/ 汉 β-😀α\"#B'~汉~)"
+    },
+    {
+      "input": "😀A😀αあ.あα+'%日1.~) #",
+      "spacing": "😀A😀α あ. あ α+'% 日 1.~) #",
+      "formatted": "😀A😀α あ. あ α+'% 日 1.~) #"
+    },
+    {
+      "input": "%汉😀.%汉~\n(-B汉:.β\n~)",
+      "spacing": "% 汉😀.% 汉~\n(-B 汉:.β\n~)",
+      "formatted": "% 汉😀.% 汉~\n(-B 汉:.β\n~)"
+    },
+    {
+      "input": ":日β.B-あ-(\n%AB'Bα:/",
+      "spacing": ":日 β.B- あ -(\n% AB'Bα:/",
+      "formatted": ":日 β.B- あ -(\n% AB'Bα:/"
+    },
+    {
+      "input": "字'BA 汉~.(-字日(21#:2",
+      "spacing": "字 'BA 汉~.(- 字日 (21#:2",
+      "formatted": "字 'BA 汉~.(- 字日 (21#:2"
+    },
+    {
+      "input": "B#1)B.あ)(α~-~#😀/~2",
+      "spacing": "B#1) B. あ)(α~-~#😀/~2",
+      "formatted": "B#1) B. あ)(α~-~#😀/~2"
+    },
+    {
+      "input": "~Aβ汉(2B\n😀\n😀':汉~aβ\n",
+      "spacing": "~Aβ 汉 (2B\n😀\n😀':汉~ aβ\n",
+      "formatted": "~Aβ 汉 (2B\n😀\n😀':汉~ aβ\n"
+    },
+    {
+      "input": "%a~/:\n+日βa1日あa~)😀\n",
+      "spacing": "% a~/:\n+ 日 βa1 日あ a~)😀\n",
+      "formatted": "% a~/:\n+ 日 βa1 日あ a~)😀\n"
+    },
+    {
+      "input": "😀-字'%汉B#:A\"日~汉 αβa",
+      "spacing": "😀- 字 '% 汉 B#:A\" 日~ 汉 αβa",
+      "formatted": "😀- 字 '% 汉 B#:A\" 日~ 汉 αβa"
+    },
+    {
+      "input": "Ba字':#βa~#β日字2あ日βα",
+      "spacing": "Ba 字 ':#βa~#β 日字 2 あ日 βα",
+      "formatted": "Ba 字 ':#βa~#β 日字 2 あ日 βα"
+    },
+    {
+      "input": " \n \n😀2字\n1)あ)1-😀a1a",
+      "spacing": " \n \n😀2 字\n1) あ) 1-😀a1a",
+      "formatted": " \n \n😀2 字\n1) あ) 1-😀a1a"
+    },
+    {
+      "input": "%-(\n(#%/~A%汉:日あ#字汉",
+      "spacing": "%-(\n(#%/~A% 汉: 日あ #字汉",
+      "formatted": "%-(\n(#%/~A% 汉: 日あ #字汉"
+    },
+    {
+      "input": ":.:α字/+汉~汉~)1α%A\"α",
+      "spacing": ":.:α 字/+ 汉~ 汉~) 1α% A\"α",
+      "formatted": ":.:α 字/+ 汉~ 汉~) 1α% A\"α"
+    },
+    {
+      "input": "字.β汉\"-😀\n+αβ/あ2%-\"日",
+      "spacing": "字.β 汉 \"-😀\n+αβ/あ 2%-\" 日",
+      "formatted": "字.β 汉 \"-😀\n+αβ/あ 2%-\" 日"
+    },
+    {
+      "input": "+a1汉(日B#\"汉:日%-12 )",
+      "spacing": "+a1 汉 (日 B#\" 汉: 日 %-12)",
+      "formatted": "+a1 汉 (日 B#\" 汉: 日 %-12)"
+    },
+    {
+      "input": "字汉\")B- -B)β-B) '+-",
+      "spacing": "字汉 \") B- -B)β-B) '+-",
+      "formatted": "字汉 \") B- -B)β-B) '+-"
+    },
+    {
+      "input": "字)(\n\"AB\n%.\"\n~a字A1-",
+      "spacing": "字)(\n\"AB\n%.\"\n~a 字 A1-",
+      "formatted": "字)(\n\"AB\n%.\"\n~a 字 A1-"
+    },
+    {
+      "input": "~) 汉βA()~A('1#1aβ2",
+      "spacing": "~) 汉 βA ()~A ('1#1aβ2",
+      "formatted": "~) 汉 βA ()~A ('1#1aβ2"
+    },
+    {
+      "input": "😀\n\"aβ汉:-1\n😀α%.~日β2",
+      "spacing": "😀\n\"aβ 汉:-1\n😀α%.~日 β2",
+      "formatted": "😀\n\"aβ 汉:-1\n😀α%.~日 β2"
+    },
+    {
+      "input": "β.1\n:-~α😀a\"'😀.字\nB-",
+      "spacing": "β.1\n:-~α😀a\"'😀.字\nB-",
+      "formatted": "β.1\n:-~α😀a\"'😀.字\nB-"
+    },
+    {
+      "input": "%日\"α:.(\nBA -%'😀a~/",
+      "spacing": "% 日 \"α:.(\nBA -%'😀a~/",
+      "formatted": "% 日 \"α:.(\nBA -%'😀a~/"
+    },
+    {
+      "input": "~汉1汉1#字#あ#あ. )\"A(α",
+      "spacing": "~汉 1 汉 1# 字 #あ# あ. )\"A (α",
+      "formatted": "~汉 1 汉 1# 字 #あ# あ. )\"A (α"
+    },
+    {
+      "input": ":日1)字2βa+日:汉\"/~-1日",
+      "spacing": ":日 1) 字 2βa+ 日: 汉 \"/~-1 日",
+      "formatted": ":日 1) 字 2βa+ 日: 汉 \"/~-1 日"
+    },
+    {
+      "input": ":a字21\n字A 日あ)~.β日%'",
+      "spacing": ":a 字 21\n字 A 日あ)~.β 日 %'",
+      "formatted": ":a 字 21\n字 A 日あ)~.β 日 %'"
+    },
+    {
+      "input": "~a%'~A1A(A%日:2β2+α",
+      "spacing": "~a%'~A1A (A% 日: 2β2+α",
+      "formatted": "~a%'~A1A (A% 日: 2β2+α"
+    },
+    {
+      "input": "%aβ-1日 /1\n字A\".%#😀-",
+      "spacing": "% aβ-1 日 /1\n字 A\".%#😀-",
+      "formatted": "% aβ-1 日 /1\n字 A\".%#😀-"
+    },
+    {
+      "input": "字Aβ汉\"A\"2あ日あα+汉字\n😀2",
+      "spacing": "字 Aβ 汉 \"A\"2 あ日あ α+ 汉字\n😀2",
+      "formatted": "字 Aβ 汉 \"A\"2 あ日あ α+ 汉字\n😀2"
+    },
+    {
+      "input": "Ba%a\"#B-字-1-😀.%A\"日",
+      "spacing": "Ba% a\"#B- 字 - 1-😀.% A\" 日",
+      "formatted": "Ba% a\"#B- 字 - 1-😀.% A\" 日"
+    },
+    {
+      "input": "~\n:'あ.%汉()~'()あ-1日",
+      "spacing": "~\n:' あ.% 汉 ()~'() あ - 1 日",
+      "formatted": "~\n:' あ.% 汉 ()~'() あ - 1 日"
+    },
+    {
+      "input": "\"A\"'😀':'あ日:α字aβ2~/",
+      "spacing": "\"A\"'😀':' あ日:α 字 aβ2~/",
+      "formatted": "\"A\"'😀':' あ日:α 字 aβ2~/"
+    },
+    {
+      "input": "1a字)%2 日β日あ-:日\"\n\"#",
+      "spacing": "1a 字)%2 日 β 日あ -:日 \"\n\"#",
+      "formatted": "1a 字)%2 日 β 日あ -:日 \"\n\"#"
+    },
+    {
+      "input": "βA\"日\"\n+A~)1A\")~日βα",
+      "spacing": "βA\"日\"\n+A~) 1A\")~日 βα",
+      "formatted": "βA\"日\"\n+A~) 1A\")~日 βα"
+    },
+    {
+      "input": "%#~2 -\"/1)+α(aβ\n()",
+      "spacing": "%#~2 -\"/1)+α(aβ\n()",
+      "formatted": "%#~2 -\"/1)+α(aβ\n()"
+    },
+    {
+      "input": "😀日:\nB'\"\n:α\"/+/1A😀-",
+      "spacing": "😀日:\nB'\"\n:α\"/+/1A😀-",
+      "formatted": "😀日:\nB'\"\n:α\"/+/1A😀-"
+    },
+    {
+      "input": "字日\"A字aあ'β/βaあ2字.:汉",
+      "spacing": "字日 \"A 字 a あ 'β/βa あ 2 字.:汉",
+      "formatted": "字日 \"A 字 a あ 'β/βa あ 2 字.:汉"
+    },
+    {
+      "input": "12😀aあA('1\n1aBA+\n%'",
+      "spacing": "12😀a あ A ('1\n1aBA+\n%'",
+      "formatted": "12😀a あ A ('1\n1aBA+\n%'"
+    },
+    {
+      "input": "%a😀)(.1α字\n+\n字日Bα😀2",
+      "spacing": "% a😀)(.1α 字\n+\n字日 Bα😀2",
+      "formatted": "% a😀)(.1α 字\n+\n字日 Bα😀2"
+    },
+    {
+      "input": "+-\"汉%'+A😀aあ-()βA字)",
+      "spacing": "+-\" 汉 %'+A😀a あ -()βA 字)",
+      "formatted": "+-\" 汉 %'+A😀a あ -()βA 字)"
+    },
+    {
+      "input": "B.%#+)字a%.😀'~'(日字2",
+      "spacing": "B.%#+) 字 a%.😀'~'(日字 2",
+      "formatted": "B.%#+) 字 a%.😀'~'(日字 2"
+    },
+    {
+      "input": "字aBAβA -1a+a+'%a~α",
+      "spacing": "字 aBAβA -1a + a+'% a~α",
+      "formatted": "字 aBAβA -1a + a+'% a~α"
+    },
+    {
+      "input": "~A()\"#:A\"/ .あ2字'%a",
+      "spacing": "~A ()\"#:A\"/ .あ 2 字 '% a",
+      "formatted": "~A ()\"#:A\"/ .あ 2 字 '% a"
+    },
+    {
+      "input": "()(2B#~A α(α%\n1a:/",
+      "spacing": "()(2B#~A α(α%\n1a:/",
+      "formatted": "()(2B#~A α(α%\n1a:/"
+    },
+    {
+      "input": "+汉1.~\nあ/あ.+/~2\"2😀A",
+      "spacing": "+ 汉 1.~\nあ/あ.+/~2\"2😀A",
+      "formatted": "+ 汉 1.~\nあ/あ.+/~2\"2😀A"
+    },
+    {
+      "input": "%\n(/\"\n😀aB2+日字):.B/",
+      "spacing": "%\n(/\"\n😀aB2 + 日字):.B/",
+      "formatted": "%\n(/\"\n😀aB2 + 日字):.B/"
+    },
+    {
+      "input": "+'\"/あ#+)~.\"'字#β-:\n",
+      "spacing": "+'\"/あ #+)~.\"' 字 #β-:\n",
+      "formatted": "+'\"/あ #+)~.\"' 字 #β-:\n"
+    },
+    {
+      "input": "~)β日 2B-~#\"/字)\"2 A",
+      "spacing": "~)β 日 2B-~#\"/字)\"2 A",
+      "formatted": "~)β 日 2B-~#\"/字)\"2 A"
+    },
+    {
+      "input": "(#+α 汉~汉B-βαあ汉%.あ/",
+      "spacing": "(#+α 汉~ 汉 B-βα あ汉 %.あ/",
+      "formatted": "(#+α 汉~ 汉 B-βα あ汉 %.あ/"
+    },
+    {
+      "input": "β日 Aβ汉%-😀'😀/~/\"#1#",
+      "spacing": "β 日 Aβ 汉 %-😀'😀/~/\"#1#",
+      "formatted": "β 日 Aβ 汉 %-😀'😀/~/\"#1#"
+    },
+    {
+      "input": "%.βα+\n%日1/β-:.字a~α",
+      "spacing": "%.βα+\n% 日 1/β-:.字 a~α",
+      "formatted": "%.βα+\n% 日 1/β-:.字 a~α"
+    },
+    {
+      "input": ":- a(A αあ2 日BA字'~#",
+      "spacing": ":- a (A α あ 2 日 BA 字 '~#",
+      "formatted": ":- a (A α あ 2 日 BA 字 '~#"
+    },
+    {
+      "input": "\"#B\nB- a字A1A%)字a字a",
+      "spacing": "\"#B\nB- a 字 A1A%) 字 a 字 a",
+      "formatted": "\"#B\nB- a 字 A1A%) 字 a 字 a"
+    },
+    {
+      "input": "B)あ'+aB日😀\n α('字'%\n",
+      "spacing": "B) あ '+aB 日😀\n α('字'%\n",
+      "formatted": "B) あ '+aB 日😀\n α('字'%\n"
+    },
+    {
+      "input": "\"A%2β'\"2\".字α #あαβα",
+      "spacing": "\"A%2β'\"2\".字 α #あ αβα",
+      "formatted": "\"A%2β'\"2\".字 α #あ αβα"
+    },
+    {
+      "input": "β)B汉:#β汉+aβ-+/\"'%)",
+      "spacing": "β) B 汉:#β 汉 + aβ-+/\"'%)",
+      "formatted": "β) B 汉:#β 汉 + aβ-+/\"'%)"
+    },
+    {
+      "input": "字'Baあ\nBAあ)βAあ#B汉1'",
+      "spacing": "字 'Ba あ\nBA あ)βA あ #B 汉 1'",
+      "formatted": "字 'Ba あ\nBA あ)βA あ #B 汉 1'"
+    },
+    {
+      "input": "β.β.:aβa\"A😀A~日😀-あ日",
+      "spacing": "β.β.:aβa\"A😀A~日😀- あ日",
+      "formatted": "β.β.:aβa\"A😀A~日😀- あ日"
+    },
+    {
+      "input": " )%日%汉(汉:. -字-B)%a",
+      "spacing": " )% 日 % 汉 (汉:. - 字 - B)% a",
+      "formatted": " )% 日 % 汉 (汉:. - 字 - B)% a"
+    },
+    {
+      "input": "+.あ-β/\"α+a+a:日\"'\")",
+      "spacing": "+.あ -β/\"α+a + a: 日\"'\")",
+      "formatted": "+.あ -β/\"α+a + a: 日\"'\")"
+    },
+    {
+      "input": "1-1-😀-+':A+2B\n😀'字/",
+      "spacing": "1-1-😀-+':A + 2B\n😀' 字/",
+      "formatted": "1-1-😀-+':A + 2B\n😀' 字/"
+    },
+    {
+      "input": "字)1/12~\n '\"A+'~日B汉",
+      "spacing": "字) 1 / 12~\n '\"A+'~日 B 汉",
+      "formatted": "字) 1 / 12~\n '\"A+'~日 B 汉"
+    },
+    {
+      "input": " \n+':A1A .+aB-(AB日",
+      "spacing": " \n+':A1A .+aB-(AB 日",
+      "formatted": " \n+':A1A .+aB-(AB 日"
+    },
+    {
+      "input": "B汉βa:.~)字.B汉あ汉あ)あ汉",
+      "spacing": "B 汉 βa:.~) 字.B 汉あ汉あ) あ汉",
+      "formatted": "B 汉 βa:.~) 字.B 汉あ汉あ) あ汉"
+    },
+    {
+      "input": " ABa(α1- .あ日あ'(\n字/",
+      "spacing": " ABa (α1- .あ日あ '(\n字/",
+      "formatted": " ABa (α1- .あ日あ '(\n字/"
+    },
+    {
+      "input": "字#あ/('B汉 '😀/:A+.😀A",
+      "spacing": "字#あ/('B 汉 '😀/:A+.😀A",
+      "formatted": "字#あ/('B 汉 '😀/:A+.😀A"
+    },
+    {
+      "input": "字)あ日β2😀α(a%日B汉β#字A",
+      "spacing": "字) あ日 β2😀α(a% 日 B 汉 β# 字 A",
+      "formatted": "字) あ日 β2😀α(a% 日 B 汉 β# 字 A"
+    },
+    {
+      "input": "😀日%.字):)1.+汉 -1汉B日",
+      "spacing": "😀日 %.字):) 1.+ 汉 -1 汉 B 日",
+      "formatted": "😀日 %.字):) 1.+ 汉 -1 汉 B 日"
+    },
+    {
+      "input": "あ汉(.()字.+'あ-β\n+日βα",
+      "spacing": "あ汉 (.() 字.+' あ -β\n+ 日 βα",
+      "formatted": "あ汉 (.() 字.+' あ -β\n+ 日 βα"
+    },
+    {
+      "input": "字'あ2字汉😀日😀'😀-\"\n+-+汉",
+      "spacing": "字 ' あ 2 字汉😀日😀'😀-\"\n+-+ 汉",
+      "formatted": "字 ' あ 2 字汉😀日😀'😀-\"\n+-+ 汉"
+    },
+    {
+      "input": "1日あ-あ.😀αB)1\n('あ':a",
+      "spacing": "1 日あ - あ.😀αB) 1\n('あ':a",
+      "formatted": "1 日あ - あ.😀αB) 1\n('あ':a"
+    },
+    {
+      "input": "~/\"Aあ#あa~/βa1Aあa #",
+      "spacing": "~/\"A あ#あ a~/βa1A あ a #",
+      "formatted": "~/\"A あ#あ a~/βa1A あ a #"
+    },
+    {
+      "input": "😀αB#1-~' 212:)~A:)",
+      "spacing": "😀αB#1-~' 212:)~A:)",
+      "formatted": "😀αB#1-~' 212:)~A:)"
+    },
+    {
+      "input": "1)1-β\n%α+日字A ):.1'",
+      "spacing": "1) 1-β\n%α+ 日字 A ):.1'",
+      "formatted": "1) 1-β\n%α+ 日字 A ):.1'"
+    },
+    {
+      "input": " #%汉:#あ'😀A1a😀.%αβα",
+      "spacing": " #% 汉:# あ '😀A1a😀.%αβα",
+      "formatted": " #% 汉:# あ '😀A1a😀.%αβα"
+    },
+    {
+      "input": "~α:aβ'😀αβ-字α+a\"A\"-",
+      "spacing": "~α:aβ'😀αβ- 字 α+a\"A\"-",
+      "formatted": "~α:aβ'😀αβ- 字 α+a\"A\"-"
+    },
+    {
+      "input": " 汉1α1\n字/あA%\n('あ2字-",
+      "spacing": " 汉 1α1\n字 / あ A%\n(' あ 2 字 -",
+      "formatted": " 汉 1α1\n字 / あ A%\n(' あ 2 字 -"
+    },
+    {
+      "input": "(αB日あ\n:.😀A+AβAあ'B2",
+      "spacing": "(αB 日あ\n:.😀A + AβA あ 'B2",
+      "formatted": "(αB 日あ\n:.😀A + AβA あ 'B2"
+    },
+    {
+      "input": ":日😀\n+#+# 日😀2%\nB\nB汉",
+      "spacing": ":日😀\n+#+# 日😀2%\nB\nB 汉",
+      "formatted": ":日😀\n+#+# 日😀2%\nB\nB 汉"
+    },
+    {
+      "input": "1) A+汉1)β\n(日:Aβ\n😀a",
+      "spacing": "1) A+ 汉 1)β\n(日: Aβ\n😀a",
+      "formatted": "1) A+ 汉 1)β\n(日: Aβ\n😀a"
+    },
+    {
+      "input": "+\n😀/~.%) .(':2\"日~)",
+      "spacing": "+\n😀/~.%) .(':2\" 日~)",
+      "formatted": "+\n😀/~.%) .(':2\" 日~)"
+    },
+    {
+      "input": "+日あ2β#1'あA%\n\"A A~α",
+      "spacing": "+ 日あ 2β#1' あ A%\n\"A A~α",
+      "formatted": "+ 日あ 2β#1' あ A%\n\"A A~α"
+    },
+    {
+      "input": "~.1aあa~# .β)%.+'Ba",
+      "spacing": "~.1a あ a~# .β)%.+'Ba",
+      "formatted": "~.1a あ a~# .β)%.+'Ba"
+    },
+    {
+      "input": "β-()+/1'%日\"日あ\n1A1日",
+      "spacing": "β-()+/1'% 日 \" 日あ\n1A1 日",
+      "formatted": "β-()+/1'% 日 \" 日あ\n1A1 日"
+    },
+    {
+      "input": "%'字-1A~a%' 日β. \n😀A",
+      "spacing": "%' 字 - 1A~a%' 日 β. \n😀A",
+      "formatted": "%' 字 - 1A~a%' 日 β. \n😀A"
+    },
+    {
+      "input": "~2:日%'+.:-Ba\"\n /:A",
+      "spacing": "~2: 日 %'+.:-Ba\"\n /:A",
+      "formatted": "~2: 日 %'+.:-Ba\"\n /:A"
+    },
+    {
+      "input": "\"\n~2😀日%/%/(/😀αあa A",
+      "spacing": "\"\n~2😀日 %/%/(/😀α あ a A",
+      "formatted": "\"\n~2😀日 %/%/(/😀α あ a A"
+    },
+    {
+      "input": "BaB':'あaあ日\"#字αβ'1#",
+      "spacing": "BaB':' あ a あ日 \"# 字 αβ'1#",
+      "formatted": "BaB':' あ a あ日 \"# 字 αβ'1#"
+    },
+    {
+      "input": "字\n:#+-%汉+\nあ.1'B2 '",
+      "spacing": "字\n:#+-% 汉 +\nあ.1'B2 '",
+      "formatted": "字\n:#+-% 汉 +\nあ.1'B2 '"
+    },
+    {
+      "input": "%.字α~汉βa(.(\n\"-(汉\"2",
+      "spacing": "%.字 α~汉 βa (.(\n\"-(汉\" 2",
+      "formatted": "%.字 α~汉 βa (.(\n\"-(汉\" 2"
+    },
+    {
+      "input": "\"\n~\n%\n😀.()字-あ汉字.+/",
+      "spacing": "\"\n~\n%\n😀.() 字 - あ汉字.+/",
+      "formatted": "\"\n~\n%\n😀.() 字 - あ汉字.+/"
+    },
+    {
+      "input": "(α字.字汉%汉 2~A😀日β#β)",
+      "spacing": "(α 字. 字汉 % 汉 2~A😀日 β#β)",
+      "formatted": "(α 字. 字汉 % 汉 2~A😀日 β#β)"
+    },
+    {
+      "input": "字日😀a%#字α:)B汉(#%2%2",
+      "spacing": "字日😀a%# 字 α:) B 汉 (#%2%2",
+      "formatted": "字日😀a%# 字 α:) B 汉 (#%2%2"
+    },
+    {
+      "input": "%αあ):/Ba()+'1日1/ #",
+      "spacing": "%α あ):/Ba ()+'1 日 1/ #",
+      "formatted": "%α あ):/Ba ()+'1 日 1/ #"
+    },
+    {
+      "input": "\"日字2β#~/😀-(日字.字/+#",
+      "spacing": "\" 日字 2β#~/😀-(日字. 字/+#",
+      "formatted": "\" 日字 2β#~/😀-(日字. 字/+#"
+    },
+    {
+      "input": "~A+汉%a\"aあ)βαβ/%AB'",
+      "spacing": "~A+ 汉 % a\"a あ)βαβ/% AB'",
+      "formatted": "~A+ 汉 % a\"a あ)βαβ/% AB'"
+    },
+    {
+      "input": " .😀\n+2B/~汉\"-~日字-%/",
+      "spacing": " .😀\n+2B/~汉 \"-~日字 -%/",
+      "formatted": " .😀\n+2B/~汉 \"-~日字 -%/"
+    },
+    {
+      "input": "(.%\n+/ . )(aBα字)(#",
+      "spacing": "(.%\n+/ .)(aBα 字)(#",
+      "formatted": "(.%\n+/ .)(aBα 字)(#"
+    },
+    {
+      "input": "(#😀日\"A('β/:a~\n1α1\n",
+      "spacing": "(#😀日 \"A ('β/:a~\n1α1\n",
+      "formatted": "(#😀日 \"A ('β/:a~\n1α1\n"
+    },
+    {
+      "input": "1a(2😀#%a字'~汉%α A1a",
+      "spacing": "1a (2😀#% a 字 '~汉 %α A1a",
+      "formatted": "1a (2😀#% a 字 '~汉 %α A1a"
+    },
+    {
+      "input": "1汉%α+汉~.%2()1aB\n~\n",
+      "spacing": "1 汉 %α+ 汉~.%2 () 1aB\n~\n",
+      "formatted": "1 汉 %α+ 汉~.%2 () 1aB\n~\n"
+    }
+  ]
+}

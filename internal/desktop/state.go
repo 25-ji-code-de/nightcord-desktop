@@ -274,10 +274,13 @@ func (a *desktop) send(text string) bool {
 	}
 	trigger := detectAI(text)
 	if trigger.persona == "" {
-		text = outgoingStamp.ReplaceAllString(text, "[stamp:${1}]")
+		text = formatOutgoingMessage(text)
 		prefix := a.roleplayEncode("")
 		if utf16Length(text)+utf16Length(prefix) > 256 {
-			a.connectionError = "角色前缀计入 256 字符上限，请缩短后重试。"
+			a.connectionError = "格式化后的消息超过 256 字符，请缩短后重试。"
+			if prefix != "" {
+				a.connectionError = "角色前缀计入 256 字符上限，请缩短后重试。"
+			}
 			return false
 		}
 		text = a.roleplayEncode(text)
