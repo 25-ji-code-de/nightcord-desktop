@@ -335,3 +335,5 @@ go test ./internal/desktop -run 'Test.*Spacing|Test.*Reply.*Oracle|TestMainNotic
 查看器和头像捕获需要先生成本机 PNG：先运行 `TestImageViewerMainLayoutAndCapture` 或 `TestProfileAvatarMainCapture` 并设置 `NIGHTCORD_CAPTURE_DIR`，再运行相应 `capture-image-viewer.mjs`／`capture-profile-avatars.mjs`；输出的网页目录必须与原生目录同级。夹具图片不包含真实用户素材。
 
 完整竞态在软件绘制大量窗口时可能超过 Go 默认 10 分钟，应设置 `-timeout=20m`。本轮完整竞态覆盖到 `b29a6c0` 的 1,048 个测试及子用例，之后私信选中、错误布局和提醒刷新使用相应专项竞态及最终全量普通测试验证；不将中途停止的旧修订运行或默认超时记为通过。Windows 主程序与测试程序为交叉编译验证，不能替代 Windows／DPI／输入法或媒体设备验收。
+
+参考校验以固定完整提交和干净源码为准；远端 `origin/main` 在 fetch 后前进不会改变基准，也不会阻止旧固定提交的复现。若要改用新基准，必须显式更新校验和核对报告，本轮没有这样做。
