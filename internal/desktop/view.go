@@ -2,7 +2,6 @@ package desktop
 
 import (
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -463,11 +462,20 @@ func (a *desktop) avatar(c *ui.Context, m member, size float32) {
 }
 
 func (a *desktop) avatarText(c *ui.Context, m member, size, fontSize float32) {
-	if strings.HasPrefix(m.profile.AvatarURL, "https://") {
-		netimage.Image(c, m.profile.AvatarURL, netimage.Options{MaxSide: 256}).Size(size, size).Shrink(0).Radius(a.radius(size / 2))
-		return
+	if source := safeAvatarURL(m.profile.AvatarURL); source != "" {
+		src, err := netimage.Load(c, source, netimage.Options{MaxSide: 256})
+		if src != nil {
+			ui.Image(c, src).Label("图片头像 "+m.name).Role(ui.RoleImage).Fit(ui.Cover).Size(size, size).Shrink(0).Radius(a.radius(size / 2))
+			return
+		}
+		if err == nil {
+			ui.Box(c).Label("加载头像 "+m.name).Role(ui.RoleImage).Size(size, size).Shrink(0).Radius(a.radius(size / 2)).Background(m.color)
+			return
+		}
+		// Main restores the text avatar on failure. Loading a new URL cannot
+		// apply an earlier URL's failure to that new profile.
 	}
-	ui.Box(c).Size(size, size).Shrink(0).Radius(a.radius(size / 2)).Background(m.color).Center().Children(func() {
+	ui.Box(c).Label("文字头像 "+m.name).Role(ui.RoleImage).Size(size, size).Shrink(0).Radius(a.radius(size / 2)).Background(m.color).Center().Children(func() {
 		ui.Text(c, m.initial).FontSize(fontSize).FontWeight(600).TextColor(ui.Hex("#FFFFFF"))
 	})
 }

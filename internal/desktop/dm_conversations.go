@@ -131,7 +131,7 @@ func (a *desktop) dmConversationList(c *ui.Context, compact bool) {
 				}
 				b.Children(func() {
 					ui.Row(c).FillWidth().Gap(10).AlignItems(ui.Center).Children(func() {
-						m := memberFor(serverUser{ID: cv.Peer.ID, Name: cv.Peer.DisplayName})
+						m := memberFor(cv.Peer.serverUser())
 						ui.Box(c).Size(36, 36).Shrink(0).Children(func() { a.avatar(c, m, 36) })
 						ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
 							ui.Text(c, m.name).FontSize(14).FontWeight(600).SingleLine().MaxWidthPercent(100)

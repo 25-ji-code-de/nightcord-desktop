@@ -2,6 +2,7 @@ package desktop
 
 import (
 	"github.com/egoist/mygo/ui"
+	"strings"
 	"time"
 )
 
@@ -13,6 +14,15 @@ type profileViewState struct {
 	identity                               bool
 	nameOpen, nameWasOpen                  bool
 	name, nameError, nameOwner, nameServer string
+}
+
+// Match main's HTTPS-only, credential-free profile image policy.
+func safeAvatarURL(raw string) string {
+	source, err := browserURL(raw)
+	if err != nil || !strings.HasPrefix(source, "https://") {
+		return ""
+	}
+	return source
 }
 
 // Keep refreshed presentation separate from immutable protocol session bindings.

@@ -136,8 +136,7 @@ func (a *desktop) messageAlertReasons(m message) []string {
 	body := alertLiterals.ReplaceAllString(m.body, "")
 	ids, all := a.messageMentions(body)
 	if !a.devFeatures && a.managedChat.auth != nil {
-		profile := a.managedChat.auth.profile
-		local := &desktop{members: []member{memberFor(serverUser{ID: profile.ID, Name: profile.DisplayName})}}
+		local := &desktop{members: []member{a.accountMember()}}
 		ids, all = local.messageMentions(body)
 	}
 	// Stored bindings preserve identity across display-name changes. Literal
@@ -488,7 +487,7 @@ func (a *desktop) managedMessageAlertWithHistory(m managedMessage, history []man
 	if len(d.messages) > 0 && m.Seq <= d.messages[len(d.messages)-1].Seq {
 		return
 	}
-	local := &desktop{members: []member{memberFor(serverUser{ID: d.auth.profile.ID, Name: d.auth.profile.DisplayName})}}
+	local := &desktop{members: []member{a.accountMember()}}
 	for _, old := range history {
 		local.messages = append(local.messages, message{id: int(old.Seq), author: member{id: old.SenderID}, body: old.Text})
 	}

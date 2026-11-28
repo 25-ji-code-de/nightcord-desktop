@@ -132,7 +132,7 @@ func (a *desktop) mainDMThread(c *ui.Context, compact bool) {
 		if compact {
 			a.dmIcon(c, "返回会话列表", "format-chevron-left").OnClick(func() { a.showDMList(d.filter) })
 		}
-		a.avatar(c, memberFor(serverUser{ID: cv.Peer.ID, Name: cv.Peer.DisplayName}), 28)
+		a.avatar(c, memberFor(cv.Peer.serverUser()), 28)
 		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 			title := ui.Text(c, cv.Peer.DisplayName).Label("私信会话标题").TabStop(false).FontSize(a.mobileSize(14, 15)).FontWeight(600).SingleLine()
 			if d.focusThread {

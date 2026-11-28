@@ -114,7 +114,7 @@ func (a *desktop) privateCompletionOptions(draft *dmDraft) []completionOption {
 		if !strings.Contains(strings.ToLower(m.DisplayName), q) && !strings.Contains(strings.ToLower(m.ID), q) {
 			continue
 		}
-		person := memberFor(serverUser{ID: m.ID, Name: m.DisplayName, Authenticated: true})
+		person := memberFor(m.roomProfile.serverUser())
 		status := "离线"
 		if online[m.ID] {
 			status = "在线"

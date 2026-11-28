@@ -168,6 +168,7 @@ func (a *desktop) visibleDMSends(id string) []*dmOutgoing {
 	return a.dm.outgoing[id]
 }
 func (a *desktop) dmOutgoingRow(c *ui.Context, item *dmOutgoing) {
+	self := a.accountMember()
 	m := dmMessage{SenderID: a.dm.auth.profile.ID, Kind: item.draft.Kind, Text: item.draft.WireText, ReplyTo: item.draft.ReplyTo}
 	// Optimistic rows have no server sequence, timestamp, or reply action.
 	row := ui.Row(c.Key(item.draft.ClientID)).Label("待发送私信 "+item.draft.ClientID).TabStop(true).FillWidth().Padding(10, a.mobileSize(24, 16)).Gap(10).AlignItems(ui.Start)
@@ -180,7 +181,7 @@ func (a *desktop) dmOutgoingRow(c *ui.Context, item *dmOutgoing) {
 			maximum = width - 108
 		}
 		ui.Column(c).MaxWidth(maximum).MinWidth(0).Gap(6).Children(func() {
-			ui.Text(c, a.dm.auth.profile.DisplayName).FontSize(13).FontWeight(600).AlignSelf(ui.End)
+			ui.Text(c, self.name).FontSize(13).FontWeight(600).AlignSelf(ui.End)
 			ui.Column(c).Padding(a.mobileSize(10, 9), a.mobileSize(14, 12)).Radius(a.radius(8)).Background(a.colors.composer).Border(1, alpha(a.theme.Text, .12)).Children(func() {
 				if item.draft.ReplyTo > 0 {
 					a.mainDMQuote(c, item.draft.ReplyLabel, item.draft.ReplyTo)
@@ -201,6 +202,6 @@ func (a *desktop) dmOutgoingRow(c *ui.Context, item *dmOutgoing) {
 				}
 			})
 		})
-		a.avatar(c, memberFor(serverUser{ID: m.SenderID, Name: a.dm.auth.profile.DisplayName}), a.mobileSize(34, 28))
+		a.avatar(c, self, a.mobileSize(34, 28))
 	})
 }

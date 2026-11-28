@@ -20,9 +20,13 @@ func (a *desktop) mainDMQuote(c *ui.Context, label string, seq int64) {
 
 func (a *desktop) mainDMMessageRow(c *ui.Context, m dmMessage, previous *dmMessage, name string, own, canReply bool, reply, quote func()) {
 	newDay, grouped := privateMessageGroup(m, previous)
+	person := memberFor(serverUser{ID: m.SenderID, Name: name})
 	if own && a.pass != nil {
-		name = a.accountMember().name
+		person = a.accountMember()
+	} else if cv := a.dmSelected(); cv != nil && cv.Peer.ID == m.SenderID {
+		person = memberFor(cv.Peer.serverUser())
 	}
+	name = person.name
 	ui.Column(c.Key(m.Seq)).Label(fmt.Sprintf("私信 %d", m.Seq)).FillWidth().Children(func() {
 		if newDay {
 			ui.Row(c).FillWidth().Margin(8, a.mobileSize(24, 16), 20, a.mobileSize(24, 16)).Gap(12).AlignItems(ui.Center).Children(func() {
@@ -53,7 +57,7 @@ func (a *desktop) mainDMMessageRow(c *ui.Context, m dmMessage, previous *dmMessa
 			avatar := func() {
 				ui.Box(c).Size(size, size).Shrink(0).Margin(2, 0, 0, 0).Children(func() {
 					if !grouped {
-						a.avatar(c, memberFor(serverUser{ID: m.SenderID, Name: name}), size)
+						a.avatar(c, person, size)
 					}
 				})
 			}
