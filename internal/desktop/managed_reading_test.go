@@ -195,8 +195,8 @@ func TestManagedReadingBatchReplyAndOrder(t *testing.T) {
 	if d.reading.unread != 2 || d.reading.firstUnread != 102 {
 		t.Fatal("batch ordering/dedup", d.reading.unread, d.reading.firstUnread)
 	}
-	if a.alerts.notice == nil || a.alerts.notice.Kind != "reply" {
-		t.Fatal("reply to own same-page message lost priority", a.alerts.notice)
+	if a.alerts.reply == nil || a.alerts.reply.ID != 102 || a.alerts.notice == nil || a.alerts.notice.ID != 103 {
+		t.Fatal("reply capsule and ordinary arrival must coexist", a.alerts.reply, a.alerts.notice)
 	}
 }
 func TestManagedReadingRestartOffsetAndIsolation(t *testing.T) {

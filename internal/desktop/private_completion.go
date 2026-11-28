@@ -156,7 +156,7 @@ func (a *desktop) privateCompletionPanel(c *ui.Context, d *dmDraft, focused, wit
 	if len(options) > 0 {
 		p.state.selected %= len(options)
 	}
-	ui.Column(c.Key("private-completion")).Label("会话自动补全").Absolute().BottomPercent(100).Left(16).Right(16).MaxWidth(420).ZIndex(5).
+	ui.Column(c.Key("private-completion")).Bind(&a.alerts.completion).Label("会话自动补全").Absolute().BottomPercent(100).Left(16).Right(16).MaxWidth(420).ZIndex(5).
 		Padding(6).Gap(4).Radius(a.radius(8)).Background(a.colors.sidebar).Border(1, alpha(a.theme.Text, .15)).Shadow(0, -3, 12, 0, ui.RGBA(0, 0, 0, .25)).Children(func() {
 		ui.Text(c, "↑ ↓ 选择 · Enter / Tab 插入 · Esc 关闭").FontSize(11).TextColor(a.theme.TextMuted).Padding(2, 6)
 		if len(options) == 0 {

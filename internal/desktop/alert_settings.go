@@ -12,11 +12,13 @@ func (a *desktop) saveAlertSettings() {
 	a.stopAlertSound()
 	if !a.devFeatures {
 		a.alerts.notice = nil
+		a.alerts.reply = nil
 		a.alerts.transitions = map[string]presenceChange{}
 		a.observePresence(true)
 	}
 	if a.alertsFor(a.currentAlertScope()).PausedUntil > time.Now().UnixMilli() {
 		a.alerts.notice = nil
+		a.alerts.reply = nil
 	}
 	a.persist()
 	a.settingsStatus = "已保存，仅对当前身份和会话生效。"

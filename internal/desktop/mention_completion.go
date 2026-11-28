@@ -11,7 +11,7 @@ func (a *desktop) completionPanel(c *ui.Context) {
 	if len(options) == 0 {
 		return
 	}
-	ui.Scroll(c.Key("completion")).Label("输入补全").Absolute().Left(a.mobileSize(16, 12)).Bottom(a.mobileSize(85, 76)).Width(242).MaxHeight(240).
+	ui.Scroll(c.Key("completion")).Bind(&a.alerts.completion).Label("输入补全").Absolute().Left(a.mobileSize(16, 12)).Bottom(a.mobileSize(85, 76)).Width(242).MaxHeight(240).
 		Radius(a.radius(4)).Background(ui.Hex("#2F3136")).Border(1, ui.Hex("#202225")).Shadow(0, -4, 12, 0, ui.RGBA(0, 0, 0, .3)).Children(func() {
 		for i, o := range options {
 			candidate := *o.candidate

@@ -70,14 +70,14 @@ drained:
 	}
 	a.navigationWasMobile, a.navigationMounted = a.mobile, true
 	c.SetTheme(a.theme)
-	if (a.panel != "chat" || a.dm.toast != nil || a.alerts.notice != nil) && !a.settingsOpen && !a.profileOpen && !a.voiceOpen && !a.loginOpen && !a.drawerOpen && !a.imageOpen && !a.privatePicker.open {
+	if (a.panel != "chat" || a.dm.toast != nil || a.devFeatures && a.alerts.notice != nil) && !(a.panel == "chat" && a.completion.kind != "") && !a.settingsOpen && !a.profileOpen && !a.voiceOpen && !a.loginOpen && !a.drawerOpen && !a.imageOpen && !a.privatePicker.open {
 		c.OnShortcut(0, ui.KeyEscape, func() {
 			if a.dismissPrivateCompletion() {
 				return
 			} else if a.dm.toast != nil {
 				a.dm.toast = nil
-			} else if a.alerts.notice != nil {
-				a.alerts.notice = nil
+			} else if a.devFeatures && a.alerts.notice != nil {
+				a.dismissMainNotice(c, a.alerts.notice, false)
 			} else if a.panel == "dm" && !a.devFeatures && a.dmCompact(c) && a.dm.selected != "" && !a.dm.listOnly {
 				a.showDMList(a.dm.filter)
 			} else if a.panel == "dm" && !a.devFeatures && a.dm.filter != "" && a.dm.filter != "all" {
@@ -350,7 +350,7 @@ func (a *desktop) messageComposer(c *ui.Context) {
 	if a.roleplayVisible() {
 		areaGap = 0 // The identity bar includes the web's composer spacing.
 	}
-	ui.Column(c.Key("composer-area")).Label("输入栏").Shrink(0).Padding(outerY, outerX).Gap(areaGap).Children(func() {
+	ui.Column(c.Key("composer-area")).Bind(&a.alerts.composer).Label("输入栏").Shrink(0).Padding(outerY, outerX).Gap(areaGap).Children(func() {
 		if a.connectionError != "" {
 			ui.Text(c, a.connectionError).FontSize(12).TextColor(ui.Hex("#FFADB7"))
 		}

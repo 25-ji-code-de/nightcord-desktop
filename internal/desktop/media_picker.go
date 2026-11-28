@@ -50,7 +50,7 @@ func (a *desktop) mediaPicker(c *ui.Context) {
 	if a.completion.query != "" {
 		width = 280
 	}
-	ui.Column(c.Key("media-picker")).Label("输入补全").Absolute().Left(a.mobileSize(16, 12)).Bottom(a.mobileSize(85, 76)).Width(width).Radius(a.radius(4)).Background(ui.Hex("#2F3136")).Border(1, ui.Hex("#202225")).Shadow(0, -4, 12, 0, ui.RGBA(0, 0, 0, .3)).Children(func() {
+	ui.Column(c.Key("media-picker")).Bind(&a.alerts.completion).Label("输入补全").Absolute().Left(a.mobileSize(16, 12)).Bottom(a.mobileSize(85, 76)).Width(width).Radius(a.radius(4)).Background(ui.Hex("#2F3136")).Border(1, ui.Hex("#202225")).Shadow(0, -4, 12, 0, ui.RGBA(0, 0, 0, .3)).Children(func() {
 		a.mediaPickerContent(c, &a.completion, &a.pickerCategory, &a.pickerList, &a.completionReveal, func(o completionOption) { a.chooseCompletion(o, c) })
 	})
 }

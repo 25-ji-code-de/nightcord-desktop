@@ -53,6 +53,13 @@ func (p *alertPreferences) UnmarshalJSON(data []byte) error {
 }
 
 type alertNotice struct {
+	Name, Context                    string
+	Profile                          serverUser
+	At                               time.Time
+	Count                            int
+	tick                             time.Time
+	focused, mounted                 bool
+	returnTo                         ui.Handle
 	Scope, Source, Title, Body, Kind string
 	ID                               int
 	Remaining                        time.Duration
@@ -63,17 +70,19 @@ type presenceChange struct {
 	Due    time.Time
 }
 type alertState struct {
-	notice              *alertNotice
-	lastTick, lastSound time.Time
-	lastPriority        int
-	presenceScope       string
-	presence            map[string]member
-	transitions         map[string]presenceChange
-	recent              []string
-	soundCancel         context.CancelFunc
-	soundGeneration     uint64
-	soundError          string
-	play                func(context.Context, string, int) error
+	reply                *alertNotice
+	composer, completion ui.Handle
+	notice               *alertNotice
+	lastTick, lastSound  time.Time
+	lastPriority         int
+	presenceScope        string
+	presence             map[string]member
+	transitions          map[string]presenceChange
+	recent               []string
+	soundCancel          context.CancelFunc
+	soundGeneration      uint64
+	soundError           string
+	play                 func(context.Context, string, int) error
 }
 
 func (a *desktop) alertScopeFor(source, room string) string {
@@ -203,7 +212,7 @@ func (p *alertPreferences) sound(kind string) bool {
 	}
 	return false
 }
-func (a *desktop) deliverAlert(scope, source string, id int, name, body string, reasons []string) {
+func (a *desktop) deliverAlert(scope, source string, id int, name, body string, reasons []string, details ...noticeDetails) {
 	// A background public connection must not create feedback in a private room.
 	if len(reasons) == 0 {
 		return
@@ -250,14 +259,18 @@ func (a *desktop) deliverAlert(scope, source string, id int, name, body string, 
 		}
 		return 0
 	}
-	if notice != "" && (a.alerts.notice == nil || a.alerts.notice.Scope != scope || priorityOf(notice) >= priorityOf(a.alerts.notice.Kind)) {
-		verbs := map[string]string{"message": "发来新消息", "mention": "提到了你", "reply": "回复了你", "everyone": "提及了所有人", "online": "进入了聊天室", "offline": "离开了聊天室"}
-		ttl := 8 * time.Second
-		if notice == "mention" || notice == "everyone" {
-			ttl = 0
+	if !a.devFeatures {
+		a.showMainNotice(scope, source, id, name, body, notice, now, details...)
+	} else {
+		if notice != "" && (a.alerts.notice == nil || a.alerts.notice.Scope != scope || priorityOf(notice) >= priorityOf(a.alerts.notice.Kind)) {
+			verbs := map[string]string{"message": "发来新消息", "mention": "提到了你", "reply": "回复了你", "everyone": "提及了所有人", "online": "进入了聊天室", "offline": "离开了聊天室"}
+			ttl := 8 * time.Second
+			if notice == "mention" || notice == "everyone" {
+				ttl = 0
+			}
+			a.alerts.notice = &alertNotice{Scope: scope, Source: source, ID: id, Title: name + " " + verbs[notice], Body: readableMessage(body), Kind: notice, Remaining: ttl}
+			a.alerts.lastTick = now
 		}
-		a.alerts.notice = &alertNotice{Scope: scope, Source: source, ID: id, Title: name + " " + verbs[notice], Body: readableMessage(body), Kind: notice, Remaining: ttl}
-		a.alerts.lastTick = now
 	}
 	if sound == "" || !p.Sound || p.Volume == 0 || p.AwayOnly && viewing {
 		return
@@ -321,12 +334,16 @@ func (a *desktop) entryEffect(kind string) {
 func (a *desktop) resetAlertFeedback() {
 	a.stopAlertSound()
 	a.alerts.notice = nil
+	a.alerts.reply = nil
 	a.alerts.presenceScope = ""
 	a.alerts.transitions = nil
 	a.alerts.recent = nil
 }
 
 func (a *desktop) clearAlertScope(scope string) {
+	if a.alerts.reply != nil && a.alerts.reply.Scope == scope {
+		a.alerts.reply = nil
+	}
 	if a.alerts.notice != nil && a.alerts.notice.Scope == scope {
 		a.alerts.notice = nil
 	}
@@ -411,6 +428,10 @@ func (a *desktop) pollAlerts(c *ui.Context) {
 	}
 }
 func (a *desktop) notificationOverlay(c *ui.Context) {
+	if !a.devFeatures {
+		a.mainNotificationOverlay(c)
+		return
+	}
 	n := a.alerts.notice
 	if n == nil {
 		return
@@ -497,7 +518,7 @@ func (a *desktop) managedMessageAlertWithHistory(m managedMessage, history []man
 	}
 	reasons := local.messageAlertReasons(message{author: member{id: m.SenderID}, body: body})
 	a.noteManagedReadingArrival(m, reasons)
-	a.deliverAlert(a.alertScopeFor("room-chat", d.room.ID), "room-chat", int(m.Seq), m.Sender.DisplayName, m.Text, reasons)
+	a.deliverAlert(a.alertScopeFor("room-chat", d.room.ID), "room-chat", int(m.Seq), m.Sender.DisplayName, m.Text, reasons, noticeDetails{m.Sender.serverUser(), m.Timestamp})
 }
 
 func (a *desktop) managedBatchAlerts(messages []managedMessage) {
@@ -542,6 +563,6 @@ func (a *desktop) directMessageAlerts(messages []dmMessage) {
 				break
 			}
 		}
-		a.deliverAlert(a.alertScopeFor("dm", d.selected), "dm", int(m.Seq), cv.Peer.DisplayName, m.Text, reasons)
+		a.deliverAlert(a.alertScopeFor("dm", d.selected), "dm", int(m.Seq), cv.Peer.DisplayName, m.Text, reasons, noticeDetails{cv.Peer.serverUser(), m.Timestamp})
 	}
 }

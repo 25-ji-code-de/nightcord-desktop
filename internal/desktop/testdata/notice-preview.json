@@ -1,0 +1,460 @@
+{
+  "reference": "main@336554a",
+  "cases": [
+    {
+      "input": "",
+      "banner": "发来了一条消息",
+      "specific": ""
+    },
+    {
+      "input": "Hello **世界**",
+      "banner": "Hello **世界**",
+      "specific": "Hello 世界"
+    },
+    {
+      "input": "||保密|| 公开",
+      "banner": "[隐藏内容] 公开",
+      "specific": "[剧透内容] 公开"
+    },
+    {
+      "input": "||未闭合秘密",
+      "banner": "[隐藏内容]",
+      "specific": "||未闭合秘密"
+    },
+    {
+      "input": "||多行\n秘密||",
+      "banner": "[隐藏内容]",
+      "specific": "||多行 秘密||"
+    },
+    {
+      "input": "<b>内容</b> https://example.invalid/private",
+      "banner": "内容 [链接]",
+      "specific": "<b>内容</b> https://example.invalid/private"
+    },
+    {
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "banner": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "specific": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+    },
+    {
+      "input": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "banner": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "specific": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…"
+    },
+    {
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀",
+      "banner": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\ud83d",
+      "specific": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+    },
+    {
+      "input": "[re:12] 回答",
+      "banner": "回答",
+      "specific": "回答"
+    },
+    {
+      "input": "[file:secret|文件.zip]",
+      "banner": "[文件]",
+      "specific": ""
+    },
+    {
+      "input": "[music:url|歌曲|作者]",
+      "banner": "[音频]",
+      "specific": ""
+    },
+    {
+      "input": "`<$SEKAI:Image::hidden>`",
+      "banner": "` [图片] `",
+      "specific": "``"
+    },
+    {
+      "input": "前文 <$SEKAI:Format::秘密> 后文",
+      "banner": "前文 秘密 后文",
+      "specific": "前文 秘密 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Format:spoiler=true:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Format:spoiler=false:秘密> 后文",
+      "banner": "前文 秘密 后文",
+      "specific": "前文 秘密 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Format:spoiler=yes:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Format:spoiler=no:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 秘密 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Format:spoiler=other:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 秘密 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Image::秘密> 后文",
+      "banner": "前文 [图片] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Image:spoiler=true:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Image:spoiler=false:秘密> 后文",
+      "banner": "前文 [图片] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Image:spoiler=yes:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Image:spoiler=no:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Image:spoiler=other:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Img::秘密> 后文",
+      "banner": "前文 [图片] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Img:spoiler=true:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Img:spoiler=false:秘密> 后文",
+      "banner": "前文 [图片] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Img:spoiler=yes:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Img:spoiler=no:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Img:spoiler=other:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Audio::秘密> 后文",
+      "banner": "前文 [音频] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Audio:spoiler=true:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Audio:spoiler=false:秘密> 后文",
+      "banner": "前文 [音频] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Audio:spoiler=yes:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Audio:spoiler=no:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Audio:spoiler=other:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Music::秘密> 后文",
+      "banner": "前文 [音频] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Music:spoiler=true:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Music:spoiler=false:秘密> 后文",
+      "banner": "前文 [音频] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Music:spoiler=yes:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Music:spoiler=no:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Music:spoiler=other:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Files::秘密> 后文",
+      "banner": "前文 [消息] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Files:spoiler=true:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Files:spoiler=false:秘密> 后文",
+      "banner": "前文 [消息] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Files:spoiler=yes:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Files:spoiler=no:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Files:spoiler=other:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:File::秘密> 后文",
+      "banner": "前文 [文件] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:File:spoiler=true:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:File:spoiler=false:秘密> 后文",
+      "banner": "前文 [文件] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:File:spoiler=yes:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:File:spoiler=no:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:File:spoiler=other:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Code::秘密> 后文",
+      "banner": "前文 [代码] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Code:spoiler=true:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Code:spoiler=false:秘密> 后文",
+      "banner": "前文 [代码] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Code:spoiler=yes:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Code:spoiler=no:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Code:spoiler=other:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Stamp::秘密> 后文",
+      "banner": "前文 [贴纸] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Stamp:spoiler=true:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Stamp:spoiler=false:秘密> 后文",
+      "banner": "前文 [贴纸] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Stamp:spoiler=yes:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Stamp:spoiler=no:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Stamp:spoiler=other:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Reply::秘密> 后文",
+      "banner": "前文 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Reply:spoiler=true:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Reply:spoiler=false:秘密> 后文",
+      "banner": "前文 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Reply:spoiler=yes:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Reply:spoiler=no:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Reply:spoiler=other:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Unknown::秘密> 后文",
+      "banner": "前文 [消息] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Unknown:spoiler=true:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Unknown:spoiler=false:秘密> 后文",
+      "banner": "前文 [消息] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Unknown:spoiler=yes:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Unknown:spoiler=no:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Unknown:spoiler=other:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Mention::秘密> 后文",
+      "banner": "前文 @秘密 后文",
+      "specific": "前文 @秘密 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Mention:spoiler=true:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Mention:spoiler=false:秘密> 后文",
+      "banner": "前文 @秘密 后文",
+      "specific": "前文 @秘密 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Mention:spoiler=yes:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 [剧透内容] 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Mention:spoiler=no:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 @秘密 后文"
+    },
+    {
+      "input": "前文 <$SEKAI:Mention:spoiler=other:秘密> 后文",
+      "banner": "前文 [隐藏内容] 后文",
+      "specific": "前文 @秘密 后文"
+    },
+    {
+      "input": "<$SEKAI:Format:enc=base64:5Lit5paH>",
+      "banner": "中文",
+      "specific": "中文"
+    },
+    {
+      "input": "<$SEKAI:Mention:type=all:all>",
+      "banner": "@everyone",
+      "specific": "@everyone"
+    },
+    {
+      "input": "<$SEKAI:Mention:type=user;display=雪:sekai:peer>",
+      "banner": "@雪",
+      "specific": "@雪"
+    },
+    {
+      "input": "<$SEKAI:Code:lang=go>\n代码\n<&SEKAI>",
+      "banner": "[代码]",
+      "specific": ""
+    },
+    {
+      "input": "前文\n<$SEKAI:Image:spoiler=true:https://example.invalid/hidden>",
+      "banner": "前文 [隐藏内容]",
+      "specific": "前文 [剧透内容]"
+    },
+    {
+      "input": "[knd_你好] [stamp0010]",
+      "banner": "[knd_你好] [stamp0010]",
+      "specific": "[knd_你好] [stamp0010]"
+    }
+  ]
+}

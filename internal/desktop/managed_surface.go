@@ -181,7 +181,7 @@ func (a *desktop) managedComposer(c *ui.Context) {
 		outer, inner = 8, 8
 	}
 	writable := d.ready && d.mode == "on" && d.room.Status == "active" && draft.ClientID == ""
-	composer := ui.Column(c).Label("用户房输入栏").Shrink(0).Padding(outer).Gap(6)
+	composer := ui.Column(c).Bind(&a.alerts.composer).Label("用户房输入栏").Shrink(0).Padding(outer).Gap(6)
 	composer.Children(func() {
 		a.privateReplyPreview(c, draft, func() { d.focusDraft = true })
 		var trigger ui.Element
