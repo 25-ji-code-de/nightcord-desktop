@@ -133,7 +133,7 @@ func (a *desktop) roomDirectory(c *ui.Context) {
 					ui.Text(c, r.notice).Wrap().FontSize(13).TextColor(a.theme.TextMuted).Margin(16, 0)
 				}
 				// Native URL entry preserves the original desktop invitation capability.
-				if a.pass != nil {
+				{
 					ui.Column(c).Margin(24, 0, 0, 0).Gap(8).Children(func() {
 						ui.TextInput(c, &r.joinID).Label("用户房 ID 或邀请").Placeholder("房间 ID 或邀请链接").FillWidth().Disabled(busy)
 						a.roomButton(c, "打开房间链接", false).Disabled(busy).OnClick(func() {
@@ -142,12 +142,7 @@ func (a *desktop) roomDirectory(c *ui.Context) {
 								r.problem = err.Error()
 								return
 							}
-							r.joinID, r.joinSecret, r.enterID = id, secret, id
-							if secret != "" {
-								a.roomsDo("preview", id, nil)
-							} else {
-								a.roomsDo("get", id, nil)
-							}
+							a.enterRoomDestination(id, secret)
 						})
 					})
 				}
@@ -197,14 +192,7 @@ func (a *desktop) roomCard(c *ui.Context, room managedRoom, official, mine bool)
 			a.composer.Focus(c)
 			return
 		}
-		if a.pass == nil {
-			a.rooms.current = &room
-			a.rooms.enterID = room.ID
-			a.rooms.screen = "detail"
-			return
-		}
-		a.rooms.enterID = room.ID
-		a.roomsDo("get", room.ID, nil)
+		a.enterRoomDestination(room.ID, "")
 	})
 	if b.Hovered() {
 		b.Background(alpha(a.colors.sidebar, .8)).BorderColor(alpha(a.theme.Accent, .45))

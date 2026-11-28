@@ -46,3 +46,4 @@
 - 语C四个默认头像原样来自线上 `main@336554a` 的 `icons/roleplay/`，图标路径来自 `js/ui/roleplay.js`；沿用 Nightcord 的 AGPL-3.0-only。原图哈希见 [角色资源](internal/desktop/assets/roleplay/README.md)。
 
 - `file-*.svg` 和 `audio-*.svg` 来自线上 `main@336554a` 的 `js/renderer/cards.js`、`audio-controls.js`；文件卡片、普通音频和音乐控制台对照相应 renderer 及 `css/renderer/{cards,audio,music,responsive}.css`，沿用 Nightcord 的 AGPL-3.0-only。音频控制继续使用原生播放后端；未引入录音素材或新增依赖。
+- 房间登录状态页的锁图标路径来自同一基准 `js/ui/rooms.js`，页面及邀请返回逻辑对照 `rooms.js`、`js/app/room-destination.js` 和 `css/rooms.css`，AGPL-3.0-only；原生目的地仅在进程内保存。

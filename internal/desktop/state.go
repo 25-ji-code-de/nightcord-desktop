@@ -34,6 +34,7 @@ type completionState struct {
 }
 
 type desktop struct {
+	roomDestination  *roomDestination
 	roleplay         roleplayState
 	managedBookmarks map[string]readingBookmark
 	managedTaskKey   string

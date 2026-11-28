@@ -63,6 +63,7 @@ func (a *desktop) openRoomLobby() {
 	if a.guardRoomNavigation(a.openRoomLobby) {
 		return
 	}
+	a.roomDestination = nil
 	a.rooms.admin = roomAdminState{}
 	if a.managedChat.auth != nil {
 		a.closeManagedChat()
@@ -120,7 +121,7 @@ func (a *desktop) roomsDo(action, id string, body any) {
 	if (r.auth == nil && action != "list") || r.job != nil {
 		return
 	}
-	if action != "list" && action != "create" && !managedRoomID.MatchString(id) {
+	if action != "list" && action != "config" && action != "create" && !managedRoomID.MatchString(id) {
 		r.problem = "请输入有效的 r_ 房间 ID"
 		return
 	}
@@ -164,6 +165,8 @@ func (a *desktop) roomsDo(action, id string, body any) {
 			return value
 		}
 		switch action {
+		case "config":
+			out.config = request("GET", "/api/rooms/config", nil)
 		case "list":
 			out.config = request("GET", "/api/rooms/config", nil)
 			if out.err == nil && (out.config.Mode == "on" || out.config.Mode == "read-only") {
@@ -228,6 +231,7 @@ func (a *desktop) roomsDo(action, id string, body any) {
 	}()
 }
 func (a *desktop) pollRooms(c *ui.Context) {
+	a.resumeRoomDestination()
 	r := &a.rooms
 	if r.auth == nil && r.job == nil {
 		return
@@ -248,6 +252,9 @@ func (a *desktop) pollRooms(c *ui.Context) {
 			result.err = errors.New("操作结果尚未确认，请保留当前资料并重试。")
 		}
 		if result.err != nil {
+			if job.action == "config" {
+				a.roomDestination = nil
+			}
 			r.problem = result.err.Error()
 			var denied *roomsError
 			if errors.As(result.err, &denied) && (denied.Status == 401 || denied.Status == 403 || denied.Status == 404) {
@@ -275,6 +282,10 @@ func (a *desktop) pollRooms(c *ui.Context) {
 			r.confirm = nil
 		}
 		switch job.action {
+		case "config":
+			r.config = result.config
+			a.resumeRoomDestination()
+			return
 		case "list":
 			r.config = result.config
 			r.mine = result.mine
@@ -355,8 +366,9 @@ func (a *desktop) pollRooms(c *ui.Context) {
 			r.enterID = ""
 			a.openManagedChat(*r.current)
 		}
-		if r.current != nil && r.role != "" && r.enterID == r.current.ID && (job.action == "get" || job.action == "join" || job.action == "accept") {
+		if r.current != nil && r.role != "" && r.enterID == r.current.ID && (job.action == "get" || job.action == "preview" || job.action == "join" || job.action == "accept") {
 			r.enterID = ""
+			r.joinSecret, r.previewSecret = "", ""
 			a.openManagedChat(*r.current)
 		}
 		if job.action != "list" && job.action != "members" {
@@ -458,6 +470,10 @@ func (a *desktop) roomsSettings(c *ui.Context, disabled bool) {
 }
 func (a *desktop) roomsPanel(c *ui.Context) {
 	r := &a.rooms
+	if !a.devFeatures && (r.screen == "entry" || a.pass == nil && r.screen == "create" || r.enterID != "" && r.role == "") {
+		a.roomEntryView(c)
+		return
+	}
 	if !a.devFeatures && r.screen != "" && r.screen != "list" {
 		a.mainRoomAdmin(c)
 		return

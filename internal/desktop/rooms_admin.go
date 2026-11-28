@@ -47,7 +47,7 @@ func (a *desktop) guardRoomNavigation(action func()) bool {
 	}
 	if r.job != nil && r.screen != "list" && r.screen != "" {
 		switch r.job.action {
-		case "get", "members", "members-more", "invites":
+		case "get", "config", "preview", "members", "members-more", "invites":
 			// Loads do not lock navigation. Dropping this job also prevents its
 			// late result from restoring a page the user has already left.
 			r.job.cancel()
@@ -58,6 +58,10 @@ func (a *desktop) guardRoomNavigation(action func()) bool {
 		}
 	}
 	if !a.roomFormDirty() {
+		if a.roomDestination != nil || r.enterID != "" {
+			r.joinSecret, r.previewSecret, r.joinID, r.enterID = "", "", "", ""
+		}
+		a.roomDestination = nil
 		r.generatedSecret = ""
 		r.admin.memberMenu = ""
 		return false
@@ -97,7 +101,7 @@ func (a *desktop) roomAdminBack() {
 		return
 	}
 	switch a.rooms.screen {
-	case "create", "preview":
+	case "create", "preview", "entry":
 		a.openRoomLobby()
 	case "detail":
 		if a.rooms.current != nil && a.rooms.role != "" {

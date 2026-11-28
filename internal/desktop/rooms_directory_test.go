@@ -53,7 +53,7 @@ func TestMainRoomDirectoryLayoutAndGuestActions(t *testing.T) {
 			a.openRoomLobby()
 			tt.Frame()
 			click(t, tt, "创建房间")
-			if !tt.HasText("登录后管理用户房") {
+			if !tt.HasText("登录后使用房间功能") {
 				t.Fatal("guest creation should request login")
 			}
 		})

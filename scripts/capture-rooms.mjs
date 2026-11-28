@@ -51,6 +51,15 @@ try {
    await page.screenshot({path:resolve(out,`rooms-${state}-${width}.png`)});
    metrics.push(await page.evaluate(({width,state})=>({width,state,items:[...document.querySelectorAll('.rooms-header,.rooms-content,.rooms-intro,.rooms-toolbar,.rooms-card,.rooms-empty,.rooms-button')].filter(el=>el.getBoundingClientRect().width).map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {label:el.className,text:el.textContent,x:r.x,y:r.y,w:r.width,h:r.height,font:s.font,padding:s.padding,gap:s.gap};})}),{width,state}));
   }
+  await page.evaluate(()=>roomsView.enter('r_11111111111111111111111111111111'));
+  await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
+  await page.screenshot({path:resolve(out,`room-entry-login-${width}.png`)});
+  metrics.push(await page.locator('.rooms-empty').evaluate((el,width)=>{const r=el.getBoundingClientRect();return {width,state:'entry-login',x:r.x,y:r.y,w:r.width,h:r.height};},width));
+  await page.evaluate(()=>roomsView.lobby());
+  await page.evaluate(()=>roomsView.create());
+  await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
+  await page.screenshot({path:resolve(out,`room-create-login-${width}.png`)});
+  await page.evaluate(()=>roomsView.lobby());
   await page.evaluate(()=>{
    const v=roomsView,m=v.manager,id='r_11111111111111111111111111111111';
    m.user={id:'sekai:self',displayName:'K',authenticated:true};ui.eventBus.emit('session:updated',{user:m.user});

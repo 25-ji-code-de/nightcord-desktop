@@ -565,7 +565,9 @@ func TestRoomAdminInviteGenerateRevokeAndRetry(t *testing.T) {
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true})
 	tt.Frame()
 	click(t, tt, "生成邀请链接")
-	if a.rooms.job == nil {
+	// A local response may finish during Click's layout frames. Both an
+	// outstanding request and an already generated invitation mean it started.
+	if a.rooms.job == nil && generated.Load() == 0 {
 		t.Fatalf("invite did not start: %s; room=%+v config=%+v", a.rooms.problem, a.rooms.current, a.rooms.config)
 	}
 	t.Cleanup(func() {

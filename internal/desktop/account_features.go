@@ -48,12 +48,18 @@ func (a *desktop) bindAccountFeatures(user serverUser) {
 	if a.pass != nil && a.pass.oauth == a.oauth && a.pass.server == server && a.pass.profile.ID == user.ID {
 		return
 	}
+	var destination *roomDestination
+	if a.pass == nil && a.panel == "rooms" && a.roomDestination != nil && a.roomDestination.server == server {
+		destination = a.roomDestination
+	}
 	a.closeAccountFeatures()
+	a.roomDestination = destination
 	a.pass = &passSession{server: server, oauth: a.oauth, profile: roomProfile{ID: user.ID, DisplayName: user.Name, Authenticated: true}}
 	a.ensureDM()
 }
 
 func (a *desktop) closeAccountFeatures() {
+	a.roomDestination = nil
 	a.publicSuspended = false
 	a.resetAlertFeedback()
 	a.closeDM()
