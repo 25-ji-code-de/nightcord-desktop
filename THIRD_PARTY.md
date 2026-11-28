@@ -44,3 +44,5 @@
 - 格式单行字段的稳定高度和表单间距继续对照 `c3fc4a3` 的 `css/composer-format.css` 及 Chromium 实际布局，AGPL-3.0-only。字段高度根据当前字体度量及网页的 16px 纵向留白、2px 边框计算，垂直居中／水平滚动由 MyGo 编辑器处理，未更改依赖或字体资源。
 
 - 语C四个默认头像原样来自线上 `main@336554a` 的 `icons/roleplay/`，图标路径来自 `js/ui/roleplay.js`；沿用 Nightcord 的 AGPL-3.0-only。原图哈希见 [角色资源](internal/desktop/assets/roleplay/README.md)。
+
+- `file-*.svg` 和 `audio-*.svg` 来自线上 `main@336554a` 的 `js/renderer/cards.js`、`audio-controls.js`；文件卡片、普通音频和音乐控制台对照相应 renderer 及 `css/renderer/{cards,audio,music,responsive}.css`，沿用 Nightcord 的 AGPL-3.0-only。音频控制继续使用原生播放后端；未引入录音素材或新增依赖。

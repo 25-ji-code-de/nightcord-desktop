@@ -26,6 +26,11 @@ type audioPosition struct {
 	opening            bool
 }
 type audioDeviceFactory func(path, format string) (attachmentAudioDevice, error)
+
+func (d *streamAudioDevice) SetVolume(volume float64) {
+	d.player.SetVolume(audioVolume(volume))
+}
+
 type streamAudioDevice struct {
 	player           *audio.Player
 	decoder          *checkedAudioDecoder

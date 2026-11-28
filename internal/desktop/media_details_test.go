@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -81,7 +82,7 @@ func TestFileCardMetadataAndCopy(t *testing.T) {
 			t.Fatal("invalid size rendered", got)
 		}
 	}
-	if got := fileCardMeta(map[string]string{"size": "1024"}, "音轨.wav"); got != "WAV · 1.0 MB" {
+	if got := fileCardMeta(map[string]string{"size": "1024"}, "音轨.wav"); got != "1.0 MB" {
 		t.Fatal(got)
 	}
 	for _, width := range []int{360, 760} {
@@ -92,13 +93,44 @@ func TestFileCardMetadataAndCopy(t *testing.T) {
 			c.SetTheme(a.theme)
 			ui.Column(c).Fill().Padding(12).Children(func() { a.fileCard(c, p) })
 		}, width, 260)
-		click(t, tt, "复制文件链接 "+name)
-		if tt.Clipboard() != p.text || !tt.HasText("ZIP · 1.0 MB") {
+		card, _ := tt.Find("文件附件 " + name)
+		tt.RightClickAt(card.X+8, card.Y+8)
+		if err := tt.ChooseMenuItem("复制文件链接 " + name); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if tt.Clipboard() != p.text || !tt.HasText("1.0 MB") {
 			t.Fatal("file metadata or link", tt.Clipboard(), tt.Texts())
 		}
 		if r, ok := tt.Find("文件附件 " + name); !ok || r.X < 0 || r.X+r.W > float32(width) {
 			t.Fatal("long filename overflow", r)
 		}
 		capturePrivateRound(t, tt, fmt.Sprintf("file-card-%d", width))
+	}
+}
+
+func TestFileCardMainMessageLayoutAndLinks(t *testing.T) {
+	for _, size := range [][2]int{{320, 640}, {360, 640}, {760, 640}, {1200, 640}, {760, 320}} {
+		t.Run(fmt.Sprint(size), func(t *testing.T) {
+			a := newDesktop()
+			a.messages = nil
+			a.roomName = "nightcord-default"
+			a.members = []member{memberFor(serverUser{ID: "guest:fixture", Name: "K"})}
+			browser := &recordingBrowser{}
+			a.browser = browser
+			name := strings.Repeat("混音记录非常长的文件名", 6) + ".zip"
+			body := "<$SEKAI:Files:name=" + url.QueryEscape(name) + ";size=1024;type=application/zip:https://fixture.invalid/test.zip>"
+			a.receive(serverEvent{User: serverUser{ID: "guest:fixture", Name: "K"}, Message: body, Timestamp: 1795003200000})
+			tt := ui.NewTester(a.view, size[0], size[1])
+			tt.SetPreferences(ui.Preferences{ReduceMotion: true})
+			tt.Frame()
+			capturePrivateRound(t, tt, fmt.Sprintf("file-message-%dx%d", size[0], size[1]))
+			for _, label := range []string{"打开文件 " + name, "下载 " + name} {
+				click(t, tt, label)
+			}
+			if len(browser.urls) != 2 || browser.urls[0] != "https://fixture.invalid/test.zip" {
+				t.Fatal("file actions must open exactly once", browser.urls)
+			}
+		})
 	}
 }

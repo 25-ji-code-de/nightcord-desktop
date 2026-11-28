@@ -245,6 +245,7 @@ func TestAnimationCancellationAndRetry(t *testing.T) {
 }
 
 func TestAnimationRetryAndLateResult(t *testing.T) {
+	imageTestCache(t) // A reused loopback port must not supply a previously cached successful GIF.
 	var fail atomic.Bool
 	fail.Store(true)
 	data := animatedFixture(t, "gif")

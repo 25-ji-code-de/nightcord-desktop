@@ -41,8 +41,16 @@ type testAudioDevice struct {
 	mu      sync.Mutex
 	state   audioPosition
 	closed  bool
+	volume  float64
 	failure error
 }
+
+func (d *testAudioDevice) SetVolume(value float64) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.volume = value
+}
+func (d *testAudioDevice) currentVolume() float64 { d.mu.Lock(); defer d.mu.Unlock(); return d.volume }
 
 func (d *testAudioDevice) Play() error {
 	d.mu.Lock()
@@ -121,6 +129,20 @@ func TestAudioCardControlsAndCleanup(t *testing.T) {
 			if playback.state.duration != 120*time.Second {
 				t.Fatal("trusted metadata duration")
 			}
+			if device.currentVolume() != .8 {
+				t.Fatal("music initial volume", device.currentVolume())
+			}
+			volume, ok := tt.Find("音频音量 " + title)
+			if !ok || volume.X < 0 || volume.X+volume.W > float32(width) {
+				t.Fatal("volume overflow", volume)
+			}
+			tt.ClickAt(volume.X+volume.W/2, volume.Y+volume.H/2)
+			tt.Key(0, ui.KeyHome)
+			awaitPrivateUI(t, tt, func() bool { return device.currentVolume() == 0 })
+			tt.Key(0, ui.KeyEnd)
+			awaitPrivateUI(t, tt, func() bool { return device.currentVolume() == 1 })
+			tt.Key(0, ui.KeyPageDown)
+			awaitPrivateUI(t, tt, func() bool { return device.currentVolume() == .9 })
 			click(t, tt, "暂停音频 "+title)
 			awaitPrivateUI(t, tt, func() bool { return !playback.state.playing })
 			if !tt.Focused("继续音频 " + title) {
@@ -139,6 +161,15 @@ func TestAudioCardControlsAndCleanup(t *testing.T) {
 			awaitPrivateUI(t, tt, func() bool { return playback.state.position == playback.state.duration })
 			tt.Key(0, ui.KeyHome)
 			awaitPrivateUI(t, tt, func() bool { return playback.state.position == 0 })
+			tt.Key(0, ui.KeyPageUp)
+			awaitPrivateUI(t, tt, func() bool { return playback.state.position == 12*time.Second })
+			click(t, tt, "音频快退 5 秒 "+title)
+			awaitPrivateUI(t, tt, func() bool { return playback.state.position == 7*time.Second })
+			click(t, tt, "音频快进 10 秒 "+title)
+			awaitPrivateUI(t, tt, func() bool { return playback.state.position == 17*time.Second })
+			if playback.state.playing {
+				t.Fatal("transport seek resumed paused audio")
+			}
 			click(t, tt, "继续音频 "+title)
 			awaitPrivateUI(t, tt, func() bool { return playback.state.playing })
 			device.end()
@@ -146,7 +177,12 @@ func TestAudioCardControlsAndCleanup(t *testing.T) {
 			capturePrivateRound(t, tt, fmt.Sprintf("audio-card-%d", width))
 			click(t, tt, "重播音频 "+title)
 			awaitPrivateUI(t, tt, func() bool { return playback.state.playing && playback.state.position == 0 })
-			click(t, tt, "复制音频链接 "+title)
+			card, _ := tt.Find("音频附件 " + title)
+			tt.RightClickAt(card.X+3, card.Y+3)
+			if err := tt.ChooseMenuItem("复制音频链接 " + title); err != nil {
+				t.Fatal(err)
+			}
+			tt.Frame()
 			if tt.Clipboard() != server.URL {
 				t.Fatal("copy")
 			}
@@ -163,6 +199,85 @@ func TestAudioCardControlsAndCleanup(t *testing.T) {
 				t.Fatal("temp file retained")
 			}
 		})
+	}
+}
+
+func TestAudioMainCardLayouts(t *testing.T) {
+	for _, size := range [][2]int{{320, 640}, {360, 640}, {760, 640}, {1200, 640}, {760, 320}} {
+		for _, kind := range []string{"simple", "music"} {
+			t.Run(fmt.Sprint(size, kind), func(t *testing.T) {
+				a := newDesktop()
+				a.messages = nil
+				a.roomName = "nightcord-default"
+				a.members = []member{memberFor(serverUser{ID: "guest:fixture", Name: "K"})}
+				a.audioDeviceFactory = func(string, string) (attachmentAudioDevice, error) {
+					t.Error("idle card opened device")
+					return nil, errors.New("unexpected")
+				}
+				extra := ""
+				if kind == "music" {
+					extra = ";title=深夜作业配乐;artist=25时的录音"
+				}
+				a.receive(serverEvent{User: serverUser{ID: "guest:fixture", Name: "K"}, Message: "<$SEKAI:Files:name=record.wav;type=audio/wav;duration=120" + extra + ":https://fixture.invalid/record.wav>", Timestamp: 1795003200000})
+				tt := ui.NewTester(a.view, size[0], size[1])
+				tt.SetPreferences(ui.Preferences{ReduceMotion: true})
+				tt.Frame()
+				title := "record.wav"
+				if kind == "music" {
+					title = "深夜作业配乐"
+				}
+				bounds, ok := tt.Find("音频附件 " + title)
+				if !ok || bounds.X < 0 || bounds.X+bounds.W > float32(size[0])+1 {
+					t.Fatal("audio card overflow", bounds)
+				}
+				capturePrivateRound(t, tt, fmt.Sprintf("audio-%s-%dx%d", kind, size[0], size[1]))
+			})
+		}
+	}
+}
+
+func TestAudioLegacyDurationAndPreplayVolume(t *testing.T) {
+	for _, item := range []struct {
+		token string
+		want  time.Duration
+	}{
+		{"[audio:https://fixture.invalid/a.wav|2:03]", 123 * time.Second},
+		{"[music:https://fixture.invalid/a.wav|曲名|作者|120:05]", 7205 * time.Second},
+		{"[audio:https://fixture.invalid/a.wav|1:75]", 0},
+		{"[audio:https://fixture.invalid/a.wav|-1:05]", 0},
+		{"[audio:https://fixture.invalid/a.wav|999999999999999:05]", 0},
+	} {
+		part, n := legacySekaiAt(item.token)
+		if n != len(item.token) || audioPartDuration(part) != item.want {
+			t.Fatal(item.token, audioPartDuration(part))
+		}
+	}
+	part, _ := sekaiAt("<$SEKAI:Files:type=audio/wav;duration=2%3A03:https://fixture.invalid/a.wav>")
+	if audioPartDuration(part) != 0 {
+		t.Fatal("v2 duration accepted display text")
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(attachmentWAVFixture()) }))
+	defer server.Close()
+	a := newDesktop()
+	defer a.clearAttachmentAudio()
+	device := &testAudioDevice{state: audioPosition{duration: 120 * time.Second}}
+	a.audioDeviceFactory = func(string, string) (attachmentAudioDevice, error) { return device, nil }
+	tt := ui.NewTester(func(c *ui.Context) {
+		c.SetTheme(a.theme)
+		a.pollAttachmentAudio(c)
+		ui.Column(c).Fill().Padding(12).Children(func() {
+			a.fileCard(c, sekaiPart{text: server.URL, desc: map[string]string{"type": "audio/wav", "title": "曲名"}})
+		})
+	}, 500, 240)
+	click(t, tt, "音频音量 曲名")
+	tt.Key(0, ui.KeyHome)
+	if a.attachmentAudio != nil {
+		t.Fatal("volume started playback")
+	}
+	click(t, tt, "播放音频 曲名")
+	awaitPrivateUI(t, tt, func() bool { return a.attachmentAudio != nil && a.attachmentAudio.state.playing })
+	if device.currentVolume() != 0 {
+		t.Fatal("preplay mute was lost")
 	}
 }
 

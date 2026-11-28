@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -25,14 +26,16 @@ type audioSnapshot struct {
 }
 type audioAction struct{ kind string }
 type attachmentAudio struct {
-	source  string
-	owner   uint64
-	cancel  context.CancelFunc
-	done    chan struct{}
-	updates chan audioSnapshot
-	actions chan audioAction
-	seeks   chan time.Duration
-	state   audioSnapshot
+	source        string
+	owner         uint64
+	cancel        context.CancelFunc
+	done          chan struct{}
+	updates       chan audioSnapshot
+	actions       chan audioAction
+	seeks         chan time.Duration
+	volumes       chan float64
+	initialVolume float64
+	state         audioSnapshot
 }
 
 func (a *desktop) clearAttachmentAudio() {
@@ -42,9 +45,12 @@ func (a *desktop) clearAttachmentAudio() {
 	}
 }
 func (a *desktop) startAttachmentAudio(source string, owner uint64) {
+	a.startAttachmentAudioVolume(source, owner, 1)
+}
+func (a *desktop) startAttachmentAudioVolume(source string, owner uint64, volume float64) {
 	a.clearAttachmentAudio()
 	ctx, cancel := context.WithCancel(context.Background())
-	playback := &attachmentAudio{source: source, owner: owner, cancel: cancel, done: make(chan struct{}), updates: make(chan audioSnapshot, 1), actions: make(chan audioAction, 16), seeks: make(chan time.Duration, 1), state: audioSnapshot{loading: true}}
+	playback := &attachmentAudio{source: source, owner: owner, cancel: cancel, done: make(chan struct{}), updates: make(chan audioSnapshot, 1), actions: make(chan audioAction, 16), seeks: make(chan time.Duration, 1), volumes: make(chan float64, 1), initialVolume: audioVolume(volume), state: audioSnapshot{loading: true}}
 	a.attachmentAudio = playback
 	factory := a.audioDeviceFactory
 	if factory == nil {
@@ -53,6 +59,24 @@ func (a *desktop) startAttachmentAudio(source string, owner uint64) {
 	client := *mediaClient
 	client.Timeout = 60 * time.Second
 	go playback.run(ctx, &client, factory)
+}
+
+func audioVolume(value float64) float64 {
+	if math.IsNaN(value) || math.IsInf(value, 0) {
+		return 0
+	}
+	return max(float64(0), min(float64(1), value))
+}
+
+func (p *attachmentAudio) volume(value float64) {
+	select {
+	case <-p.volumes:
+	default:
+	}
+	select {
+	case p.volumes <- audioVolume(value):
+	default:
+	}
 }
 func (p *attachmentAudio) emit(s audioSnapshot) {
 	select {
@@ -204,6 +228,14 @@ func (p *attachmentAudio) run(ctx context.Context, client *http.Client, factory 
 	if ctx.Err() != nil {
 		return
 	}
+	if volume, ok := device.(interface{ SetVolume(float64) }); ok {
+		initial := p.initialVolume
+		select {
+		case initial = <-p.volumes:
+		default:
+		}
+		volume.SetVolume(initial)
+	}
 	if err = device.Play(); err != nil {
 		fail(err)
 		return
@@ -244,6 +276,13 @@ func (p *attachmentAudio) run(ctx context.Context, client *http.Client, factory 
 			if err := device.Seek(at); err != nil {
 				fail(err)
 				return
+			}
+		case value := <-p.volumes:
+			if ctx.Err() != nil {
+				return
+			}
+			if volume, ok := device.(interface{ SetVolume(float64) }); ok {
+				volume.SetVolume(value)
 			}
 		case <-ticker.C:
 		}

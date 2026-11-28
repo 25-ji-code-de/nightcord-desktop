@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -21,18 +22,102 @@ func audioDurationHint(value string) time.Duration {
 	return time.Duration(n * float64(time.Second))
 }
 
+func audioPartDuration(p sekaiPart) time.Duration {
+	value := p.desc["duration"]
+	// Legacy audio/music tokens carry a display time; Files v2 carries seconds.
+	if strings.HasPrefix(p.raw, "[") && strings.Contains(value, ":") {
+		parts := strings.Split(value, ":")
+		if len(parts) != 2 {
+			return 0
+		}
+		minutes, e1 := strconv.Atoi(parts[0])
+		seconds, e2 := strconv.Atoi(parts[1])
+		if e1 != nil || e2 != nil || minutes < 0 || minutes > 1440 || seconds < 0 || seconds >= 60 {
+			return 0
+		}
+		return audioDurationHint(strconv.Itoa(minutes*60 + seconds))
+	}
+	return audioDurationHint(value)
+}
+
 type audioCardFocus struct {
-	toggle  ui.Handle
-	restore bool
+	toggle     ui.Handle
+	restore    bool
+	volume     float64
+	position   time.Duration
+	positionAt time.Time
+}
+
+type audioCardView struct {
+	title, source            string
+	state                    audioSnapshot
+	active, supported, music bool
+	duration                 time.Duration
+	playback                 *attachmentAudio
+	local                    *audioCardFocus
+	toggle                   func()
+	stop                     func()
+}
+
+func (v audioCardView) label() string {
+	switch {
+	case !v.active:
+		return "播放"
+	case v.state.loading || v.state.opening:
+		return "取消"
+	case v.state.problem != "":
+		return "重试"
+	case v.state.playing:
+		return "暂停"
+	case v.state.ended:
+		return "重播"
+	default:
+		return "继续"
+	}
+}
+func (v audioCardView) timeLabel() string {
+	total := "0:00"
+	if v.music {
+		total = "-:--"
+	}
+	if v.duration > 0 {
+		total = audioTime(v.duration)
+	}
+	return audioTime(v.state.position) + " / " + total
+}
+func (v audioCardView) seek(delta time.Duration) {
+	if v.active && v.state.duration > 0 {
+		v.playback.action("seek", max(time.Duration(0), min(v.state.duration, v.state.position+delta)))
+	}
+}
+
+// Mouse dragging stays continuous; main uses 5% arrows and 10% page keys.
+// SliderBase.Step would also quantize mouse input, unlike the web control.
+func audioSliderKeys(slider ui.Element, adjust func(float64)) {
+	for _, item := range []struct {
+		key   ui.Key
+		delta float64
+	}{
+		{ui.KeyLeft, -.05}, {ui.KeyDown, -.05}, {ui.KeyRight, .05}, {ui.KeyUp, .05}, {ui.KeyPageUp, .1}, {ui.KeyPageDown, -.1},
+	} {
+		slider.OnShortcut(0, item.key, func() { adjust(item.delta) })
+	}
 }
 
 func (a *desktop) audioCard(c *ui.Context, p sekaiPart, source, name string) {
 	title := p.desc["title"]
+	music := title != ""
 	if title == "" {
 		title = name
 	}
-	card := ui.Column(c).Label("音频附件 "+title).FillWidth().MaxWidth(440).MinWidth(0).Padding(12).Gap(8).Radius(a.radius(8)).Background(alpha(a.colors.navigation, .5)).Border(1, alpha(a.theme.Text, .12)).Transition(hoverMotion(140))
-	focus := ui.Local(card, "audio-focus", func() audioCardFocus { return audioCardFocus{} })
+	card := ui.Column(c).Label("音频附件 " + title).AlignSelf(ui.Start).MinWidth(0).MaxWidthPercent(100)
+	local := ui.Local(card, "audio-controls", func() audioCardFocus {
+		volume := float64(1)
+		if music {
+			volume = .8
+		}
+		return audioCardFocus{volume: volume}
+	})
 	owner := card.ID()
 	card.OnUnmount(func() {
 		if a.attachmentAudio != nil && a.attachmentAudio.owner == owner {
@@ -53,95 +138,184 @@ func (a *desktop) audioCard(c *ui.Context, p sekaiPart, source, name string) {
 	if active {
 		state = playback.state
 	}
-	if state.playing {
-		card.BorderColor(alpha(a.theme.Accent, .5))
+	duration := state.duration
+	if duration == 0 {
+		duration = audioPartDuration(p)
+	}
+	v := audioCardView{title: title, source: source, state: state, active: active, supported: attachmentAudioSupported() || a.audioDeviceFactory != nil, music: music, duration: duration, playback: playback, local: local}
+	v.toggle = func() {
+		switch {
+		case !active || state.problem != "":
+			a.startAttachmentAudioVolume(source, owner, local.volume)
+		case state.loading || state.opening:
+			a.clearAttachmentAudio()
+		case state.playing:
+			playback.action("pause", 0)
+		default:
+			playback.action("play", 0)
+		}
+		local.restore = true
+	}
+	v.stop = func() { a.clearAttachmentAudio(); local.restore = true }
+	card.ContextMenu(func(menu *ui.Menu) {
+		if menu.Item("打开原文件").Chosen() {
+			a.openLink(c, source)
+		}
+		if menu.Item("复制音频链接 " + title).Chosen() {
+			c.Services().WriteClipboard(source)
+			c.Toast("已复制音频链接")
+		}
+		if active && menu.Item("停止音频 "+title).Chosen() {
+			v.stop()
+		}
+	})
+	width, _ := c.Size()
+	margin := float32(3)
+	if width <= 600 {
+		margin = 2
+	}
+	if music {
+		card.Width(402).Margin(margin+4, 0)
+		if width <= 600 {
+			card.FillWidth()
+		}
+	} else {
+		timeWidth, _ := c.MeasureText(0, ui.Span{Text: v.timeLabel(), Font: referenceMono(), Size: 11, Weight: 500})
+		card.Width(max(float32(322), min(float32(442), 290+timeWidth))).Margin(margin, 0)
 	}
 	card.Children(func() {
-		ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
-			label := "播放"
-			if active {
-				switch {
-				case state.loading || state.opening:
-					label = "取消"
-				case state.problem != "":
-					label = "重试"
-				case state.playing:
-					label = "暂停"
-				case state.ended:
-					label = "重播"
-				default:
-					label = "继续"
-				}
-			}
-			ui.Button(c.Key("audio-toggle"), label).Bind(&focus.toggle).Label(label+"音频 "+title).Tooltip(label+"音频").Size(52, 44).Padding(0).Shrink(0).FontSize(13).Disabled(!attachmentAudioSupported() && a.audioDeviceFactory == nil).OnClick(func() {
-				switch {
-				case !active || state.problem != "":
-					a.startAttachmentAudio(source, owner)
-				case state.loading || state.opening:
-					a.clearAttachmentAudio()
-				case state.playing:
-					playback.action("pause", 0)
-				default:
-					playback.action("play", 0)
-				}
-				focus.restore = true
-			})
-			if focus.restore {
-				focus.restore = false
-				focus.toggle.Focus(c)
-			}
-			ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
-				ui.Text(c, title).Tooltip(title).FontSize(14).FontWeight(600).SingleLine().MaxWidthPercent(100)
-				if artist := p.desc["artist"]; artist != "" {
-					ui.Text(c, artist).Tooltip(artist).FontSize(12).TextColor(a.theme.TextMuted).SingleLine().MaxWidthPercent(100)
-				}
-				ui.Row(c).FillWidth().Wrap().Gap(8).Children(func() {
-					duration := state.duration
-					if duration == 0 {
-						duration = audioDurationHint(p.desc["duration"])
-					}
-					total := "--:--"
-					if duration > 0 {
-						total = audioTime(duration)
-					}
-					ui.Text(c, audioTime(state.position)+" / "+total).Label("音频时间 " + title).FontSize(11).TextColor(a.theme.TextMuted)
-					if state.ended {
-						ui.Text(c, "播放完毕").FontSize(11).TextColor(a.theme.TextMuted)
-					}
-				})
-			})
-		})
-		if state.loading || state.opening {
-			text := "正在下载音频…"
-			if state.opening {
-				text = "正在连接音频设备…"
-			}
-			if state.received > 0 {
-				text = fmt.Sprintf("正在下载 · %.1f MB", float64(state.received)/(1<<20))
-			}
-			ui.Text(c, text).FontSize(11).TextColor(a.theme.TextMuted)
-		} else if state.problem != "" {
-			ui.Text(c, state.problem).FontSize(12).TextColor(a.theme.TextMuted).Wrap()
+		if music {
+			a.musicCard(c, p, v)
 		} else {
-			ratio := float64(0)
-			if state.duration > 0 {
-				ratio = float64(state.position) / float64(state.duration)
-			}
-			ui.Slider(c.Key("audio-progress"), &ratio, 0, 1).Label("音频进度 " + title).Tooltip("拖动或使用方向键调整播放位置").FillWidth().MinWidth(0).Height(22).FocusRing(true).Disabled(!active || state.duration <= 0).OnChange(func() {
-				if active && state.duration > 0 {
-					playback.action("seek", time.Duration(ratio*float64(state.duration)))
+			a.simpleAudioCard(c, v)
+		}
+		if state.loading || state.opening || state.problem != "" || !v.supported {
+			text := state.problem
+			switch {
+			case state.loading:
+				text = "正在下载音频…"
+				if state.received > 0 {
+					text = fmt.Sprintf("正在下载 · %.1f MB", float64(state.received)/(1<<20))
 				}
+			case state.opening:
+				text = "正在连接音频设备…"
+			case !v.supported:
+				text = "音频播放需要 Windows 客户端"
+			}
+			ui.Row(c).FillWidth().MinWidth(0).Gap(8).Padding(5, 0).Children(func() {
+				ui.Text(c, text).Label("音频状态 " + title).FontSize(11).TextColor(a.theme.TextMuted).Wrap().Grow(1).MinWidth(0)
+				a.webLink(c, "打开原文件", source).FontSize(11).Shrink(0)
 			})
 		}
-		ui.Row(c).FillWidth().Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
-			if active && !state.loading && !state.opening {
-				ui.Button(c, "停止").Label("停止音频 " + title).FontSize(12).Height(28).OnClick(func() { a.clearAttachmentAudio(); focus.restore = true })
-			}
-			a.webLink(c, "打开原文件", source).FontSize(12)
-			ui.Button(c, "复制链接").Label("复制音频链接 " + title).FontSize(12).Height(28).OnClick(func() { c.Services().WriteClipboard(source); c.Toast("已复制音频链接") })
+	})
+}
+
+func (a *desktop) audioToggle(c *ui.Context, v audioCardView, music bool) ui.Element {
+	b := ui.ButtonBase(c.Key("audio-toggle")).Bind(&v.local.toggle).Label(v.label() + "音频 " + v.title).Tooltip(v.label() + "音频").Disabled(!v.supported).OnClick(v.toggle).Padding(0).FocusRingColor(ui.Hex("#D1C1F2")).Transition(hoverMotion(100))
+	if v.local.restore {
+		v.local.restore = false
+		v.local.toggle.Focus(c)
+	}
+	icon := "audio-play"
+	if v.state.playing {
+		icon = "audio-pause"
+	} else if v.state.loading || v.state.opening {
+		icon = "audio-stop"
+	}
+	if music {
+		b.MinHeight(24).Grow(1).FillWidth().Radius(2).Background(ui.Hex("#333333")).TextColor(ui.Hex("#888888"))
+		if v.state.playing {
+			b.Background(ui.Hex("#FF5500")).TextColor(ui.Hex("#000000"))
+		} else if b.Hovered() {
+			b.Background(ui.Hex("#444444")).TextColor(ui.Hex("#FFFFFF"))
+		}
+		b.Children(func() { ui.Icon(c, icons[icon]).Size(14, 14) })
+	} else {
+		b.Width(52).FillHeight().Shrink(0).Radius(8, 0, 0, 8).BorderWidth(0, 1, 0, 0).BorderColor(ui.RGBA(255, 255, 255, .05)).Gradient(ui.RGBA(255, 255, 255, .03), ui.Transparent, 180).TextColor(ui.Hex("#BBBBBB"))
+		if v.state.playing {
+			b.TextColor(ui.Hex("#A78BFA"))
+		} else if b.Hovered() {
+			b.TextColor(ui.Hex("#FFFFFF")).Background(ui.RGBA(255, 255, 255, .05))
+		}
+		b.Children(func() {
+			ui.Column(c).Gap(4).AlignItems(ui.Center).Children(func() {
+				ui.Icon(c, icons[icon]).Size(16, 16)
+				color := ui.RGBA(255, 255, 255, .2)
+				if v.state.playing {
+					color = ui.Hex("#FF5500")
+				}
+				ui.Box(c).Size(4, 4).Radius(2).Background(color)
+			})
 		})
-		if !attachmentAudioSupported() && a.audioDeviceFactory == nil {
-			ui.Text(c, "音频播放需要 Windows 客户端").FontSize(11).TextColor(a.theme.TextMuted)
+	}
+	return b
+}
+
+func (a *desktop) simpleAudioCard(c *ui.Context, v audioCardView) {
+	frame := ui.Row(c).FillWidth().Height(54).Radius(a.radius(8)).Background(ui.Hex("#2F273F")).Border(1, ui.RGBA(255, 255, 255, .08)).Shadow(0, 2, 4, 0, ui.RGBA(0, 0, 0, .1)).Clip().Transition(hoverMotion(200))
+	if v.state.playing {
+		frame.Background(ui.Hex("#352E46")).BorderColor(ui.RGBA(167, 139, 250, .5))
+	} else if frame.Hovered() {
+		frame.BorderColor(ui.RGBA(167, 139, 250, .3))
+	}
+	lift := float32(0)
+	if frame.Hovered() && !c.Preferences().ReduceMotion {
+		lift = -1
+	}
+	frame.Translate(0, frame.Animate("lift", lift, 200*time.Millisecond))
+	frame.Children(func() {
+		a.audioToggle(c, v, false)
+		ui.Column(c).Grow(1).MinWidth(0).FillHeight().Padding(0, 14).Justify(ui.Center).Children(func() {
+			ui.Row(c).FillWidth().MinWidth(0).Height(14).Margin(0, 0, 6, 0).AlignItems(ui.End).Children(func() {
+				ui.Box(c).Grow(1).MinWidth(0).Height(20).Margin(0, 8, 0, 0).Label("音频波形 " + v.title).Draw(func(painter *ui.Painter, r ui.Rect) {
+					// The main component starts with a horizontal oscilloscope trace.
+					for x := float32(0); x < r.W; x++ {
+						alpha := min(float32(1), min(x, r.W-x)/max(float32(1), r.W*.1))
+						painter.Fill(ui.Rect{X: r.X + x, Y: r.Y + r.H/2, W: 1, H: 1.5}, ui.RGBA(167, 139, 250, alpha*.8), 0)
+					}
+				})
+				ui.Text(c, v.timeLabel()).Label("音频时间 " + v.title).Font(referenceMono()).FontSize(11).FontWeight(500).TextColor(ui.RGBA(255, 255, 255, .5)).SingleLine().Shrink(0)
+			})
+			a.audioProgress(c, v, false)
+		})
+	})
+}
+
+func (a *desktop) audioProgress(c *ui.Context, v audioCardView, music bool) {
+	ratio := float64(0)
+	if v.state.duration > 0 {
+		ratio = float64(v.state.position) / float64(v.state.duration)
+	}
+	s := ui.SliderBase(c.Key("audio-progress"), &ratio, 0, 1).Label("音频进度 " + v.title).Tooltip("拖动或使用方向键调整播放位置").FillWidth().MinWidth(0).Height(12).FocusRing(true).FocusRingColor(ui.Hex("#D1C1F2")).Disabled(!v.active || v.state.duration <= 0).OnChange(func() {
+		if v.active && v.state.duration > 0 {
+			v.playback.action("seek", time.Duration(ratio*float64(v.state.duration)))
+		}
+	})
+	if music {
+		s.Height(17).Background(ui.Hex("#151515")).BorderWidth(1, 0, 0, 0).BorderColor(ui.Hex("#222222"))
+	}
+	audioSliderKeys(s, func(delta float64) {
+		if v.active && v.state.duration > 0 {
+			v.playback.action("seek", time.Duration(max(float64(0), min(float64(1), ratio+delta))*float64(v.state.duration)))
+		}
+	})
+	hover := s.Hovered()
+	s.Draw(func(painter *ui.Painter, r ui.Rect) {
+		if music {
+			painter.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W * float32(ratio), H: r.H}, ui.RGBA(255, 255, 255, .05), 0)
+			painter.Fill(ui.Rect{X: r.X + r.W*float32(ratio), Y: r.Y, W: 1, H: r.H}, ui.Hex("#FF5500"), 0)
+			for y := float32(0); y < 3; y++ {
+				painter.Fill(ui.Rect{X: r.X + r.W*float32(ratio) - 3 + y, Y: r.Y + y, W: 6 - 2*y, H: 1}, ui.Hex("#FF5500"), 0)
+			}
+		} else {
+			h := float32(4)
+			if hover {
+				h = 6
+			}
+			track := ui.Rect{X: r.X, Y: r.Y + (r.H-h)/2, W: r.W, H: h}
+			painter.Fill(track, ui.RGBA(0, 0, 0, .2), 2)
+			track.W *= float32(ratio)
+			painter.Fill(track, ui.Hex("#A78BFA"), 2)
 		}
 	})
 }
