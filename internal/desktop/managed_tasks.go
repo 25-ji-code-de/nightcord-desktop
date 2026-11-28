@@ -11,9 +11,12 @@ func (a *desktop) currentTaskScope() string {
 	return a.activeScope
 }
 func (a *desktop) taskSnapshot() savedScope {
-	return savedScope{Tasks: a.tasks, Slips: a.slips, NextTaskID: a.nextTaskID, NextSlipID: a.nextSlipID}
+	return savedScope{TaskOperator: a.taskLastOperator, Tasks: a.tasks, Slips: a.slips, NextTaskID: a.nextTaskID, NextSlipID: a.nextSlipID}
 }
 func (a *desktop) applyTaskSnapshot(s savedScope) {
+	a.taskLastOperator = s.TaskOperator
+	a.taskOptions, a.redPaper, a.taskCalendar = false, false, false
+	a.taskPanelScroll, a.taskEditorScroll, a.taskPreviewScroll = ui.ScrollState{}, ui.ScrollState{}, ui.ScrollState{}
 	a.tasks = append([]task(nil), s.Tasks...)
 	a.slips = append([]taskSlip(nil), s.Slips...)
 	a.nextTaskID = max(1, s.NextTaskID)

@@ -2,7 +2,6 @@ package desktop
 
 import (
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -54,7 +53,7 @@ func (a *desktop) tasksPanel(c *ui.Context) {
 						row.Margin(20, 0, 0, 0)
 					}
 					row.Children(func() {
-						a.taskButton(c, "添加任务", "添加任务", "edit", func() { a.taskEditorOpen = true }).Height(a.taskControlHeight(c)).Bind(&a.taskOpenHandle)
+						a.taskButton(c, "添加任务", "添加任务", "edit", a.openTaskEditor).Height(a.taskControlHeight(c)).Bind(&a.taskOpenHandle)
 						if !narrow {
 							ui.Text(c, "仅保存在此设备").FontSize(11).TextColor(a.theme.TextMuted)
 						}
@@ -76,7 +75,7 @@ func (a *desktop) tasksPanel(c *ui.Context) {
 			ui.Row(c).Label("任务设备台").Gap(gap).AlignItems(ui.End).AlignSelf(ui.Center).Padding(0, 0, 4, 0).Children(func() {
 				ui.Column(c).Width(size).AlignItems(ui.Center).Children(func() {
 					a.taskPocket(c, "printer", size)
-					ui.ButtonBase(c).Label("出单机").Size(size, size).OnClick(func() { a.taskEditorOpen = true }).Children(func() { ui.Image(c, icons["task-printer"]).Size(size, size) })
+					ui.ButtonBase(c).Label("出单机").Size(size, size).OnClick(a.openTaskEditor).Children(func() { ui.Image(c, icons["task-printer"]).Size(size, size) })
 					status := "就绪"
 					if a.stationOccupied("printer") {
 						status = "待取单"
@@ -195,62 +194,6 @@ func (a *desktop) tasksPanel(c *ui.Context) {
 				a.focusTaskControl(ui.Button(c, "撤销删除"), "undo").Disabled(len(a.tasks) >= 200).OnClick(a.undoDelete)
 			})
 		}
-	})
-}
-
-func (a *desktop) taskEditor(c *ui.Context) {
-	ui.Column(c.Key("task-editor")).MaxWidth(540).FillWidth().Padding(20).Gap(16).Margin(0, 0, 24, 0).Background(ui.Hex("#FAF8F0")).TextColor(ui.Hex("#292A29")).Border(1, ui.Hex("#D8D6CD")).Children(func() {
-		title := "开单"
-		if a.editingTask != 0 {
-			title = "修改任务"
-		}
-		ui.Text(c, title).FontSize(16).FontWeight(600)
-		if a.editingTask == 0 {
-			ui.Row(c).Gap(8).Children(func() {
-				a.taskButton(c, "黑单 · 任务", "黑单 · 任务", "", func() { a.redPaper = false })
-				a.taskButton(c, "红单 · 贴条", "红单 · 贴条", "", func() { a.redPaper = true })
-			})
-		}
-		var fields ui.Element
-		if a.redPaper || a.taskContentWidth(c) <= 440 {
-			fields = ui.Column(c).Gap(16)
-		} else {
-			fields = ui.Row(c).Gap(16)
-		}
-		fields.Children(func() {
-			ui.Column(c).Grow(1).MinWidth(0).Gap(6).Children(func() {
-				label := "任务标题"
-				if a.redPaper {
-					label = "红单内容"
-				}
-				ui.Text(c, label).FontSize(12).TextColor(ui.Hex("#686962"))
-				ui.TextInput(c, &a.taskTitle).Label("任务内容").AutoFocus().Placeholder("想要完成什么？").FontSize(14).Height(40).Background(ui.Hex("#F2F0E8")).TextColor(ui.Hex("#292A29")).OnSubmit(a.saveTask)
-			})
-			if !a.redPaper {
-				ui.Column(c).Grow(.65).MinWidth(140).Gap(6).Children(func() {
-					ui.Text(c, "截止日期（可选）").FontSize(12).TextColor(ui.Hex("#686962"))
-					ui.TextInput(c, &a.taskDue).Label("截止日期").Placeholder("YYYY-MM-DD").Height(40).Background(ui.Hex("#F2F0E8")).TextColor(ui.Hex("#292A29"))
-				})
-			}
-		})
-		if !a.redPaper {
-			ui.Button(c, "更多选项").FontSize(12).Height(32).Background(ui.Transparent).TextColor(ui.Hex("#686962")).OnClick(func() { a.taskOptions = !a.taskOptions })
-			if a.taskOptions {
-				ui.TextInput(c, &a.taskOperator).Label("经手人").Placeholder(a.nickname)
-				ui.TextArea(c, &a.taskItems).Label("任务子项").Placeholder("每行一个子项").Lines(2, 5)
-			}
-		}
-		if a.taskError != "" {
-			ui.Text(c, a.taskError).TextColor(ui.Hex("#963E36"))
-		}
-		ui.Row(c).Gap(12).Justify(ui.End).Children(func() {
-			ui.Button(c, "取消").OnClick(func() { a.cancelTaskEdit(); a.taskOpenHandle.Focus(c) })
-			label := "交印"
-			if a.editingTask != 0 {
-				label = "保存修改"
-			}
-			a.taskButton(c, label, label, "printer", a.saveTask).Disabled(strings.TrimSpace(a.taskTitle) == "")
-		})
 	})
 }
 

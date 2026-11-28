@@ -23,6 +23,7 @@ type savedMessage struct {
 	Body   string      `json:"body"`
 }
 type savedScope struct {
+	TaskOperator     string            `json:"task_operator,omitempty"`
 	Reading          readingBookmark   `json:"reading,omitempty"`
 	AIClearTimestamp int64             `json:"ai_clear_timestamp,omitempty"`
 	NextTaskID       int               `json:"next_task_id,omitempty"`
@@ -130,6 +131,9 @@ func (a *desktop) restoreScope(key string) {
 	a.taskScroll = ui.ScrollState{}
 	a.taskFocus = ""
 	scope, ok := a.scopes[key]
+	a.taskLastOperator = scope.TaskOperator
+	a.taskOptions, a.redPaper, a.taskCalendar = false, false, false
+	a.taskPanelScroll, a.taskEditorScroll, a.taskPreviewScroll = ui.ScrollState{}, ui.ScrollState{}, ui.ScrollState{}
 	a.aiClearTimestamp = scope.AIClearTimestamp
 	a.reading = chatReadingState{}
 	if validReadingBookmark(scope.Reading) {
@@ -196,8 +200,9 @@ func (a *desktop) activateIdentity(id string) {
 	a.highlightID = 0
 }
 func (a *desktop) snapshotScope() savedScope {
-	s := savedScope{Reading: a.savedReading(), Tasks: a.tasks, ReadMessages: a.readMessages, Draft: a.draft, DraftMentions: a.draftMentions, Slips: a.slips, NextTaskID: a.nextTaskID, NextSlipID: a.nextSlipID, AIClearTimestamp: a.aiClearTimestamp}
+	s := savedScope{TaskOperator: a.taskLastOperator, Reading: a.savedReading(), Tasks: a.tasks, ReadMessages: a.readMessages, Draft: a.draft, DraftMentions: a.draftMentions, Slips: a.slips, NextTaskID: a.nextTaskID, NextSlipID: a.nextSlipID, AIClearTimestamp: a.aiClearTimestamp}
 	if a.publicTasks != nil {
+		s.TaskOperator = a.publicTasks.TaskOperator
 		s.Tasks, s.Slips, s.NextTaskID, s.NextSlipID = a.publicTasks.Tasks, a.publicTasks.Slips, a.publicTasks.NextTaskID, a.publicTasks.NextSlipID
 	}
 	for _, m := range a.messages {

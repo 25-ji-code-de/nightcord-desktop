@@ -30,6 +30,8 @@ func (a *desktop) panelFrame(c *ui.Context, key, title, icon string, body func()
 		scroll := ui.Scroll(c.Key(key + "-body")).Grow(1).MinHeight(0)
 		if key == "search" || key == "inbox" {
 			scroll.TrackScroll(&a.toolResults.scroll)
+		} else if strings.HasPrefix(key, "tasks:") {
+			scroll.TrackScroll(&a.taskPanelScroll)
 		}
 		scroll.Children(func() {
 			ui.Column(c).FillWidth().MaxWidth(1040).Padding(a.mobileSize(24, 20), a.mobileSize(28, 20), a.mobileSize(40, 24), a.mobileSize(28, 20)).Children(body)

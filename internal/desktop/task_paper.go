@@ -83,7 +83,7 @@ func (a *desktop) taskSheet(c *ui.Context, t task, interactive bool) ui.Element 
 			ui.Row(c).AlignItems(ui.Center).Children(func() {
 				operator := t.Operator
 				if operator == "" {
-					operator = a.nickname
+					operator = "—"
 				}
 				ui.Text(c, operator).FontSize(12).TextColor(ui.Hex("#686962")).Grow(1)
 				status := "待处理"

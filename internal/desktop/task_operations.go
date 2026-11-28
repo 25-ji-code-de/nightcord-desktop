@@ -23,7 +23,21 @@ func (a *desktop) stationOccupied(station string) bool {
 	}
 	return false
 }
+func (a *desktop) openTaskEditor() {
+	if !a.taskEditorOpen && a.editingTask == 0 {
+		a.taskOperator = a.taskLastOperator
+		if a.taskOperator == "" {
+			a.taskOperator = a.nickname
+		}
+	}
+	a.taskEditorOpen = true
+	a.taskFocus = "field-title"
+}
+
 func (a *desktop) cancelTaskEdit() {
+	a.taskOptions, a.redPaper, a.taskCalendar = false, false, false
+	a.taskPaperFocus = ""
+	a.taskEditorScroll, a.taskPreviewScroll = ui.ScrollState{}, ui.ScrollState{}
 	a.taskEditorOpen = false
 	a.editingTask = 0
 	a.taskTitle = ""
@@ -47,6 +61,8 @@ func (a *desktop) editTask(id int) {
 			a.taskItems = strings.Join(items, "\n")
 			a.redPaper = false
 			a.taskOptions = true
+			a.taskCalendar = false
+			a.taskFocus = "field-title"
 			return
 		}
 	}

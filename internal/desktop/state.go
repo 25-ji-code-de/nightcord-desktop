@@ -132,6 +132,10 @@ type desktop struct {
 	redPaper                                                    bool
 	taskOperator, taskItems                                     string
 	taskOptions                                                 bool
+	taskLastOperator, taskPaperFocus                            string
+	taskCalendar                                                bool
+	taskCalendarDay                                             time.Time
+	taskPanelScroll, taskEditorScroll, taskPreviewScroll        ui.ScrollState
 	clockMinute                                                 string
 	clockSVG                                                    *ui.SVG
 	completion                                                  completionState
@@ -481,80 +485,70 @@ func (a *desktop) searchResults() []message {
 }
 
 func (a *desktop) saveTask() {
-	title, due := strings.TrimSpace(a.taskTitle), strings.TrimSpace(a.taskDue)
+	title, due, operator := strings.TrimSpace(a.taskTitle), strings.TrimSpace(a.taskDue), strings.TrimSpace(a.taskOperator)
 	if title == "" {
-		a.taskError = "请输入任务内容"
+		a.taskError, a.taskFocus = "请输入任务内容", "field-title"
 		return
 	}
 	if utf16Length(title) > 200 {
-		a.taskError = "任务或红单内容最多 200 个字符"
+		a.taskError, a.taskFocus = "任务或红单内容最多 200 个字符", "field-title"
 		return
 	}
-	if a.editingTask == 0 {
-		for _, t := range a.tasks {
-			if t.Station == "printer" {
-				a.taskError = "出纸口有一张待取的单。取单后可继续交印。"
-				a.taskFocus = "printer"
-				return
-			}
+	red := a.editingTask == 0 && a.redPaper
+	var items []taskItem
+	if !red {
+		if utf16Length(operator) > 60 {
+			a.taskError, a.taskFocus, a.taskOptions = "操作人最多 60 个字符", "field-operator", true
+			return
 		}
-		for _, s := range a.slips {
-			if s.Station == "printer" {
-				a.taskError = "出纸口有一张待取的单。取单后可继续交印。"
-				a.taskFocus = "printer"
+		for _, line := range taskPreviewItems(a.taskItems) {
+			if utf16Length(line) > 120 || len(items) >= 30 {
+				a.taskError, a.taskFocus, a.taskOptions = "子项最多 30 行，每行最多 120 个字符", "field-items", true
 				return
 			}
+			items = append(items, taskItem{Text: line})
+		}
+		if !validDate(due) {
+			a.taskError, a.taskFocus = "截止日期格式应为 YYYY-MM-DD", "field-due"
+			return
 		}
 	}
-	if a.editingTask == 0 && a.redPaper {
-		if len(a.slips) >= 200 {
+	if a.editingTask == 0 {
+		if red && len(a.slips) >= 200 {
 			a.taskError = "红单已达到 200 张上限"
 			return
 		}
+		if !red && len(a.tasks) >= 200 {
+			a.taskError = "任务已达到 200 张上限"
+			return
+		}
+		if a.stationOccupied("printer") {
+			a.taskError, a.taskFocus = "出纸口有一张待取的单。取单后可继续交印。", "printer"
+			return
+		}
+	}
+	if red {
 		a.slips = append(a.slips, taskSlip{ID: a.nextSlipID, Text: title, Created: time.Now().Unix(), Station: "printer"})
 		a.nextSlipID++
 		a.taskFocus = "printer"
-		a.taskTitle = ""
-		a.taskEditorOpen = false
-		a.taskError = ""
-		a.persist()
-		return
-	}
-	var items []taskItem
-	for _, line := range strings.Split(a.taskItems, "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" {
-			continue
-		}
-		if utf16Length(line) > 120 || len(items) >= 30 {
-			a.taskError = "子项最多 30 行，每行最多 120 个字符"
-			return
-		}
-		items = append(items, taskItem{Text: line})
-	}
-	if !validDate(due) {
-		a.taskError = "截止日期格式应为 YYYY-MM-DD"
-		return
-	}
-	if a.editingTask != 0 {
+	} else if a.editingTask != 0 {
 		found := false
 		for i := range a.tasks {
-			if a.tasks[i].ID == a.editingTask {
-				a.tasks[i].Title, a.tasks[i].Due = title, due
-				found = true
-				previous := append([]taskItem(nil), a.tasks[i].Items...)
-				for j := range items {
-					for k, item := range previous {
-						if item.Text == items[j].Text {
-							items[j].Done = item.Done
-							previous = append(previous[:k], previous[k+1:]...)
-							break
-						}
+			if a.tasks[i].ID != a.editingTask {
+				continue
+			}
+			found = true
+			previous := append([]taskItem(nil), a.tasks[i].Items...)
+			for j := range items {
+				for k, item := range previous {
+					if item.Text == items[j].Text {
+						items[j].Done = item.Done
+						previous = append(previous[:k], previous[k+1:]...)
+						break
 					}
 				}
-				a.tasks[i].Items = items
-				a.tasks[i].Operator = a.taskOperator
 			}
+			a.tasks[i].Title, a.tasks[i].Due, a.tasks[i].Operator, a.tasks[i].Items = title, due, operator, items
 		}
 		if !found {
 			a.taskError = "该任务已删除，请取消编辑。"
@@ -562,21 +556,12 @@ func (a *desktop) saveTask() {
 		}
 		a.taskFocus = "open"
 	} else {
-		if len(a.tasks) >= 200 {
-			a.taskError = "任务已达到 200 张上限"
-			return
-		}
-		operator := strings.TrimSpace(a.taskOperator)
-		if operator == "" {
-			operator = a.nickname
-		}
 		a.tasks = append(a.tasks, task{ID: a.nextTaskID, Title: title, Due: due, Operator: operator, Items: items, Created: time.Now().Unix(), Station: "printer"})
 		a.nextTaskID++
+		a.taskLastOperator = operator
 		a.taskFocus = "printer"
 	}
-	a.taskTitle, a.taskDue, a.taskError, a.editingTask = "", "", "", 0
-	a.taskItems = ""
-	a.taskEditorOpen = false
+	a.cancelTaskEdit()
 	a.persist()
 }
 
@@ -589,7 +574,7 @@ func (a *desktop) deleteTask(id int) {
 		a.taskFocus = "undo"
 		a.tasks = append(a.tasks[:i], a.tasks[i+1:]...)
 		if a.editingTask == id {
-			a.taskTitle, a.taskDue, a.taskError, a.editingTask = "", "", "", 0
+			a.cancelTaskEdit()
 		}
 		a.persist()
 		return

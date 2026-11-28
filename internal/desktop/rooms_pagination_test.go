@@ -112,6 +112,10 @@ func TestDirectoryCancellationAndInvalidCursor(t *testing.T) {
 	var block atomic.Bool
 	block.Store(true)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/rooms" {
+			json.NewEncoder(w).Encode(roomsResponse{Mode: "off"})
+			return
+		}
 		if block.Load() {
 			start <- struct{}{}
 			<-r.Context().Done()
