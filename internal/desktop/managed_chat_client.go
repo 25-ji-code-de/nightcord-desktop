@@ -16,6 +16,11 @@ type managedMessage struct {
 	Sender roomProfile `json:"sender"`
 }
 type managedFrame struct {
+	Cursor        string           `json:"cursor"`
+	Visibility    string           `json:"visibility"`
+	UserID        string           `json:"userId"`
+	Members       []managedMember  `json:"members"`
+	Silent        bool             `json:"silent"`
 	Type          string           `json:"type"`
 	RequestID     string           `json:"requestId"`
 	Code          string           `json:"code"`
@@ -166,7 +171,7 @@ func (w *managedConnection) run(ctx context.Context, s *passSession, origin, id 
 			}
 		case f := <-frames:
 			// Initial history is authoritative; broadcasts can race the auth reply.
-			if initial && f.Type != "ready" && f.Type != "error" {
+			if initial && f.Type != "ready" && f.Type != "room:visibility-required" && f.Type != "error" {
 				continue
 			}
 			if f.Room != nil && (f.Room.ID != id || !strings.HasPrefix(f.Room.OwnerID, "sekai:")) {
@@ -185,8 +190,8 @@ func (w *managedConnection) run(ctx context.Context, s *passSession, origin, id 
 				return
 			}
 			switch f.Type {
-			case "ready":
-				if !awaiting || f.RequestID != authID || f.User.ID != s.profile.ID || !f.User.Authenticated || f.Room == nil || (f.Role != "owner" && f.Role != "member") || (f.Role == "owner" && f.Room.OwnerID != s.profile.ID) || f.AuthExpiresAt <= time.Now().Add(time.Minute).UnixMilli() {
+			case "ready", "room:visibility-required":
+				if (awaiting && f.RequestID != authID || !awaiting && f.RequestID != "") || f.User.ID != s.profile.ID || !f.User.Authenticated || f.Room == nil || (f.Role != "owner" && f.Role != "member") || (f.Role == "owner" && f.Room.OwnerID != s.profile.ID) || f.AuthExpiresAt <= time.Now().Add(time.Minute).UnixMilli() {
 					fail()
 					return
 				}
@@ -208,6 +213,12 @@ func (w *managedConnection) run(ctx context.Context, s *passSession, origin, id 
 				}
 			case "message", "ack":
 				if f.Message == nil || (f.Type == "ack" && f.Message.SenderID != s.profile.ID) {
+					fail()
+					return
+				}
+				emit(managedEvent{frame: f})
+			case "room:visibility":
+				if f.UserID != s.profile.ID || !validVisibility(f.Visibility) {
 					fail()
 					return
 				}

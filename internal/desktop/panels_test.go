@@ -235,7 +235,7 @@ func TestChatScrollSurvivesNavigation(t *testing.T) {
 	if gotFirst != first || gotLast != last {
 		t.Fatalf("scroll lost: %d..%d -> %d..%d", first, last, gotFirst, gotLast)
 	}
-	click(t, tt, "↓ 回到最新消息")
+	click(t, tt, "跳到最新消息")
 	if !a.list.AtEnd() || !tt.HasText("历史消息 69") {
 		t.Fatal("return to latest failed")
 	}

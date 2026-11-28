@@ -13,10 +13,10 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--source', type=Path, default=root / '.qa' / 'web-main')
 args = parser.parse_args()
 source = args.source.resolve()
-expected = 'eb5499b8890eda7f43d15534661b14510014d567'
+expected = '336554a76c3f32c6fd1b74778d6e1bd52f88ce4b'
 def git(*args):
     return subprocess.check_output(['git', '-C', str(source), *args], text=True).strip()
-if git('rev-parse', 'HEAD') != expected or git('status', '--porcelain', '--untracked-files=no'):
+if git('rev-parse', 'HEAD') != expected or git('rev-parse', 'origin/main') != expected or git('status', '--porcelain', '--untracked-files=no'):
     parser.error(f'reference must be clean main@{expected}')
 target = root / '.qa' / 'reference' / 'nightcord'
 assets = root / 'internal' / 'desktop' / 'assets' / 'icons'

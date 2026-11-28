@@ -34,7 +34,7 @@ try {
   });
   await page.goto(origin);
   // Check the real initial configuration before exercising the other supported
-  // layout; "modern" is not an appearance preference in main@eb5499b.
+  // layout; "modern" is not an appearance preference in main@336554a.
   assert.equal(await page.evaluate(()=>document.documentElement.dataset.memberList), 'classic');
   await page.evaluate(classic=>{
    document.documentElement.dataset.memberList=classic?'classic':'current';
@@ -60,7 +60,8 @@ try {
   await page.mouse.move(width-1,539);await page.evaluate(()=>document.activeElement?.blur());
   await page.screenshot({path:resolve(out,`navigation-${classic}-${width}.png`)});
   metrics.push(await page.evaluate(({width,classic})=>({width,classic,items:[...document.querySelectorAll('.server-header,.sidebar-content,.channel,.text-channels,.section-label,.voice-user,.sidebar-account,.chat-header,.sidebar-toggle,.channel-icon,.navigation-item')].filter(el=>el.getBoundingClientRect().width).map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {label:el.getAttribute('aria-label')||el.textContent.trim(),x:r.x,y:r.y,w:r.width,h:r.height,font:s.font,padding:s.padding,gap:s.gap};})}),{width,classic}));
-  assert.equal(await page.locator('#navigation-messages,#navigation-activity,#managed-rooms,#direct-messages').count(),0);
+  assert.equal(await page.locator('#navigation-messages,#navigation-activity').count(),0);
+  assert.equal(await page.getByRole('button',{name:'房间大厅',exact:true}).isVisible(),true);
   assert.equal(await page.getByRole('button',{name:'私信（暂未开放）',exact:true}).isDisabled(),true);
   const before=await page.locator('#messages .message').count();
   await page.evaluate(()=>{
@@ -71,7 +72,7 @@ try {
   assert.equal(await page.locator('#messages').innerText().then(text=>text.includes('欢迎来到聊天室: nightcord-default')),true);
   await page.evaluate(()=>{document.querySelector('#messages').scrollTop=1e6;});
   await page.screenshot({path:resolve(out,`main-welcome-${classic}-${width}.png`)});
-  metrics.push({width,classic,contracts:['main-default-classic','no-room-or-activity-navigation','disabled-dm','system-notices-in-chat']});
+  metrics.push({width,classic,contracts:['main-default-classic','no-message-activity-tabs','room-lobby-in-navigation','disabled-dm','system-notices-in-chat']});
   await page.close();
  }
  }

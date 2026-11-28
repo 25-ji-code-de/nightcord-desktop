@@ -7,9 +7,12 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// RoomsView.renderRoom and rooms.css use a full-width article for every
-// message. The DM bubble/group layout belongs only to DirectMessageView.
+// Retain the historical fixture; current main uses the shared public message surface.
 func (a *desktop) managedMessageRow(c *ui.Context, m managedMessage, canReply bool, reply, quote func()) {
+	if !a.devFeatures {
+		a.mainManagedMessageRow(c, m, canReply, reply, quote)
+		return
+	}
 	ui.Column(c.Key(m.Seq)).Label(fmt.Sprintf("用户房消息 %d", m.Seq)).FillWidth().Padding(0, a.mobileSize(16, 10)).Children(func() {
 		row := ui.Column(c).FillWidth().Padding(12, 0).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGBA(136, 136, 136, .2)).Transition(hoverMotion(180))
 		j := &a.managedChat.jump

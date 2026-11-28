@@ -58,7 +58,7 @@ func (a *desktop) profileDialog(c *ui.Context) {
 				a.muted(c, "Nightcord · # 作业")
 				ui.Row(c).Gap(8).Wrap().Children(func() {
 					if m.id == a.members[0].id {
-						ui.Button(c, "外观设置").OnClick(func() { a.profileOpen = false; a.settingsOpen = true })
+						ui.Button(c, "外观设置").OnClick(func() { a.profileOpen = false; a.openSettings() })
 						if m.profile.Authenticated || a.oauth != nil {
 							ui.Button(c, "编辑资料").OnClick(func() { a.openLink(c, passBase+"/settings") })
 							if a.oauth != nil {

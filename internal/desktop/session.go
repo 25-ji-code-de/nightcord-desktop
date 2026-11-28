@@ -39,6 +39,7 @@ func (a *desktop) shutdown() {
 			a.browser.close()
 			a.browser = nil
 		}
+		a.captureReading()
 		a.persist()
 		close(a.stop)
 		if a.aiCancel != nil {
@@ -107,9 +108,6 @@ func (a *desktop) connect() {
 // The web leaves the official room before entering a managed room. Keep its
 // draft/history and the account-wide DM watcher, but stop presence and retries.
 func (a *desktop) suspendPublicRoom() {
-	if !a.devFeatures {
-		return
-	}
 	if !a.live || a.client == nil {
 		return
 	}
@@ -127,9 +125,6 @@ func (a *desktop) suspendPublicRoom() {
 }
 
 func (a *desktop) returnToOfficialRoom() {
-	if !a.devFeatures {
-		return
-	}
 	if a.managedChat.auth != nil {
 		a.closeManagedChat()
 	}
@@ -158,9 +153,6 @@ func memberFor(user serverUser) member {
 }
 func (a *desktop) receive(e serverEvent) {
 	if e.Type == "room:visibility" {
-		if !a.devFeatures {
-			return
-		}
 		if len(a.members) > 0 && e.UserID == a.members[0].id && validVisibility(e.Visibility) {
 			a.visibility.value = e.Visibility
 			a.visibility.pending = ""
@@ -211,7 +203,7 @@ func (a *desktop) receive(e serverEvent) {
 	}
 	if e.Type == "session" && e.User.ID != "" {
 		a.bindAccountFeatures(e.User)
-		if a.devFeatures && validVisibility(e.Visibility) {
+		if validVisibility(e.Visibility) {
 			a.visibility.value = e.Visibility
 		}
 		me := memberFor(e.User)
@@ -341,7 +333,9 @@ func (a *desktop) receive(e serverEvent) {
 		a.messages = append(a.messages, message{id: int(e.Timestamp), author: author, when: when.Format("15:04:05"), date: when.Format("2006-01-02"), body: body, mentions: mentions, everyone: everyone})
 		if a.connected {
 			m := a.messages[len(a.messages)-1]
-			a.deliverAlert(a.alertScopeFor("chat", a.roomName), "chat", m.id, m.author.name, m.body, a.messageAlertReasons(m))
+			reasons := a.messageAlertReasons(m)
+			a.noteReadingArrival(m, reasons)
+			a.deliverAlert(a.alertScopeFor("chat", a.roomName), "chat", m.id, m.author.name, m.body, reasons)
 		}
 		if a.list.AtEnd() {
 			a.list.ScrollToEnd()

@@ -16,6 +16,7 @@ import (
 )
 
 func TestViewerOriginalPixels(t *testing.T) {
+	imageTestCache(t) // Loopback ports can be reused; never read a previous fixture from the persistent app cache.
 	bitmap := image.NewNRGBA(image.Rect(0, 0, 3200, 100))
 	for x := 0; x < 3200; x++ {
 		for y := 0; y < 100; y++ {

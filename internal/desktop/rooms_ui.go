@@ -26,6 +26,8 @@ type roomsJob struct {
 	action, id, secret string
 }
 type roomsState struct {
+	directoryMine                                      bool
+	enterID                                            string
 	inviteHours, inviteUses                            string
 	scroll                                             ui.ScrollState
 	confirm                                            *roomConfirmation
@@ -54,9 +56,6 @@ func (a *desktop) closeRooms() {
 	a.roomsEpoch++
 }
 func (a *desktop) openRoomLobby() {
-	if !a.devFeatures {
-		return
-	}
 	if a.managedChat.auth != nil {
 		a.closeManagedChat()
 	}
@@ -64,6 +63,10 @@ func (a *desktop) openRoomLobby() {
 		a.rooms.job.cancel()
 		a.rooms.job = nil
 	}
+	a.captureReading()
+	a.persist()
+	a.rooms.enterID = ""
+	a.rooms.directoryMine = false
 	a.rooms.current = nil
 	a.rooms.screen, a.rooms.role = "list", ""
 	a.rooms.generatedSecret, a.rooms.previewSecret, a.rooms.joinSecret = "", "", ""
@@ -75,16 +78,29 @@ func (a *desktop) openRoomLobby() {
 // Opening settings/members within a room keeps its transport and draft.
 // Only the lobby, another destination or account revocation leaves the room.
 func (a *desktop) openRooms() {
-	if !a.devFeatures {
-		return
-	}
 	a.loginOpen = false
 	a.panel = "rooms"
 	a.mentionPicker = false
-	if a.pass == nil {
+	if a.managedChat.auth != nil && a.managedChat.auth == a.pass {
+		d := &a.managedChat
+		r := &a.rooms
+		r.auth = a.pass
+		r.origin = d.origin
+		r.config.Mode = d.mode
+		room := d.room
+		r.current = &room
+		r.screen = "detail"
+		r.role = "member"
+		if room.OwnerID == a.pass.profile.ID {
+			r.role = "owner"
+		}
+		r.form = roomSettings{Name: room.Name, Description: room.Description, Discoverability: room.Discoverability, JoinPolicy: room.JoinPolicy, VisibilityPolicy: room.VisibilityPolicy}
 		return
 	}
-	if a.rooms.auth != a.pass {
+	if a.rooms.auth != a.pass || a.rooms.config.Mode == "" && a.rooms.job == nil {
+		if !a.live && a.pass == nil {
+			return
+		}
 		a.closeRooms()
 		a.rooms.auth = a.pass
 		a.rooms.origin = accountOrigin
@@ -92,11 +108,8 @@ func (a *desktop) openRooms() {
 	}
 }
 func (a *desktop) roomsDo(action, id string, body any) {
-	if !a.devFeatures {
-		return
-	}
 	r := &a.rooms
-	if r.auth == nil || r.job != nil {
+	if (r.auth == nil && action != "list") || r.job != nil {
 		return
 	}
 	if action != "list" && action != "create" && !managedRoomID.MatchString(id) {
@@ -121,6 +134,12 @@ func (a *desktop) roomsDo(action, id string, body any) {
 	r.problem = ""
 	r.notice = ""
 	s, origin := r.auth, r.origin
+	if s == nil {
+		s = &passSession{server: strings.TrimRight(a.serverURL, "/")}
+	}
+	if origin == "" {
+		origin = accountOrigin
+	}
 	go func() {
 		var out roomsResult
 		request := func(method, path string, body any) roomsResponse {
@@ -135,7 +154,9 @@ func (a *desktop) roomsDo(action, id string, body any) {
 		case "list":
 			out.config = request("GET", "/api/rooms/config", nil)
 			if out.err == nil && (out.config.Mode == "on" || out.config.Mode == "read-only") {
-				out.mine, out.err = roomPages(ctx, s, origin, "/api/me/rooms")
+				if s.oauth != nil {
+					out.mine, out.err = roomPages(ctx, s, origin, "/api/me/rooms")
+				}
 				if out.err == nil && out.config.Discovery {
 					out.public, out.err = roomPages(ctx, s, origin, "/api/rooms")
 					if out.err != nil {
@@ -183,7 +204,7 @@ func (a *desktop) roomsDo(action, id string, body any) {
 }
 func (a *desktop) pollRooms(c *ui.Context) {
 	r := &a.rooms
-	if r.auth == nil {
+	if r.auth == nil && r.job == nil {
 		return
 	}
 	if r.auth != a.pass {
@@ -267,7 +288,11 @@ func (a *desktop) pollRooms(c *ui.Context) {
 					r.role = "owner"
 				}
 			}
-			r.form = roomSettings{Name: r.current.Name, Description: r.current.Description, Discoverability: r.current.Discoverability, JoinPolicy: r.current.JoinPolicy}
+			r.form = roomSettings{VisibilityPolicy: r.current.VisibilityPolicy, Name: r.current.Name, Description: r.current.Description, Discoverability: r.current.Discoverability, JoinPolicy: r.current.JoinPolicy}
+		}
+		if r.current != nil && r.role != "" && r.enterID == r.current.ID && (job.action == "get" || job.action == "join" || job.action == "accept") {
+			r.enterID = ""
+			a.openManagedChat(*r.current)
 		}
 		if job.action != "list" && job.action != "members" {
 			r.syncing = result.response.Syncing
@@ -333,9 +358,22 @@ func (a *desktop) roomsSettings(c *ui.Context, disabled bool) {
 		}
 	})
 	a.muted(c, "公开大厅可被发现并自由加入；链接加入不展示在大厅；仅限邀请需要有效邀请。")
+	ui.Text(c, "成员显示规则").FontSize(14).FontWeight(600).Margin(16, 0, 0, 0)
+	ui.Column(c).Gap(8).Children(func() {
+		for _, o := range [][2]string{{"online", "不允许隐藏状态"}, {"offline", "允许显示为离线"}, {"hidden", "允许完全隐藏"}} {
+			selected := r.form.VisibilityPolicy == o[0] || r.form.VisibilityPolicy == "" && o[0] == "hidden"
+			ui.Button(c, o[1]).Selected(selected).Disabled(disabled).OnClick(func() { r.form.VisibilityPolicy = o[0] })
+		}
+	})
+	a.muted(c, "收紧规则后，不符合规则的成员需自行确认新的显示状态；不会自动将其公开。")
+
 }
 func (a *desktop) roomsPanel(c *ui.Context) {
 	r := &a.rooms
+	if !a.devFeatures && (r.screen == "" || r.screen == "list") {
+		a.roomDirectory(c)
+		return
+	}
 	ui.Column(c.Key(fmt.Sprintf("rooms-%d", a.roomsEpoch))).Label("用户房管理").Grow(1).MinWidth(0).FillHeight().Children(func() {
 		a.accountPanelHeader(c, "用户房", "返回聊天", func() { a.goChat(false) })
 		ui.Scroll(c).TrackScroll(&r.scroll).Grow(1).MinHeight(0).Padding(20).Gap(12).Children(func() {
@@ -361,7 +399,7 @@ func (a *desktop) roomsPanel(c *ui.Context) {
 				ui.Text(c, "目录或成员信息仍在同步，请稍后重新读取；尚不能视为同步完成。").Label("用户房同步中").Wrap()
 			}
 			if r.config.Mode != "on" && r.config.Mode != "read-only" {
-				a.empty(c, "用户房尚未开放", "当前服务器未启用用户房。官方房和私信可继续使用。")
+				a.empty(c, "用户房尚未开放", "当前服务器未启用用户房。可返回官方频道继续聊天。")
 				ui.Button(c, "重新检查用户房").Disabled(busy).OnClick(func() { a.roomsDo("list", "", nil) })
 				return
 			}

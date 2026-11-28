@@ -40,7 +40,7 @@ Remove-Item Env:NIGHTCORD_AUTH_BROWSER_PROBE
 
 ## 网页对照
 
-需要 Node.js、独立安装的 Playwright，以及完整上游网页检出。默认读取 `.qa/web-main`；所有截图脚本校验完整提交为线上 `main@eb5499b8890eda7f43d15534661b14510014d567` 且已跟踪源码无修改。`NIGHTCORD_WEB_SOURCE` 可指定同一提交的独立检出，不接受 dev 工作区；不借用上游的 node_modules。先执行 `git -C ../nightcord-work worktree add --detach ../nightcord-desktop/.qa/web-main eb5499b` 建立本地快照。
+需要 Node.js、独立安装的 Playwright，以及完整上游网页检出。默认读取 `.qa/web-main`；所有截图脚本校验完整提交为线上 `main@336554a76c3f32c6fd1b74778d6e1bd52f88ce4b` 且已跟踪源码无修改。`NIGHTCORD_WEB_SOURCE` 可指定同一提交的独立检出，不接受 dev 工作区；不借用上游的 node_modules。先执行 `git -C ../nightcord-work worktree add --detach ../nightcord-desktop/.qa/web-main 336554a` 建立本地快照。
 
 ```powershell
 npm ci --prefix scripts
@@ -110,7 +110,7 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/navigation/native" go test ./internal/desktop -r
 python scripts/compare-screenshots.py --root .qa/navigation
 ```
 
-默认界面回归验证无大厅／动态页签、私信禁用、两种成员栏、资料卡与设置、登录不创建实验后台连接、公共连接不被实验目的地打断、欢迎提示去重与临时消息不占历史容量。既有测试继续覆盖抽屉、焦点、尺寸变化与减少动画；独立动态记录测试只属于归档实验夹具。
+默认界面回归验证大厅、禁用私信、两种成员栏、资料卡与设置、登录后绑定房间而不启动 DM，以及欢迎提示去重与临时消息不占历史容量。既有测试继续覆盖抽屉、焦点、尺寸变化与减少动画；独立动态记录测试只属于归档实验夹具。
 
 离线头像使用 MyGo `ui/shader` 的颜色效果，按 CSS `grayscale(.5)` 计算后再应用 45% 透明度。`TestOfflineAvatar` 验证红／绿／蓝、白色、半透明与全透明图片的合成、圆角边缘、100%／150%／200% 比例，以及上线恢复颜色与头像点击资料；不增加图片下载或修改缓存。软件渲染可覆盖颜色矩阵，Windows D3D11 的实际驱动输出仍需实机验证。
 
@@ -122,7 +122,7 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/tools/native" go test ./internal/desktop -run Te
 python scripts/compare-screenshots.py --root .qa/tools
 ```
 
-测试通过真实 Tab／Enter 操作筛选、帮助折叠和搜索结果，检查 Escape 返回后保留草稿与输入焦点，并覆盖减少动画。宽窗口收件箱筛选同行排列，窄窗口自动换行保证可达；网页版同宽度部分筛选溢出，因此保留这项适配差异。帮助文案按 main 公共功能调整，私信为暂未开放，不含用户房与独立动态页说明。
+测试通过真实 Tab／Enter 操作筛选、帮助折叠和搜索结果，检查 Escape 返回后保留草稿与输入焦点，并覆盖减少动画。宽窗口收件箱筛选同行排列，窄窗口自动换行保证可达；网页版同宽度部分筛选溢出，因此保留这项适配差异。帮助文案按 main 公共功能调整，私信为暂未开放，包含用户房，不开放独立动态页。
 
 分页专项使用 105 条本地消息，验证 50／100／105 条边界、加载按钮消失、筛选／房间／身份切换重置、刷新保留展开数量，以及新消息挤出焦点行后的恢复。通过 Tab 滚动到加载按钮，Enter 加载后核对新增第一条及其可视位置；搜索跳转不清除未读，收件箱跳转标为已读，返回原消息后焦点落在消息行，继续 Tab 进入该消息的操作。未读筛选移除末行会定位补入的下一条，空结果继续恢复到筛选入口。
 
@@ -152,7 +152,7 @@ python scripts/compare-screenshots.py --root .qa/voice
 
 ## 账号功能本地联调
 
-**历史实验测试，不是产品入口验收。** 私信、用户房 HTTP 与用户房 WebSocket 的内部代码测试随 `go test ./...` 执行，包含原生控件、重试编号、分页、身份校验、取消与账号隔离。
+**完整私信仍属历史实验测试；用户房已是 main 功能。** 私信、用户房 HTTP 与用户房 WebSocket 的内部代码测试随 `go test ./...` 执行，包含原生控件、重试编号、分页、身份校验、取消与账号隔离。
 
 已安装依赖的 Nightcord backend 与 SEKAI Pass checkout 可启动本地真实 Worker 测试。脚本只执行 dry-run 编译、临时数据库和 loopback 请求：
 
@@ -228,11 +228,17 @@ Remove-Item Env:NIGHTCORD_AUDIO_PROBE
 
 ## 指定最新版复核
 
-第 23 轮 dev 对照已撤销；唯一有效基准为线上 `main@eb5499b`。`capture-navigation.mjs` 检查真实默认 classic，覆盖 classic/current 两种成员栏，断言私信占位禁用、没有大厅／动态／用户房，并将欢迎提示添加到聊天。普通应用构造器不得启用实验后台服务。
+第 23 轮 dev 对照已撤销；唯一有效基准为线上 `main@336554a`。`capture-navigation.mjs` 检查真实默认 classic，覆盖 classic/current 两种成员栏，断言大厅可见、私信占位禁用、没有消息／动态页签，并将欢迎提示添加到聊天。普通应用构造器启用用户房、禁止 DM 服务。
 
 ```sh
-NIGHTCORD_WEB_OUT=.qa/round24/web node scripts/capture-navigation.mjs
-NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round24/native" go test ./internal/desktop -run '^TestMain' -count=1
+NIGHTCORD_WEB_OUT=.qa/round25/web node scripts/capture-navigation.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round25/native" go test ./internal/desktop -run '^TestMain' -count=1
 ```
 
 预装 Chromium 可用 `NIGHTCORD_TEST_CHROMIUM` 指定。默认界面测试在 `main_reference_test.go`；归档实验回归使用 `newDevDesktop`，不作为主界面对照。详细结论见[核对报告](latest-web-audit.md)。
+
+## 第 25 轮新增覆盖
+
+`capture-rooms.mjs` 用 main 实际 RoomsView／ManagedChatView 和虚构管理器截图大厅、游客“我的房间”和用户房；`capture-settings.mjs` 对照紧凑设置导航及声音／消息／成员分类，拦截启动、外部请求，不调用真实媒体设备。
+
+`chat_reading_test.go` 覆盖阅读锚点、首次打开保留旧位置、新消息首条跳转、重复消息和免打扰计数、输入栏浮层；`alert_controls_test.go` 覆盖设置分类返回、Escape、键盘与布局。`rooms_directory_test.go`、`managed_main_test.go` 覆盖游客请求不携带令牌、用户房默认界面、格式草稿隔离、工具与任务作用域、显示规则显式确认及无请求 ID 的 ready 恢复。全部使用本机虚构服务。图片查看器测试使用独立缓存，防止本机临时端口复用读到旧图片。

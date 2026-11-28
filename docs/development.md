@@ -55,4 +55,4 @@ $env:NIGHTCORD_WEB_SOURCE = (Resolve-Path .qa/web-main).Path
 node scripts/sync-emoji-catalog.mjs
 ```
 
-参考源必须为干净的线上 `main@eb5499b` 独立检出，脚本会拒绝 dev 或其他提交。同步操作会更新参考快照和提取的 SVG／表情元数据，应与来源变更一并审查。开发历史和旧验证结论见 [development-history.md](development-history.md)。
+参考源必须为干净的线上 `main@336554a` 独立检出，脚本会拒绝 dev 或其他提交。同步操作会更新参考快照和提取的 SVG／表情元数据，应与来源变更一并审查。开发历史和旧验证结论见 [development-history.md](development-history.md)。

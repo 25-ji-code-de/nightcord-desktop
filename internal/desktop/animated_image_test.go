@@ -89,6 +89,7 @@ func animatedFixture(t *testing.T, format string) []byte {
 }
 
 func TestAnimatedViewerPlayback(t *testing.T) {
+	imageTestCache(t) // Loopback ports can be reused; never read a previous fixture from the persistent app cache.
 	for _, format := range []string{"gif", "apng", "webp"} {
 		t.Run(format, func(t *testing.T) {
 			data := animatedFixture(t, format)

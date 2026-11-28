@@ -30,10 +30,15 @@ func (a *desktop) toggleFormat() {
 		a.formatOpen = false
 		return
 	}
-	r := []rune(a.draft)
-	start := max(0, min(a.completionStart, len(r)))
-	end := max(start, min(a.completionEnd, len(r)))
-	a.format = formatEditor{draft: a.draft, start: start, end: end, homeFocus: "加粗"}
+	draft, start, end := a.draft, a.completionStart, a.completionEnd
+	if !a.devFeatures && a.panel == "room-chat" {
+		d := a.managedDraft()
+		draft, start, end = d.Text, d.start, d.end
+	}
+	r := []rune(draft)
+	start = max(0, min(start, len(r)))
+	end = max(start, min(end, len(r)))
+	a.format = formatEditor{draft: draft, start: start, end: end, homeFocus: "加粗"}
 	a.formatOpen, a.attachmentOpen = true, false
 	a.completion = completionState{}
 }
@@ -60,7 +65,12 @@ func (a *desktop) openFormatEditor(kind string) {
 
 func (a *desktop) insertFormat(value string, caret int, c *ui.Context) bool {
 	f := &a.format
-	if a.draft != f.draft {
+	draft := a.draft
+	managed := !a.devFeatures && a.panel == "room-chat"
+	if managed {
+		draft = a.managedDraft().Text
+	}
+	if draft != f.draft {
 		f.error = "草稿已更新，请重新选择插入位置。"
 		return false
 	}
@@ -70,8 +80,17 @@ func (a *desktop) insertFormat(value string, caret int, c *ui.Context) bool {
 		f.error = "插入后会超过 256 字符，草稿未修改。"
 		return false
 	}
-	a.draft = next
 	pos := f.start + caret
+	if managed {
+		d := a.managedDraft()
+		d.Text = next
+		d.caret = &pos
+		a.managedChat.focusDraft = true
+		a.formatOpen = false
+		a.managedChat.composer.Focus(c)
+		return true
+	}
+	a.draft = next
 	a.pendingCaret = &pos
 	a.completionStart, a.completionEnd = pos, pos
 	a.formatOpen = false

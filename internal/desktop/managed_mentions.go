@@ -41,7 +41,7 @@ func (a *desktop) loadManagedMentions() {
 		cursor := ""
 		seen := map[string]bool{}
 		for page := 0; page < 100; page++ {
-			r, err := roomsRequest(ctx, s, origin, "GET", managedPath(j.id, "/members?cursor="+url.QueryEscape(cursor)), nil)
+			r, err := roomsRequest(ctx, s, origin, "GET", managedPath(j.id, "/members?view=roster&cursor="+url.QueryEscape(cursor)), nil)
 			if err != nil {
 				out.err = err
 				break
@@ -82,6 +82,9 @@ func (a *desktop) pollManagedMentions(c *ui.Context) {
 			return
 		}
 		m.members, m.loaded, m.loadedAt = result.members, true, time.Now()
+		if !a.devFeatures {
+			a.managedChat.members = result.members
+		}
 	default:
 		c.After(50 * time.Millisecond)
 	}

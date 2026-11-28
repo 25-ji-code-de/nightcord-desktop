@@ -13,7 +13,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// Shipping constructors must follow the deployed main@eb5499b entrypoint.
+// Shipping constructors must follow the deployed main@336554a entrypoint.
 // Archived dev protocol tests explicitly opt in via newDevDesktop instead.
 func TestMainNavigationAndRoster(t *testing.T) {
 	for _, width := range []int{320, 360, 760, 1200} {
@@ -29,12 +29,12 @@ func TestMainNavigationAndRoster(t *testing.T) {
 				if width <= 768 {
 					click(t, tt, "切换成员列表")
 				}
-				for _, label := range []string{"频道消息", "频道动态", "房间大厅", "用户房", "消息与动态"} {
+				for _, label := range []string{"频道消息", "频道动态", "用户房", "消息与动态"} {
 					if _, ok := tt.Find(label); ok {
 						t.Fatal("dev navigation exposed", label)
 					}
 				}
-				for _, label := range []string{"聊天", "搜索", "私信（暂未开放）", "提及成员", "收件箱", "收起成员列表", "任务", "帮助", "设置", "账号栏"} {
+				for _, label := range []string{"聊天", "房间大厅", "搜索", "私信（暂未开放）", "提及成员", "收件箱", "收起成员列表", "任务", "帮助", "设置", "账号栏"} {
 					if _, ok := tt.Find(label); !ok {
 						t.Fatal("main navigation missing", label)
 					}
@@ -54,9 +54,10 @@ func TestMainNavigationAndRoster(t *testing.T) {
 				}
 				a.settingsOpen = true
 				a.settingsPage = "presence"
+				a.settingsMobilePage = true
 				tt.Frame()
-				if tt.HasText("我的显示状态") || tt.HasText("显示为离线") {
-					t.Fatal("dev visibility setting exposed")
+				if !tt.HasText("我的显示状态") || !tt.HasText("显示为离线") {
+					t.Fatal("main visibility setting missing")
 				}
 				if !tt.HasText("成员动态提醒范围") {
 					t.Fatal("main presence settings lost")
@@ -73,46 +74,35 @@ func TestMainNavigationAndRoster(t *testing.T) {
 	}
 }
 
-func TestMainSessionDoesNotStartExperimentalServices(t *testing.T) {
+func TestMainAccountBindsRoomsButDoesNotStartDM(t *testing.T) {
 	var requests atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		requests.Add(1)
-		http.Error(w, "unexpected experimental request", 500)
-	}))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { requests.Add(1); http.Error(w, "fixture", 503) }))
 	defer server.Close()
 	a := newDesktop()
 	defer a.closeAccountFeatures()
 	auth := dmTestSession(server.URL, "sekai:self")
 	a.oauth, a.serverURL = auth.oauth, server.URL
 	a.receive(serverEvent{Type: "session", User: serverUser{ID: "sekai:self", Name: "Self", Authenticated: true}})
-	client, err := newChatClient(server.URL, accountOrigin, "fixture", "nightcord-default", "")
-	if err != nil {
-		t.Fatal(err)
+	if a.pass == nil {
+		t.Fatal("main room account not bound")
 	}
-	defer client.close()
-	a.client, a.live, a.connected = client, true, true
 	a.openDM()
 	a.ensureDM()
-	a.openRooms()
-	a.openRoomLobby()
-	a.openManagedChat(managedRoom{ID: "fixture"})
 	a.createDM(a.members[0])
-	a.changeVisibility("offline")
-	a.suspendPublicRoom()
-	a.returnToOfficialRoom()
 	ui.NewTester(a.view, 1200, 540).Frame()
-	if a.client != client || client.ctx.Err() != nil || !a.connected {
-		t.Fatal("experimental destination interrupted public connection")
+	if a.dm.auth != nil || a.dm.watch != nil || requests.Load() != 0 {
+		t.Fatal("disabled DM performed account requests")
 	}
-	if a.pass != nil || a.dm.auth != nil || a.dm.watch != nil || a.rooms.auth != nil || a.managedChat.auth != nil || a.publicSuspended || a.panel != "chat" || requests.Load() != 0 {
-		t.Fatal("main session started experimental state", a.panel, requests.Load())
-	}
-	for _, panel := range []string{"rooms", "room-chat", "dm", "activity"} {
+	for _, panel := range []string{"dm", "activity"} {
 		a.panel = panel
 		ui.NewTester(a.view, 760, 540).Frame()
 		if a.panel != "chat" {
-			t.Fatal("stale experimental destination survived", panel)
+			t.Fatal("disabled destination survived", panel)
 		}
+	}
+	a.receive(serverEvent{Type: "room:visibility", UserID: "sekai:self", Visibility: "hidden"})
+	if a.visibility.value != "hidden" {
+		t.Fatal("main visibility event ignored")
 	}
 }
 

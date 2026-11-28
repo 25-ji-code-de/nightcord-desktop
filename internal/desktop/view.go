@@ -34,11 +34,14 @@ drained:
 	a.beginImageMediaFrame(c)
 	if a.devFeatures {
 		a.pollDM(c)
-		a.pollRooms(c)
-		a.pollManagedChat(c)
 		a.pollPrivateJumps(c)
-	} else if a.panel == "dm" || a.panel == "rooms" || a.panel == "room-chat" || a.panel == "activity" {
+	} else if a.panel == "dm" || a.panel == "activity" {
 		a.panel = "chat"
+	}
+	a.pollRooms(c)
+	a.pollManagedChat(c)
+	if !a.devFeatures {
+		a.pollPrivateJumps(c)
 	}
 	a.pollAlerts(c)
 	if c.Preferences().ReduceMotion {
@@ -79,7 +82,7 @@ drained:
 				a.cancelTaskEdit()
 				a.taskOpenHandle.Focus(c)
 			} else {
-				a.goChat(false)
+				a.goCurrentChat(false)
 				a.composer.Focus(c)
 			}
 		})
@@ -89,7 +92,7 @@ drained:
 		if !a.mobile {
 			a.navigation(c)
 		}
-		if a.showMembers && !a.mobile && a.panel != "dm" && a.panel != "rooms" && a.panel != "room-chat" {
+		if a.showMembers && !a.mobile && a.panel != "dm" && a.panel != "rooms" && (a.panel != "room-chat" || !a.devFeatures) {
 			a.memberPanel(c)
 		}
 		a.chat(c)
@@ -112,7 +115,7 @@ drained:
 			a.helpPanel(c)
 		}
 	})
-	if a.mobile {
+	if a.mobile || a.drawerOpen {
 		a.dialog(c, "navigation-drawer", &a.drawerOpen, func(backdrop, panel ui.Element) {
 			backdrop.Background(ui.RGBA(15, 12, 23, .55))
 			panel.OnShortcut(0, ui.KeyEscape, func() { a.drawerOpen = false; a.drawerToggle.Focus(c) })
@@ -128,9 +131,7 @@ drained:
 	a.voiceDialog(c)
 	a.loginDialog(c)
 	a.imageDialog(c)
-	if a.devFeatures {
-		a.privateMediaDialog(c)
-	}
+	a.privateMediaDialog(c)
 	// A removed/hidden opener must not steal focus on a later visit.
 	if a.profileRestore {
 		a.profileReturn, a.profileRestore = "", false
@@ -154,17 +155,17 @@ func (a *desktop) navigation(c *ui.Context) {
 		ui.Scroll(c.Key("navigation-scroll")).Fill().Padding(2, 6, 8, 6).Children(func() {
 			ui.Column(c).Gap(gap).Children(func() {
 				for _, item := range []struct{ icon, label, panel string }{
-					{"house", "聊天", "chat"}, {"channel", "用户房", "rooms"}, {"search", "搜索", "search"}, {"plane", "私信", "dm"},
+					{"house", "聊天", "chat"}, {"rooms", "房间大厅", "rooms"}, {"search", "搜索", "search"}, {"plane", "私信", "dm"},
 					{"at", "提及成员", "mentions"}, {"envelope", "收件箱", "inbox"},
 					{"chevrons", "收起成员列表", "members"}, {"check", "任务", "tasks"}, {"help", "帮助", "help"}, {"gear", "设置", "settings"},
 				} {
-					if item.panel == "rooms" && (a.mobile || a.showMembers && a.panel != "dm" && a.panel != "rooms" && a.panel != "room-chat") {
-						continue
-					}
-					if item.panel == "rooms" && !a.devFeatures {
+					if a.devFeatures && item.panel == "rooms" && (a.mobile || a.showMembers && a.panel != "dm" && a.panel != "rooms" && a.panel != "room-chat") {
 						continue
 					}
 					label := item.label
+					if a.devFeatures && item.panel == "rooms" {
+						label = "用户房"
+					}
 					if item.panel == "members" && !a.showMembers {
 						label = "展开成员列表"
 					}
@@ -185,7 +186,7 @@ func (a *desktop) navigation(c *ui.Context) {
 						}
 						switch item.panel {
 						case "chat":
-							a.goChat(true)
+							a.goCurrentChat(true)
 							a.composer.Focus(c)
 						case "dm":
 							a.openDM()
@@ -202,6 +203,12 @@ func (a *desktop) navigation(c *ui.Context) {
 								a.showMembers = !a.showMembers
 							}
 						case "mentions":
+							if !a.devFeatures && a.managedChat.auth != nil {
+								a.panel = "room-chat"
+								a.drawerOpen = false
+								a.insertManagedMention()
+								break
+							}
 							if a.panel == "dm" {
 								a.goChat(false)
 							}
@@ -213,7 +220,7 @@ func (a *desktop) navigation(c *ui.Context) {
 								a.mentionInput.Focus(c)
 							}
 						case "settings":
-							a.settingsOpen = true
+							a.openSettings()
 						default:
 							a.panel = item.panel
 							a.mentionPicker = false
@@ -228,7 +235,8 @@ func (a *desktop) navigation(c *ui.Context) {
 func (a *desktop) navigationButton(c *ui.Context, icon, label string, disabled bool) ui.Element {
 	b := ui.ButtonBase(c.Key(icon)).Label(label).Tooltip(label).Disabled(disabled).
 		Size(44, 44).Shrink(0).Center().Radius(a.radius(2)).TextColor(a.colors.icon)
-	active := map[string]string{"house": "chat", "plane": "dm", "channel": "rooms", "search": "search", "envelope": "inbox", "check": "tasks", "help": "help"}[icon] == a.panel && !a.mentionPicker
+	active := map[string]string{"house": "chat", "plane": "dm", "rooms": "rooms", "search": "search", "envelope": "inbox", "check": "tasks", "help": "help"}[icon] == a.panel && !a.mentionPicker
+	active = active || !a.devFeatures && icon == "house" && a.panel == "room-chat"
 	active = active || icon == "at" && a.mentionPicker
 	if a.settingsOpen {
 		active = icon == "gear"
@@ -262,6 +270,9 @@ func (a *desktop) navigationButton(c *ui.Context, icon, label string, disabled b
 }
 
 func (a *desktop) chat(c *ui.Context) {
+	if !a.devFeatures && a.managedChat.auth != nil {
+		return
+	}
 	titleHeight := chatHeaderHeight(c)
 	ui.Column(c.Key("chat")).Label("聊天主区").Hidden(a.panel != "chat").Grow(1).MinWidth(0).FillHeight().Children(func() {
 		ui.Row(c).Label("聊天标题栏").DragWindow().Height(titleHeight).Shrink(0).Padding(0, 16, 0, a.mobileSize(16, 8)).Gap(0).AlignItems(ui.Center).
@@ -287,12 +298,14 @@ func (a *desktop) chat(c *ui.Context) {
 				}
 			})
 		})
-		ui.List(c.Key("messages"), &a.list, len(a.messages), func(i int) {
-			a.messageRow(c, a.messages[i])
-		}).Label("消息列表").Grow(1).MinHeight(0).Padding(a.mobileSize(16, 12), 0).Gap(2)
-		if !a.list.AtEnd() {
-			ui.Button(c.Key("latest"), "↓ 回到最新消息").Height(26).FontSize(11).AlignSelf(ui.End).Margin(0, 20, 4, 0).OnClick(func() { a.highlightID = 0; a.list.ScrollToEnd() })
-		}
+		a.observeReading(c)
+		a.reading.rows = map[int]ui.Rect{}
+		ui.Column(c.Key("chat-log-area")).Grow(1).MinHeight(0).FillWidth().Children(func() {
+			list := ui.List(c.Key("messages"), &a.list, len(a.messages), func(i int) { a.messageRow(c, a.messages[i]) }).Label("消息列表").TrackScroll(&a.reading.scroll).Fill().Padding(a.mobileSize(16, 12), 0).Gap(2)
+			a.reading.bounds = list.Bounds()
+			a.readingTop(c)
+		})
+		ui.Box(c.Key("reading-anchor")).Height(0).FillWidth().Children(func() { a.readingBottom(c) })
 		a.messageComposer(c)
 	})
 }

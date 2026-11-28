@@ -32,6 +32,10 @@ func (a *desktop) failManaged(err error) {
 	}
 	d.messages = nil
 	d.ready = false
+	d.members = nil
+	d.visibility = visibilityState{}
+	d.visibilityRequired = false
+	d.visibilityRequest = ""
 	d.online = nil
 	d.presenceChanges = nil
 	d.presenceRecent = nil

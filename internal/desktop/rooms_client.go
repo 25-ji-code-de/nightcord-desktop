@@ -15,20 +15,22 @@ import (
 )
 
 type managedRoom struct {
-	ID              string `json:"id"`
-	Name            string `json:"name"`
-	Description     string `json:"description"`
-	Discoverability string `json:"discoverability"`
-	JoinPolicy      string `json:"joinPolicy"`
-	OwnerID         string `json:"ownerId"`
-	Status          string `json:"status"`
-	Revision        int64  `json:"revision"`
+	VisibilityPolicy string `json:"visibilityPolicy"`
+	ID               string `json:"id"`
+	Name             string `json:"name"`
+	Description      string `json:"description"`
+	Discoverability  string `json:"discoverability"`
+	JoinPolicy       string `json:"joinPolicy"`
+	OwnerID          string `json:"ownerId"`
+	Status           string `json:"status"`
+	Revision         int64  `json:"revision"`
 }
 type roomSettings struct {
-	Name            string `json:"name"`
-	Description     string `json:"description"`
-	Discoverability string `json:"discoverability"`
-	JoinPolicy      string `json:"joinPolicy"`
+	VisibilityPolicy string `json:"visibilityPolicy,omitempty"`
+	Name             string `json:"name"`
+	Description      string `json:"description"`
+	Discoverability  string `json:"discoverability"`
+	JoinPolicy       string `json:"joinPolicy"`
 }
 type roomCreation struct {
 	roomSettings
@@ -45,6 +47,7 @@ type roomInvite struct {
 	Uses      int    `json:"uses"`
 }
 type roomsResponse struct {
+	Official  []managedRoom   `json:"official"`
 	Mode      string          `json:"mode"`
 	Create    bool            `json:"create"`
 	Discovery bool            `json:"discovery"`
@@ -71,13 +74,16 @@ type roomsError struct {
 }
 
 func (e *roomsError) Error() string {
-	names := map[string]string{"invalid_reply": "回复的消息已不可用，请取消回复后重试", "room_archived": "房间已归档，不能发送新消息", "daily_limit": "房间今日消息额度已用完", "room_capacity": "房间消息存储已满", "message_id_conflict": "消息编号与原文不一致，请先核对历史", "auth_pending": "身份正在续期，请稍后沿用原编号重试", "connection_limit": "此账号的房间连接已达上限", "rooms_disabled": "服务器尚未启用用户房", "rooms_read_only": "用户房当前只读", "creation_paused": "服务器暂停创建房间", "discovery_paused": "服务器暂停公开目录", "creation_quota": "创建房间额度已用完", "request_id_conflict": "创建请求编号与原参数不一致", "not_found": "房间不存在或你无权访问", "owner_required": "仅房主可执行此操作", "invite_unavailable": "邀请已失效、用尽或不适用于此账号", "room_full": "房间成员已满", "transfer_required": "房主需先转让房间才能退出", "rate_limited": "操作过快，请稍后重试", "login_required": "登录已失效，请重新登录", "invalid_room": "房间资料或模式无效", "invite_limit": "有效邀请已达上限"}
+	names := map[string]string{"visibility_confirmation_required": "房间显示规则已变更，请确认允许的状态后继续", "visibility_not_allowed": "房间规则不允许使用此显示状态", "invalid_visibility_policy": "请选择有效的成员显示规则", "invalid_visibility": "请选择有效的显示状态", "invalid_reply": "回复的消息已不可用，请取消回复后重试", "room_archived": "房间已归档，不能发送新消息", "daily_limit": "房间今日消息额度已用完", "room_capacity": "房间消息存储已满", "message_id_conflict": "消息编号与原文不一致，请先核对历史", "auth_pending": "身份正在续期，请稍后沿用原编号重试", "connection_limit": "此账号的房间连接已达上限", "rooms_disabled": "服务器尚未启用用户房", "rooms_read_only": "用户房当前只读", "creation_paused": "服务器暂停创建房间", "discovery_paused": "服务器暂停公开目录", "creation_quota": "创建房间额度已用完", "request_id_conflict": "创建请求编号与原参数不一致", "not_found": "房间不存在或你无权访问", "owner_required": "仅房主可执行此操作", "invite_unavailable": "邀请已失效、用尽或不适用于此账号", "room_full": "房间成员已满", "transfer_required": "房主需先转让房间才能退出", "rate_limited": "操作过快，请稍后重试", "login_required": "登录已失效，请重新登录", "invalid_room": "房间资料或模式无效", "invite_limit": "有效邀请已达上限"}
 	if value, ok := names[e.Code]; ok {
 		return value
 	}
 	return "用户房请求失败，请稍后刷新重试"
 }
 func validateRoomSettings(s roomSettings) error {
+	if s.VisibilityPolicy != "" && !validVisibility(s.VisibilityPolicy) {
+		return errors.New("请选择有效的成员显示规则")
+	}
 	if strings.TrimSpace(s.Name) == "" || len(utf16.Encode([]rune(s.Name))) > 60 || len(utf16.Encode([]rune(s.Description))) > 280 {
 		return errors.New("房名需为 1–60 个 UTF-16 单位，简介最多 280 个")
 	}
@@ -96,9 +102,15 @@ func roomsRequest(ctx context.Context, s *passSession, origin, method, path stri
 	if err != nil || u.IsAbs() || u.Host != "" || u.Fragment != "" || !(u.Path == "/api/rooms" || strings.HasPrefix(u.Path, "/api/rooms/") || u.Path == "/api/me/rooms") || strings.ContainsAny(path, "\r\n") {
 		return result, errors.New("用户房请求地址无效")
 	}
-	token, err := s.access(ctx)
-	if err != nil {
-		return result, err
+	// The current main exposes capabilities and discovery to guests, without
+	// sending the account token. All other endpoints still require authentication.
+	public := method == "GET" && (u.Path == "/api/rooms/config" || u.Path == "/api/rooms")
+	token := ""
+	if !public {
+		token, err = s.access(ctx)
+		if err != nil {
+			return result, err
+		}
 	}
 	var data []byte
 	if body != nil {
@@ -112,7 +124,9 @@ func roomsRequest(ctx context.Context, s *passSession, origin, method, path stri
 		return result, errors.New("用户房服务器地址无效")
 	}
 	req.Header.Set("Origin", origin)
-	req.Header.Set("Authorization", "Bearer "+token)
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}

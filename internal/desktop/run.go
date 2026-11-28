@@ -104,7 +104,7 @@ func Run() {
 		})
 		a.window = window
 		window.OnFocus(func() { a.post(func() { a.windowAway = false }) })
-		window.OnBlur(func() { a.post(func() { a.windowAway = true }) })
+		window.OnBlur(func() { a.post(func() { a.captureReading(); a.persist(); a.windowAway = true }) })
 		if err := window.SetIcon(applicationIcon); err != nil {
 			log.Printf("set application icon: %v", err)
 		}
@@ -146,7 +146,7 @@ func (a *desktop) previewPanel(panel string) {
 	a.panel = "chat"
 	switch panel {
 	case "settings":
-		a.settingsOpen = true
+		a.openSettings()
 	case "emoji", "mentions":
 		a.send("新曲完成！ :joy: 😂  :heart: ❤️  :sparkles: ✨")
 		draft, kind := "::", "emoji"

@@ -58,6 +58,9 @@ func (a *desktop) messageRow(c *ui.Context, m message) {
 			c.Services().WriteClipboard(m.body)
 		}
 	})
+	if a.reading.rows != nil {
+		a.reading.rows[m.id] = row.Bounds()
+	}
 	hovered := row.Hovered()
 	if a.isMention(m) {
 		opacity := float32(.1)

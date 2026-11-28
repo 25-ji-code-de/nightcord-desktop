@@ -85,7 +85,7 @@ func (a *desktop) alertScopeFor(source, room string) string {
 	return scopeKey(a.serverURL, source+":"+room, id)
 }
 func (a *desktop) currentAlertScope() string {
-	if a.panel == "room-chat" {
+	if a.panel == "room-chat" || !a.devFeatures && a.managedChat.auth != nil {
 		return a.alertScopeFor("room-chat", a.managedChat.room.ID)
 	}
 	if a.panel == "rooms" && a.rooms.current != nil {
@@ -147,7 +147,7 @@ func (a *desktop) messageAlertReasons(m message) []string {
 		if err != nil {
 			continue
 		}
-		for _, original := range a.messages {
+		for _, original := range a.toolMessages() {
 			if original.id == id && original.author.id == a.members[0].id {
 				reasons = append(reasons, "reply")
 				break
@@ -210,7 +210,7 @@ func (a *desktop) deliverAlert(scope, source string, id int, name, body string, 
 	notice, sound := "", ""
 	for _, kind := range specific {
 		if kind == "message" {
-			if p.MessageNotice == "always" || p.MessageNotice == "away" && !viewing {
+			if p.MessageNotice == "always" || p.MessageNotice == "away" && !viewing && !(source == "chat" && a.readingVisible()) {
 				notice = kind
 			}
 			if p.Message == "always" || p.Message == "away" && !viewing {
@@ -356,9 +356,7 @@ func (a *desktop) queuePresence(id, name string, online bool) {
 	a.alerts.transitions[id] = presenceChange{Name: name, Online: online, Due: time.Now().Add(delay)}
 }
 func (a *desktop) pollAlerts(c *ui.Context) {
-	if a.devFeatures {
-		a.pollManagedPresence(c)
-	}
+	a.pollManagedPresence(c)
 	for id, change := range a.alerts.transitions {
 		if time.Now().Before(change.Due) {
 			c.After(100 * time.Millisecond)

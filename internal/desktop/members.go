@@ -22,6 +22,8 @@ func (a *desktop) memberPanel(c *ui.Context) {
 		})
 		if a.mentionPicker {
 			a.mentionPanel(c)
+		} else if !a.devFeatures && a.managedChat.auth != nil {
+			a.managedMemberList(c)
 		} else {
 			a.memberList(c)
 		}
@@ -43,7 +45,7 @@ func (a *desktop) memberPanel(c *ui.Context) {
 				if a.voiceJoined && !a.voiceMuted {
 					mic = "mic"
 				}
-				a.voiceTrigger(c, a.iconButton(c, "account-mic", mic, "打开语音房间", 28, 20).Height(44).Radius(a.radius(2)), "account")
+				a.voiceTrigger(c, a.iconButton(c, "account-mic", mic, "打开语音房间", 28, 20).Disabled(!a.devFeatures && a.managedChat.auth != nil).Height(44).Radius(a.radius(2)), "account")
 				a.iconButton(c, "account-profile", "info", "查看个人资料", a.mobileSize(32, 44), 20).Height(44).Radius(a.radius(2)).OnClick(func() { a.profile = a.members[0]; a.profileOpen = true })
 			})
 		})

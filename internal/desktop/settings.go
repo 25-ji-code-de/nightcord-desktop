@@ -2,7 +2,9 @@ package desktop
 
 import "github.com/egoist/mygo/ui"
 
-func (a *desktop) closeSettings() { a.settingsOpen = false }
+func (a *desktop) openSettings() { a.settingsMobilePage = false; a.settingsOpen = true }
+
+func (a *desktop) closeSettings() { a.settingsOpen = false; a.settingsMobilePage = false }
 
 var settingsPages = []struct{ key, title string }{
 	{"appearance", "外观与布局"}, {"sound", "声音与免打扰"}, {"messages", "消息提醒"}, {"presence", "成员动态与关注"},
@@ -12,31 +14,59 @@ func (a *desktop) selectSettingsPage(index int) {
 	a.settingsPage = settingsPages[index].key
 	a.settingsScroll.X, a.settingsScroll.Y = 0, 0
 	a.settingsFocusTab = true
+	a.settingsMobilePage = true
 }
 
 func (a *desktop) settingsPanel(c *ui.Context) {
 	open := a.settingsOpen
 	opening := open && !a.settingsWasOpen
 	width, height := c.Size()
-	wide := width >= 769
+	wide := width >= 769 && (width > 1024 || c.Preferences().Pointer != ui.PointerCoarse)
+	headerX, headerY, headerBottom, headerGap := float32(28), float32(28), float32(20), float32(16)
+	contentX, contentY, footerX := float32(28), float32(24), float32(28)
+	if !wide {
+		headerGap = 8
+	}
+	if width <= 480 {
+		headerX, headerY, headerBottom = 20, 20, 16
+		contentX, contentY, footerX = 20, 20, 20
+	}
 	if a.settingsPage == "" {
 		a.settingsPage = "appearance"
 	}
 	if open && wide != a.settingsWide {
 		a.settingsFocus = true
+		if !wide && !opening {
+			a.settingsMobilePage = true
+		}
 	}
 	a.dialog(c, "settings-dialog", &open, func(backdrop, panel ui.Element) {
 		backdrop.Background(ui.RGBA(12, 12, 24, .65)).Transition(hoverMotion(150))
+		if !wide && a.settingsMobilePage {
+			panel.OnShortcut(0, ui.KeyEscape, func() { a.settingsMobilePage = false; a.settingsFocusTab = true })
+		}
 		w, h := min(float32(900), width-48), min(float32(720), height-48)
 		if !wide {
-			w, h = min(float32(640), width-32), height-32
+			w, h = min(float32(640), width-32), min(float32(720), height-32)
 		}
 		panel.Label("设置面板").Width(w).Height(h).Radius(a.radius(12)).Background(a.settingsPanelColor()).Border(1, ui.RGBA(255, 255, 255, .18)).Shadow(0, 24, 80, 0, ui.RGBA(0, 0, 0, .4)).Transition(profileMotion()).Children(func() {
 			ui.Column(c).Fill().Children(func() {
-				ui.Row(c).Shrink(0).Padding(28, 28, 20, 28).Gap(16).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGBA(255, 255, 255, .08)).Children(func() {
-					ui.Column(c).Grow(1).Gap(4).Children(func() {
-						ui.Text(c, "Nightcord").FontSize(12).TextColor(a.theme.TextMuted)
-						ui.Text(c, "设置").Label("设置标题").FontSize(24).FontWeight(600).LineHeight(1.4)
+				ui.Row(c).Shrink(0).Padding(headerY, headerX, headerBottom, headerX).Gap(headerGap).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGBA(255, 255, 255, .08)).Children(func() {
+					if !wide && a.settingsMobilePage {
+						a.iconButton(c, "settings-back", "chevron-down", "返回设置分类", 44, 20).Rotate(90).Margin(0, 0, 0, -8).OnClick(func() { a.settingsMobilePage = false; a.settingsFocusTab = true })
+					}
+					title, eyebrow := "设置", "Nightcord"
+					if !wide && a.settingsMobilePage {
+						eyebrow = "设置"
+						for _, p := range settingsPages {
+							if p.key == a.settingsPage {
+								title = p.title
+							}
+						}
+					}
+					ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
+						ui.Text(c, eyebrow).FontSize(12).LineHeight(1.6).TextColor(a.theme.TextMuted)
+						ui.Text(c, title).Label("设置标题").Bind(&a.settingsTitle).TabStop(false).FontSize(map[bool]float32{true: 24, false: 20}[wide]).FontWeight(600).LineHeight(1.4)
 					})
 					a.iconButton(c, "settings-close", "close", "关闭设置", 44, 20).Bind(&a.settingsClose).Radius(a.radius(6)).Margin(-8, -8, 0, 0).OnClick(a.closeSettings)
 				})
@@ -64,27 +94,51 @@ func (a *desktop) settingsPanel(c *ui.Context) {
 							}
 						})
 					}
-					ui.Scroll(c.Key("settings-content")).Label("设置内容").TrackScroll(&a.settingsScroll).Grow(1).MinWidth(0).FillHeight().Children(func() {
-						ui.Column(c).FillWidth().Padding(24, 28, 28, 28).MinWidth(0).Children(func() {
-							for _, page := range settingsPages {
-								if wide && page.key != a.settingsPage {
-									continue
+					if !wide && !a.settingsMobilePage {
+						ui.Scroll(c.Key("settings-categories")).Label("设置分类").Fill().Padding(20).Children(func() {
+							ui.Column(c).FillWidth().Gap(10).Children(func() {
+								for i, p := range settingsPages {
+									b := ui.ButtonBase(c.Key(p.key)).Bind(&a.settingsTabs[i]).Label("设置分类 "+p.title).FillWidth().MinHeight(64).Padding(14, 16).Radius(a.radius(6)).Background(alpha(a.settingsLineColor(), .04)).FocusRingColor(a.theme.Accent).Transition(hoverMotion(150)).OnClick(func() { a.selectSettingsPage(i) })
+									if b.Hovered() {
+										b.Background(alpha(a.settingsLineColor(), .08))
+									}
+									b.Children(func() {
+										ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
+											ui.Icon(c, icons["settings-"+p.key]).Size(20, 20).Shrink(0)
+											ui.Text(c, p.title).Grow(1).MinWidth(0).FontSize(15).Wrap()
+											ui.Icon(c, icons["chevron-down"]).Size(16, 16).Rotate(-90).Shrink(0)
+										})
+									})
 								}
-								ui.Column(c.Key(page.key)).Label("设置页 " + page.title).MinWidth(0).Children(func() {
-									if wide || page.key != "appearance" {
-										ui.Text(c, page.title).FontSize(20).FontWeight(600).LineHeight(1.5).Margin(0, 0, 24, 0)
-									}
-									if page.key == "appearance" {
-										a.appearanceSettings(c)
-									} else {
-										a.alertSettings(c, page.key)
-									}
-								})
-							}
+							})
 						})
-					})
+					}
+					if wide || a.settingsMobilePage {
+						ui.Scroll(c.Key("settings-content")).Label("设置内容").TrackScroll(&a.settingsScroll).Grow(1).MinWidth(0).FillHeight().Children(func() {
+							ui.Column(c).FillWidth().Padding(contentY, contentX+15, 28, contentX).MinWidth(0).Children(func() {
+								for _, page := range settingsPages {
+									if page.key != a.settingsPage {
+										continue
+									}
+									ui.Column(c.Key(page.key)).Label("设置页 " + page.title).MinWidth(0).Children(func() {
+										if wide {
+											heading := ui.Text(c, page.title).FontSize(20).FontWeight(600).LineHeight(1.5)
+											if page.key == "appearance" {
+												heading.Margin(0, 0, 24, 0)
+											}
+										}
+										if page.key == "appearance" {
+											a.appearanceSettings(c)
+										} else {
+											a.alertSettings(c, page.key)
+										}
+									})
+								}
+							})
+						})
+					}
 				})
-				ui.Column(c).Label("设置保存状态").Shrink(0).Padding(16, 28).BorderWidth(1, 0, 0, 0).BorderColor(ui.RGBA(255, 255, 255, .08)).Children(func() {
+				ui.Column(c).Label("设置保存状态").Shrink(0).Padding(16, footerX).BorderWidth(1, 0, 0, 0).BorderColor(ui.RGBA(255, 255, 255, .08)).Children(func() {
 					status := "选择后立即生效，自动保存在此设备。"
 					if a.settingsStatus != "" {
 						status = a.settingsStatus
@@ -108,14 +162,14 @@ func (a *desktop) settingsPanel(c *ui.Context) {
 			a.settingsFocus = true
 			c.Invalidate()
 		} else if a.settingsFocus || a.settingsFocusTab {
-			if wide {
+			if wide || !a.settingsMobilePage {
 				for i, page := range settingsPages {
 					if a.settingsPage == page.key {
 						a.settingsTabs[i].Focus(c)
 					}
 				}
 			} else {
-				a.settingsClose.Focus(c)
+				a.settingsTitle.Focus(c)
 			}
 			a.settingsFocus, a.settingsFocusTab = false, false
 		}

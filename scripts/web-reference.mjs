@@ -2,11 +2,11 @@
 import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
 
-export const webReferenceCommit = 'eb5499b8890eda7f43d15534661b14510014d567';
+export const webReferenceCommit = '336554a76c3f32c6fd1b74778d6e1bd52f88ce4b';
 export function webReference(project) {
   const root = resolve(process.env.NIGHTCORD_WEB_SOURCE || resolve(project, '.qa/web-main'));
   const git = (...args) => execFileSync('git', ['-C', root, ...args], {encoding:'utf8'}).trim();
-  if (git('rev-parse', 'HEAD') !== webReferenceCommit || git('status', '--porcelain', '--untracked-files=no')) {
+  if (git('rev-parse', 'HEAD') !== webReferenceCommit || git('rev-parse', 'origin/main') !== webReferenceCommit || git('status', '--porcelain', '--untracked-files=no')) {
     throw new Error(`Web reference must be clean main@${webReferenceCommit}: ${root}`);
   }
   return root;

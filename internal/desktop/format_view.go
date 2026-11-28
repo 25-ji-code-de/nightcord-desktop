@@ -28,7 +28,7 @@ func (a *desktop) formatButton(c *ui.Context, label string) ui.Element {
 }
 
 func (a *desktop) formatPanel(c *ui.Context, trigger, anchor ui.Element) {
-	if a.panel != "chat" {
+	if a.panel != "chat" && (a.devFeatures || a.panel != "room-chat") {
 		a.formatOpen, a.format.colorOpen = false, false
 	}
 	if !a.formatOpen {

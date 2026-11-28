@@ -17,9 +17,9 @@ func (a *desktop) panelFrame(c *ui.Context, key, title, icon string, body func()
 				ui.Icon(c, icons[icon]).Size(19, 19).TextColor(a.colors.icon)
 			}
 			ui.Text(c, title).FontSize(16).LineHeight(1.4).FontWeight(600)
-			ui.Text(c, a.publicRoomName()).SingleLine().MinWidth(0).FontSize(12).TextColor(a.theme.TextMuted).Padding(0, 0, 0, 12).BorderWidth(0, 0, 0, 1).BorderColor(ui.RGBA(255, 255, 255, .18))
+			ui.Text(c, a.currentRoomLabel()).SingleLine().MinWidth(0).FontSize(12).TextColor(a.theme.TextMuted).Padding(0, 0, 0, 12).BorderWidth(0, 0, 0, 1).BorderColor(ui.RGBA(255, 255, 255, .18))
 			ui.Spacer(c)
-			back := a.toolFocus(ui.Button(c, "返回聊天")).Height(a.mobileSize(36, 44)).Shrink(0).Padding(4, 0, 4, 12).FontSize(12).Border(0, ui.Transparent).Background(ui.Transparent).TextColor(a.theme.TextMuted).Transition(hoverMotion(120)).OnClick(func() { a.goChat(false); a.composer.Focus(c) })
+			back := a.toolFocus(ui.Button(c, "返回聊天")).Height(a.mobileSize(36, 44)).Shrink(0).Padding(4, 0, 4, 12).FontSize(12).Border(0, ui.Transparent).Background(ui.Transparent).TextColor(a.theme.TextMuted).Transition(hoverMotion(120)).OnClick(func() { a.goCurrentChat(false); a.composer.Focus(c) })
 			if back.Hovered() {
 				back.TextColor(a.theme.Text)
 			}
@@ -85,16 +85,16 @@ func (a *desktop) searchPanel(c *ui.Context) {
 
 func (a *desktop) resultCard(c *ui.Context, m message, inbox bool) {
 	container := ui.Column(c.Key(m.id)).Margin(0, -12).Radius(a.radius(3))
-	if inbox && !a.readMessages[m.id] {
+	if inbox && !a.toolReadMessages()[m.id] {
 		container.Background(alpha(a.theme.Accent, .065))
 	}
 	container.Children(func() {
-		if inbox && !a.readMessages[m.id] {
+		if inbox && !a.toolReadMessages()[m.id] {
 			ui.Box(c).Absolute().Left(0).Top(14).Bottom(14).Width(2).Background(a.theme.Accent)
 		}
 		b := a.toolFocus(ui.ButtonBase(c)).Label(fmt.Sprintf("跳转 %d", m.id)).Padding(14, 12).FillWidth().OnClick(func() {
 			if inbox {
-				a.readMessages[m.id] = true
+				a.toolReadMessages()[m.id] = true
 				a.persist()
 			}
 			a.jumpTo(m.id)
@@ -116,7 +116,7 @@ func (a *desktop) resultCard(c *ui.Context, m message, inbox bool) {
 					ui.Row(c).Label(fmt.Sprintf("结果消息头 %d", m.id)).Wrap().GapX(10).GapY(6).AlignItems(ui.Baseline).Children(func() {
 						ui.Text(c, m.author.name).Label(fmt.Sprintf("结果作者 %d", m.id)).FontSize(14).LineHeight(1.4).FontWeight(600).MinWidth(0)
 						ui.Text(c, messageTimeLabel(m, c.Now())).Label(fmt.Sprintf("结果时间 %d", m.id)).Tooltip(m.date + " " + m.when).FontSize(11).LineHeight(1.4).TextColor(a.theme.TextMuted).SingleLine().Shrink(0)
-						if inbox && !a.readMessages[m.id] {
+						if inbox && !a.toolReadMessages()[m.id] {
 							ui.Text(c, "未读").FontSize(10).LineHeight(1.4).TextColor(a.theme.Accent).SingleLine().Shrink(0)
 						}
 						if inbox {
@@ -138,12 +138,12 @@ func (a *desktop) resultCard(c *ui.Context, m message, inbox bool) {
 		})
 		if inbox {
 			label := "标为已读"
-			if a.readMessages[m.id] {
+			if a.toolReadMessages()[m.id] {
 				label = "标为未读"
 			}
 			// The web button is inline and its baseline adds 6.5 px to the row.
 			read := a.toolButton(c, label).Label(fmt.Sprintf("已读 %d", m.id)).Height(a.mobileSize(28, 40)).FontSize(11).Margin(-1.5, 0, 8, 48).AlignSelf(ui.Start).OnClick(func() {
-				a.readMessages[m.id] = !a.readMessages[m.id]
+				a.toolReadMessages()[m.id] = !a.toolReadMessages()[m.id]
 				a.persist()
 				if a.unreadOnly {
 					a.focusNextInbox(m.id)
@@ -168,9 +168,9 @@ func (a *desktop) inboxPanel(c *ui.Context) {
 				}
 			})
 			a.toolButton(c, "全部标为已读").Disabled(a.unreadCount() == 0).OnClick(func() {
-				for _, m := range a.messages {
+				for _, m := range a.toolMessages() {
 					if a.isMention(m) {
-						a.readMessages[m.id] = true
+						a.toolReadMessages()[m.id] = true
 					}
 				}
 				a.persist()
@@ -179,14 +179,14 @@ func (a *desktop) inboxPanel(c *ui.Context) {
 		})
 
 		total := 0
-		for _, m := range a.messages {
+		for _, m := range a.toolMessages() {
 			if a.isMention(m) {
 				total++
 			}
 		}
 		ui.Textf(c, "%d 条未读 · %d 条提醒", a.unreadCount(), total).FontSize(12).TextColor(a.theme.TextMuted).Margin(20, 0, 12, 0)
 		var results []message
-		for _, m := range a.messages {
+		for _, m := range a.toolMessages() {
 			if a.inboxMatches(m) {
 				results = append(results, m)
 			}
@@ -200,7 +200,7 @@ func (a *desktop) inboxPanel(c *ui.Context) {
 }
 
 func (a *desktop) inboxMatches(m message) bool {
-	if !a.isMention(m) || a.unreadOnly && a.readMessages[m.id] {
+	if !a.isMention(m) || a.unreadOnly && a.toolReadMessages()[m.id] {
 		return false
 	}
 	if a.inboxKind == "" {
@@ -218,8 +218,8 @@ func (a *desktop) focusNextInbox(id int) {
 	a.inboxFocusID = 0
 	// Prefer the following visible row; fall back to the previous row at the end.
 	found := false
-	for i := len(a.messages) - 1; i >= 0; i-- {
-		m := a.messages[i]
+	for i := len(a.toolMessages()) - 1; i >= 0; i-- {
+		m := a.toolMessages()[i]
 		if m.id == id {
 			found = true
 			continue

@@ -20,7 +20,7 @@ func (a *desktop) taskContentWidth(c *ui.Context) float32 {
 }
 
 func (a *desktop) tasksPanel(c *ui.Context) {
-	a.panelFrame(c, "tasks:"+a.activeScope, "任务", "check", func() {
+	a.panelFrame(c, "tasks:"+a.currentTaskScope(), "任务", "check", func() {
 		narrow := a.taskContentWidth(c) <= 620
 		var head ui.Element
 		if narrow {
@@ -162,7 +162,7 @@ func (a *desktop) tasksPanel(c *ui.Context) {
 			})
 		})
 		archive := ui.ButtonBase(c.Key("archive")).Label("归档抽屉").Height(50).Padding(0, 16).Margin(16, 0, 0, 0).Gradient(ui.Hex("#393939"), ui.Hex("#313131"), 145).Border(1, ui.Hex("#232229")).Radius(a.radius(4)).OnClick(func() { a.archiveOpen = !a.archiveOpen })
-		if drag, ok := ui.Drop[taskDrag](archive); ok && drag.Scope == a.activeScope && !drag.Slip {
+		if drag, ok := ui.Drop[taskDrag](archive); ok && drag.Scope == a.currentTaskScope() && !drag.Slip {
 			a.archiveTask(drag.ID)
 		}
 		a.focusTaskControl(archive, "archive")
@@ -253,7 +253,7 @@ func (a *desktop) taskEditor(c *ui.Context) {
 
 func (a *desktop) taskTicket(c *ui.Context, t task) {
 	ticket := ui.Column(c.Key(fmt.Sprintf("ticket-%d", t.ID))).Width(276)
-	if drag, ok := ui.Drop[taskDrag](ticket); ok && drag.Scope == a.activeScope {
+	if drag, ok := ui.Drop[taskDrag](ticket); ok && drag.Scope == a.currentTaskScope() {
 		if drag.Slip {
 			a.attachSlip(drag.ID, t.ID)
 		} else if !t.Archived {
@@ -262,7 +262,7 @@ func (a *desktop) taskTicket(c *ui.Context, t task) {
 	}
 	ticket.Children(func() {
 		if !t.Archived {
-			ui.Image(c, icons["task-hanger"]).Label(fmt.Sprintf("拖动任务 %d", t.ID)).Absolute().Top(-40).Left(102).Size(72, 56).ZIndex(2).Drag(taskDrag{ID: t.ID, Scope: a.activeScope})
+			ui.Image(c, icons["task-hanger"]).Label(fmt.Sprintf("拖动任务 %d", t.ID)).Absolute().Top(-40).Left(102).Size(72, 56).ZIndex(2).Drag(taskDrag{ID: t.ID, Scope: a.currentTaskScope()})
 		}
 		a.taskSheet(c, t, true)
 		ui.Row(c).Gap(4).Margin(10, 0, 0, 0).Children(func() {

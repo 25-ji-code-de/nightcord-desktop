@@ -11,6 +11,12 @@ import (
 )
 
 type managedChatState struct {
+	readMessages                                   map[int]bool
+	visibility                                     visibilityState
+	visibilityRequired                             bool
+	visibilityChoice, visibilityRequest            string
+	visibilitySentAt                               time.Time
+	members                                        []managedMember
 	mentions                                       managedMentionState
 	jump                                           privateHistoryJump
 	blocked                                        bool
@@ -41,6 +47,11 @@ type managedChatState struct {
 }
 
 func (a *desktop) closeManagedChat() {
+	if a.managedChat.auth != nil {
+		a.formatOpen = false
+		a.format = formatEditor{}
+	}
+	a.leaveManagedTaskScope()
 	a.clearManagedMentions()
 	a.closePrivateImage("room-chat")
 	if a.privatePicker.source == "room-chat" {
@@ -66,9 +77,6 @@ func (a *desktop) managedDraft() *dmDraft {
 	return draft
 }
 func (a *desktop) openManagedChat(room managedRoom) {
-	if !a.devFeatures {
-		return
-	}
 	if a.pass == nil || !managedRoomID.MatchString(room.ID) {
 		return
 	}
@@ -79,9 +87,11 @@ func (a *desktop) openManagedChat(room managedRoom) {
 		d.auth = a.pass
 		d.origin = accountOrigin
 	}
+	a.enterManagedTaskScope(room.ID)
 	a.panel = "room-chat"
 	if d.room.ID != room.ID || d.conn == nil {
 		if d.room.ID != room.ID {
+			d.readMessages = nil
 			d.messages = nil
 			d.retained = nil
 			d.loaded = false
@@ -95,9 +105,6 @@ func (a *desktop) openManagedChat(room managedRoom) {
 	}
 }
 func (a *desktop) reconnectManagedChat() {
-	if !a.devFeatures {
-		return
-	}
 	a.clearManagedMentions()
 	a.managedChat.jump = privateHistoryJump{}
 	d := &a.managedChat
@@ -114,6 +121,9 @@ func (a *desktop) reconnectManagedChat() {
 	}
 	d.conn = connectManaged(d.auth, d.origin, d.room.ID)
 	d.ready = false
+	d.visibility = visibilityState{}
+	d.visibilityRequired = false
+	d.visibilityRequest = ""
 	d.messages = nil
 	d.online = nil
 	d.presenceChanges = nil
@@ -256,16 +266,35 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 			}
 			f := e.frame
 			switch f.Type {
-			case "ready":
-				d.ready = true
+			case "ready", "room:visibility-required":
+				d.visibilityRequired = f.Type == "room:visibility-required"
+				d.ready = !d.visibilityRequired
+				d.visibility.value = f.Visibility
+				d.visibility.problem = ""
+				d.members = f.Members
 				d.status = "用户房已连接"
 				d.mode = e.mode
 				d.room = a.acceptRoomMetadata(*f.Room)
 				a.observeManagedPresence(f.Online, e.initial)
 				d.retryAttempt = 0
 				d.expiresAt = f.AuthExpiresAt
+				if d.visibilityRequired {
+					d.messages = nil
+					d.retained = nil
+					d.loaded = false
+					d.syncedSeq = 0
+					d.latestSeq = 0
+					d.members = nil
+					d.online = nil
+					d.pending = ""
+					d.historyRequest = ""
+					d.syncNeeded = false
+					d.visibilityChoice = ""
+					d.status = "请确认房间显示规则"
+					continue
+				}
 				d.latestSeq = max(d.latestSeq, f.LatestSeq)
-				if e.initial {
+				if e.initial || !d.loaded {
 					if !d.loaded {
 						d.syncedSeq = 0
 						if len(f.Messages) > 0 {
@@ -280,10 +309,22 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 					a.mergeManaged(f.Messages)
 				}
 				d.syncNeeded = d.latestSeq > d.syncedSeq
+				if !a.devFeatures && f.Cursor != "" {
+					a.loadManagedMentions()
+				}
 
+			case "room:visibility":
+				if d.auth != nil && f.UserID == d.auth.profile.ID && validVisibility(f.Visibility) {
+					d.visibility.value = f.Visibility
+					d.visibility.pending = ""
+					d.visibilityRequest = ""
+				}
 			case "presence":
+				if f.Members != nil {
+					d.members = f.Members
+				}
 				d.mentions.loadedAt = time.Time{}
-				a.observeManagedPresence(f.Online, !d.ready)
+				a.observeManagedPresence(f.Online, !d.ready || f.Silent)
 			case "changed":
 				d.mentions.loadedAt = time.Time{}
 				if f.Room != nil {
@@ -318,6 +359,11 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 					}
 				}
 			case "error":
+				if f.RequestID == d.visibilityRequest {
+					d.visibility.pending = ""
+					d.visibilityRequest = ""
+					d.visibility.problem = (&roomsError{Code: f.Code}).Error()
+				}
 				if managedTerminal((&roomsError{Code: f.Code})) {
 					a.failManaged(&roomsError{Code: f.Code})
 					return
@@ -348,6 +394,11 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 		}
 	}
 drained:
+	if d.visibilityRequest != "" && time.Since(d.visibilitySentAt) > 12*time.Second {
+		d.visibilityRequest = ""
+		d.visibility.pending = ""
+		d.visibility.problem = "保存超时，请重新连接核对显示状态"
+	}
 	if d.pending != "" && time.Since(d.sentAt) > 15*time.Second {
 		d.pending = ""
 		d.problem = "请求未确认。消息草稿及编号保留；请先核对历史，再重试"
@@ -372,12 +423,16 @@ drained:
 func (a *desktop) managedChatPanel(c *ui.Context) {
 	d := &a.managedChat
 	ui.Column(c.Key(fmt.Sprintf("managed-chat-%d", d.epoch))).Label("用户房聊天").Grow(1).MinWidth(0).FillHeight().Children(func() {
-		a.accountPanelHeader(c, d.room.Name, "房间管理", a.openRooms)
+		if a.devFeatures {
+			a.accountPanelHeader(c, d.room.Name, "房间管理", a.openRooms)
+		} else {
+			a.managedHeader(c)
+		}
 		if d.auth == nil {
 			a.empty(c, "登录后进入用户房", "请先在用户房管理中选择已加入的房间。")
 			return
 		}
-		ui.Row(c).Padding(8, 16).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
+		ui.Row(c).Hidden(!a.devFeatures && d.ready && !d.more && !d.syncNeeded).Padding(8, 16).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
 			ui.Text(c, fmt.Sprintf("%s · %d 人在线", d.status, len(d.online))).FontSize(12)
 			ui.Button(c, "重连用户房").OnClick(a.reconnectManagedChat)
 			ui.Button(c, "更早的用户房消息").Disabled(!d.ready || !d.more || d.historyRequest != "").OnClick(func() { a.managedHistory(false) })
@@ -388,6 +443,10 @@ func (a *desktop) managedChatPanel(c *ui.Context) {
 		}
 		if d.problem != "" {
 			ui.Text(c, d.problem).Label("用户房聊天错误").Wrap().FontSize(12).Padding(4, 16)
+		}
+		if d.visibilityRequired {
+			a.managedVisibilityConfirmation(c)
+			return
 		}
 		if d.blocked {
 			a.empty(c, "无法访问当前房间", "请在房间管理中核对成员资格后重新进入。")
@@ -401,9 +460,13 @@ func (a *desktop) managedChatPanel(c *ui.Context) {
 				d.ready && d.mode == "on" && d.room.Status == "active" && a.managedDraft().ClientID == "",
 				func() { a.setPrivateReply(a.managedDraft(), m.dmMessage, m.Sender.DisplayName); d.focusDraft = true },
 				func() { a.privateQuote(c, m.ReplyTo, a.managedMessages(), a.managedMemberName, &d.list, true) })
-		}).Grow(1).MinHeight(0)
+		}).Grow(1).MinHeight(0).Padding(a.mobileSize(16, 12), 0).Gap(2)
 		a.privateJumpBar(c, true)
 		a.privateLatestButton(c, &d.list, len(d.messages))
+		if !a.devFeatures {
+			a.managedComposer(c)
+			return
+		}
 		draft := a.managedDraft()
 		composer := ui.Column(c).Padding(12, 16).Gap(8)
 		composer.Children(func() {

@@ -32,9 +32,16 @@ type completionState struct {
 }
 
 type desktop struct {
+	managedTaskKey string
+	publicTasks    *savedScope
 	// Off in every application constructor; only archived dev protocol tests opt in.
 	devFeatures                           bool
 	systemSequence                        int
+	reading                               chatReadingState
+	settingsMobilePage                    bool
+	settingsTitle                         ui.Handle
+	alertChoiceFocus                      string
+	alertActivityOpen                     bool
 	welcomeShown                          bool
 	profileReturn                         string
 	profileWasOpen, profileRestore        bool
@@ -360,9 +367,7 @@ type taskDrag struct {
 type taskSession struct{ Start, End int64 }
 
 func (a *desktop) goChat(bottom bool) {
-	if a.devFeatures {
-		a.returnToOfficialRoom()
-	}
+	a.returnToOfficialRoom()
 	a.panel = "chat"
 	a.mentionPicker = false
 	a.completion = completionState{}
@@ -373,6 +378,18 @@ func (a *desktop) goChat(bottom bool) {
 }
 
 func (a *desktop) jumpTo(id int) {
+	if !a.devFeatures && a.managedChat.auth != nil {
+		a.panel = "room-chat"
+		a.managedChat.jump.highlight = int64(id)
+		a.managedChat.jump.until = time.Now().Add(2 * time.Second)
+		for i, m := range a.managedChat.messages {
+			if m.Seq == int64(id) {
+				a.managedChat.list.ScrollTo(i, ui.Center)
+				break
+			}
+		}
+		return
+	}
 	a.goChat(false)
 	a.highlightID = id
 	a.highlightStarted = time.Time{}
@@ -388,8 +405,8 @@ func (a *desktop) isMention(m message) bool { return len(a.messageAlertReasons(m
 
 func (a *desktop) unreadCount() int {
 	n := 0
-	for _, m := range a.messages {
-		if a.isMention(m) && !a.readMessages[m.id] {
+	for _, m := range a.toolMessages() {
+		if a.isMention(m) && !a.toolReadMessages()[m.id] {
 			n++
 		}
 	}
@@ -421,7 +438,7 @@ func (a *desktop) searchResults() []message {
 	}
 	q := strings.ToLower(strings.TrimSpace(a.searchQuery))
 	author := strings.ToLower(strings.TrimSpace(a.searchSender))
-	for _, m := range a.messages {
+	for _, m := range a.toolMessages() {
 		if q != "" && !strings.Contains(strings.ToLower(m.body), q) && !strings.Contains(strings.ToLower(toolMessagePreview(m.body)), q) {
 			continue
 		}

@@ -7,7 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// main@eb5499b renders system notices in chat without persisting them or
+// main@336554a renders system notices in chat without persisting them or
 // advancing history cursors. Keep their IDs separate from AI preview IDs.
 func (a *desktop) systemNotice(text string) {
 	if a.devFeatures {

@@ -64,7 +64,7 @@ func (a *desktop) windowDialog() string {
 	}{
 		{"image-viewer", a.imageOpen}, {"login", a.loginOpen},
 		{"voice-dialog", a.voiceOpen}, {"profile-dialog", a.profileOpen},
-		{"settings-dialog", a.settingsOpen}, {"navigation-drawer", a.mobile && a.drawerOpen},
+		{"settings-dialog", a.settingsOpen}, {"navigation-drawer", a.drawerOpen},
 	} {
 		if item.open {
 			return item.key

@@ -25,7 +25,7 @@ func (a *desktop) syncToolResults() {
 	if a.panel != "chat" {
 		a.toolJumpFocusID = 0
 	}
-	key := toolResultsKey{panel: a.panel, scope: a.alertScopeFor("chat", a.roomName)}
+	key := toolResultsKey{panel: a.panel, scope: a.currentAlertScope()}
 	switch a.panel {
 	case "search":
 		key.search = [4]string{a.searchQuery, a.searchSender, a.searchFrom, a.searchTo}
