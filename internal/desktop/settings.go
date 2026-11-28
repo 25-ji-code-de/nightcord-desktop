@@ -323,6 +323,9 @@ func (a *desktop) settingsPanelColor() ui.Color {
 	if a.paletteName == "indigo" {
 		return ui.Hex("#242642")
 	}
+	if a.paletteName == "plum-orchid" {
+		return ui.Hex("#261D33")
+	}
 	return a.colors.navigation
 }
 func (a *desktop) settingsLineColor() ui.Color {

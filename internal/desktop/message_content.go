@@ -260,19 +260,22 @@ func (a *desktop) inlineMarkdown(c *ui.Context, text, key string, depth int) {
 		switch mark {
 		case "`":
 			a.collectText(inner)
-			ui.Text(c, inner).Font(referenceMono()).FontSize(13).TextBackground(ui.RGBA(0, 0, 0, .2)).Radius(a.radius(3))
+			ui.RichText(c, ui.Span{Text: inner, Font: referenceMono(), Size: messageFontSize(c) * .9, Color: ui.Hex("#F8C555"), Background: a.settingsPanelColor(), Radius: a.radius(3), PaddingX: 7, PaddingY: 3})
 		case "||":
 			a.inlinePart(c, sekaiPart{kind: "format", raw: "||" + inner + "||", text: inner, desc: map[string]string{"spoiler": "true"}}, key, depth+1)
 		default:
 			e := ui.RichText(c)
 			if mark == "**" {
-				e.FontWeight(700)
+				e.FontWeight(700).TextColor(a.theme.Text)
 			}
 			if mark == "*" {
-				e.Italic()
+				e.Italic().TextColor(ui.Hex("#E0D4F7"))
+				if a.paletteName == "indigo" || a.paletteName == "plum-orchid" {
+					e.TextColor(a.theme.TextMuted)
+				}
 			}
 			if mark == "~~" {
-				e.Strikethrough()
+				e.Strikethrough().Opacity(.7)
 			}
 			e.Children(func() { a.inlineMarkdown(c, inner, key, depth+1) })
 		}
