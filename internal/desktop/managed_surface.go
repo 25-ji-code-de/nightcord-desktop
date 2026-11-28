@@ -134,10 +134,20 @@ func (a *desktop) mainManagedMessageRow(c *ui.Context, m managedMessage, canRepl
 			reply()
 		}
 		if menu.Item("复制文本").Chosen() {
+			c.Services().WriteClipboard(readableMessage(m.Text))
+		}
+		if menu.Item("复制消息源码").Chosen() {
 			c.Services().WriteClipboard(m.Text)
 		}
 	})
-	if row.Hovered() {
+	if a.managedMessageMentioned(m.Text) {
+		opacity := float32(.1)
+		if row.Hovered() {
+			opacity = .15
+		}
+		warning := ui.Hex("#FAA61A")
+		row.Background(alpha(warning, opacity)).BorderWidth(0, 0, 0, 2).BorderColor(warning).Padding(8, pad, 8, 14)
+	} else if row.Hovered() {
 		row.Background(ui.RGBA(4, 4, 5, .07))
 	}
 	if a.managedChat.jump.highlight == m.Seq && time.Now().Before(a.managedChat.jump.until) {
@@ -147,7 +157,7 @@ func (a *desktop) mainManagedMessageRow(c *ui.Context, m managedMessage, canRepl
 		ui.ButtonBase(c).Label(fmt.Sprintf("消息头像 %d", m.Seq)).Size(size, size).Shrink(0).OnClick(func() { a.profile = author; a.profileOpen = true }).Children(func() { a.avatarText(c, author, size, avatarFont) })
 		ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
 			ui.Row(c).Label(fmt.Sprintf("用户房消息头 %d", m.Seq)).Wrap().Gap(headerGap).AlignItems(ui.Baseline).Children(func() {
-				ui.Text(c, author.name).Label(fmt.Sprintf("消息发送者 %d", m.Seq)).FontSize(nameSize).FontWeight(600).SingleLine().MinWidth(0).MaxWidthPercent(70)
+				ui.ButtonBase(c).Label(fmt.Sprintf("消息发送者 %d", m.Seq)).Tooltip(author.name).Padding(0).MinWidth(0).MaxWidthPercent(70).OnClick(func() { a.profile = author; a.profileOpen = true }).Children(func() { ui.Text(c, author.name).FontSize(nameSize).FontWeight(600).SingleLine() })
 				verifiedBadge(c, author.profile)
 				ui.Text(c, roomTimeLabel(time.UnixMilli(m.Timestamp), c.Now())).FontSize(timeSize).TextColor(a.theme.TextMuted).SingleLine().Shrink(0)
 			})
@@ -156,13 +166,7 @@ func (a *desktop) mainManagedMessageRow(c *ui.Context, m managedMessage, canRepl
 			}
 			a.privateMessageBody(c, m.dmMessage, true)
 		})
-		shown := row.Hovered() || row.FocusWithin()
-		target := float32(0)
-		if shown {
-			target = 1
-		}
-		opacity := row.AnimateWith("reply-visible", target, 150*time.Millisecond, ui.CubicBezier(0, 0, .58, 1))
-		ui.ButtonBase(c).Label(fmt.Sprintf("回复用户房消息 %d", m.Seq)).Tooltip("回复此消息").Absolute().Top(-12).Right(12).Size(32, 32).Radius(a.radius(4)).Center().Background(a.colors.sidebar).Border(1, a.colors.navigation).Opacity(opacity).IgnoreInput(!shown).Disabled(!canReply).OnClick(reply).Children(func() { ui.Icon(c, icons["message-reply"]).Size(20, 20) })
+		a.messageReplyAction(c, row, fmt.Sprintf("回复用户房消息 %d", m.Seq), canReply, reply)
 	})
 }
 func (a *desktop) managedComposer(c *ui.Context) {

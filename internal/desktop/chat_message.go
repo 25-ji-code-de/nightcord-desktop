@@ -109,25 +109,7 @@ func (a *desktop) messageRow(c *ui.Context, m message) {
 		if m.system {
 			return
 		}
-		shown := hovered || row.FocusWithin()
-		target := float32(0)
-		if shown {
-			target = 1
-		}
-		visibility := row.AnimateWith("reply-visible", target, 150*time.Millisecond, ui.CubicBezier(0, 0, .58, 1))
-		reply := ui.ButtonBase(c.Key("message-reply")).Label(fmt.Sprintf("回复消息 %d", m.id)).Tooltip("回复此消息").Absolute().Top(-12).Right(12).Size(32, 32).Radius(a.radius(4)).Background(a.colors.sidebar).Border(1, a.colors.navigation).TextColor(ui.Hex("#B9BBBE")).Shadow(0, 2, 4, 0, ui.RGBA(0, 0, 0, .3)).ZIndex(1).Center().Opacity(visibility).Translate(0, 4*(1-visibility)).IgnoreInput(!shown).Transition(hoverMotion(100)).OnClick(func() { a.replyTo(m, c) })
-		scale := float32(1)
-		if reply.Hovered() {
-			scale = 1.05
-			reply.Background(a.colors.canvas).TextColor(a.theme.Text).BorderColor(ui.Hex("#6D638A")).Shadow(0, 4, 8, 0, ui.RGBA(0, 0, 0, .4))
-		}
-		if reply.Pressed() {
-			scale = .95
-			reply.Background(a.colors.sidebar)
-		}
-		scale = .95 + (reply.AnimateWith("hover-scale", scale, 150*time.Millisecond, ui.CubicBezier(0, 0, .58, 1))-.95)*visibility
-		reply.Scale(scale, scale)
-		reply.Children(func() { ui.Icon(c, icons["message-reply"]).Size(20, 20) })
+		a.messageReplyAction(c, row, fmt.Sprintf("回复消息 %d", m.id), true, func() { a.replyTo(m, c) })
 	})
 }
 
@@ -138,4 +120,26 @@ func (a *desktop) openMessageProfile(m message) {
 	}
 	a.profileOpen = true
 	a.voiceOpen = false
+}
+
+func (a *desktop) messageReplyAction(c *ui.Context, row ui.Element, label string, enabled bool, action func()) {
+	shown := row.Hovered() || row.FocusWithin()
+	target := float32(0)
+	if shown {
+		target = 1
+	}
+	visibility := row.AnimateWith("reply-visible", target, 150*time.Millisecond, ui.CubicBezier(0, 0, .58, 1))
+	reply := ui.ButtonBase(c.Key("message-reply")).Label(label).Tooltip("回复此消息").Absolute().Top(-12).Right(12).Size(32, 32).Radius(a.radius(4)).Background(a.colors.sidebar).Border(1, a.colors.navigation).TextColor(ui.Hex("#B9BBBE")).Shadow(0, 2, 4, 0, ui.RGBA(0, 0, 0, .3)).ZIndex(1).Center().Opacity(visibility).Translate(0, 4*(1-visibility)).IgnoreInput(!shown).Transition(hoverMotion(100)).Disabled(!enabled).OnClick(action)
+	scale := float32(1)
+	if reply.Hovered() {
+		scale = 1.05
+		reply.Background(a.colors.canvas).TextColor(a.theme.Text).BorderColor(ui.Hex("#6D638A")).Shadow(0, 4, 8, 0, ui.RGBA(0, 0, 0, .4))
+	}
+	if reply.Pressed() {
+		scale = .95
+		reply.Background(a.colors.sidebar)
+	}
+	scale = .95 + (reply.AnimateWith("hover-scale", scale, 150*time.Millisecond, ui.CubicBezier(0, 0, .58, 1))-.95)*visibility
+	reply.Scale(scale, scale)
+	reply.Children(func() { ui.Icon(c, icons["message-reply"]).Size(20, 20) })
 }

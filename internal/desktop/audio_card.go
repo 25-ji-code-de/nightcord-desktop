@@ -143,10 +143,14 @@ func (a *desktop) audioCard(c *ui.Context, p sekaiPart, source, name string) {
 		duration = audioPartDuration(p)
 	}
 	v := audioCardView{title: title, source: source, state: state, active: active, supported: attachmentAudioSupported() || a.audioDeviceFactory != nil, music: music, duration: duration, playback: playback, local: local}
+	scope := a.messageScope
 	v.toggle = func() {
+		if !scope.valid(a) {
+			return
+		}
 		switch {
 		case !active || state.problem != "":
-			a.startAttachmentAudioVolume(source, owner, local.volume)
+			a.startScopedAttachmentAudio(source, owner, local.volume, scope)
 		case state.loading || state.opening:
 			a.clearAttachmentAudio()
 		case state.playing:

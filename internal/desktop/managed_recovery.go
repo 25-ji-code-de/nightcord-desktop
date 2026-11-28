@@ -20,6 +20,7 @@ func managedTerminal(err error) bool {
 }
 func (a *desktop) failManaged(err error) {
 	a.flushManagedReading()
+	a.clearManagedMessageMedia()
 	a.clearManagedMentions()
 	a.managedChat.jump = privateHistoryJump{}
 	d := &a.managedChat

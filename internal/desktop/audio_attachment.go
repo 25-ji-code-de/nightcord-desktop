@@ -26,6 +26,7 @@ type audioSnapshot struct {
 }
 type audioAction struct{ kind string }
 type attachmentAudio struct {
+	scope         *messageRenderScope
 	source        string
 	owner         uint64
 	cancel        context.CancelFunc
@@ -48,9 +49,15 @@ func (a *desktop) startAttachmentAudio(source string, owner uint64) {
 	a.startAttachmentAudioVolume(source, owner, 1)
 }
 func (a *desktop) startAttachmentAudioVolume(source string, owner uint64, volume float64) {
+	a.startScopedAttachmentAudio(source, owner, volume, a.messageScope)
+}
+func (a *desktop) startScopedAttachmentAudio(source string, owner uint64, volume float64, scope *messageRenderScope) {
+	if !scope.valid(a) {
+		return
+	}
 	a.clearAttachmentAudio()
 	ctx, cancel := context.WithCancel(context.Background())
-	playback := &attachmentAudio{source: source, owner: owner, cancel: cancel, done: make(chan struct{}), updates: make(chan audioSnapshot, 1), actions: make(chan audioAction, 16), seeks: make(chan time.Duration, 1), volumes: make(chan float64, 1), initialVolume: audioVolume(volume), state: audioSnapshot{loading: true}}
+	playback := &attachmentAudio{scope: scope, source: source, owner: owner, cancel: cancel, done: make(chan struct{}), updates: make(chan audioSnapshot, 1), actions: make(chan audioAction, 16), seeks: make(chan time.Duration, 1), volumes: make(chan float64, 1), initialVolume: audioVolume(volume), state: audioSnapshot{loading: true}}
 	a.attachmentAudio = playback
 	factory := a.audioDeviceFactory
 	if factory == nil {
@@ -104,7 +111,7 @@ func (a *desktop) pollAttachmentAudio(c *ui.Context) {
 	if p == nil {
 		return
 	}
-	if a.panel != "chat" {
+	if p.scope != nil && !p.scope.valid(a) || p.scope == nil && a.panel != "chat" {
 		a.clearAttachmentAudio()
 		return
 	}

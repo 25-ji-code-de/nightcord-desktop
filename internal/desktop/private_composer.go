@@ -56,7 +56,7 @@ func (a *desktop) setPrivateReply(d *dmDraft, m dmMessage, name string) {
 	}
 	d.ReplyTo = m.Seq
 	if a.panel == "room-chat" && m.Kind != "sticker" {
-		m.Text = managedDisplayText(m.Text)
+		m.Text = readableMessage(m.Text)
 	}
 	d.ReplyLabel = privateQuoteText(name, m)
 }
@@ -95,7 +95,7 @@ func (a *desktop) privateQuote(c *ui.Context, seq int64, messages []dmMessage, n
 	for _, m := range messages {
 		if m.Seq == seq {
 			if managed {
-				m.Text = managedDisplayText(m.Text)
+				m.Text = readableMessage(m.Text)
 			}
 			label = privateQuoteText(name(m.SenderID), m)
 			found = true
@@ -110,7 +110,15 @@ func (a *desktop) privateQuote(c *ui.Context, seq int64, messages []dmMessage, n
 	if !found {
 		label += " · 点击查找"
 	}
-	b.OnClick(func() { a.locatePrivateMessage(seq, managed) })
+	var scope *messageRenderScope
+	if managed {
+		scope = &messageRenderScope{auth: a.managedChat.auth, room: a.managedChat.room.ID}
+	}
+	b.OnClick(func() {
+		if scope.valid(a) {
+			a.locatePrivateMessage(seq, managed)
+		}
+	})
 	b.Children(func() { ui.Text(c, label).FontSize(12).MaxLines(2).TextColor(a.theme.TextMuted) })
 }
 func (a *desktop) privateDraftSelection(input ui.Element, d *dmDraft, focus *bool) {
@@ -284,6 +292,10 @@ func (a *desktop) privateMessageBody(c *ui.Context, m dmMessage, managed bool) {
 				ui.Text(c, "加载贴纸…").FontSize(12)
 			}
 		})
+		return
+	}
+	if managed && !a.devFeatures {
+		a.managedMessageBody(c, m)
 		return
 	}
 	text := m.Text

@@ -184,24 +184,10 @@ func (a *desktop) inlinePart(c *ui.Context, p sekaiPart, key string, depth int) 
 		case "role":
 			link.TextColor(ui.Hex("#BAE6FD")).TextBackground(ui.RGBA(56, 189, 248, .22))
 		}
-		link.OnClick(func() {
-			for _, m := range a.members {
-				if m.id == p.text {
-					a.profile = m
-					a.profileOpen = true
-					return
-				}
-			}
-			if p.desc["type"] == "all" || p.desc["type"] == "ai" {
-				a.insertDraft(p.raw+" ", c)
-				return
-			}
-			name := strings.TrimPrefix(mentionDisplay(p), "@")
-			a.profile = memberFor(serverUser{ID: p.text, Name: name})
-			a.profileOpen = true
-		})
+		scope := a.messageScope
+		link.OnClick(func() { a.messageMention(c, p, scope) })
 	case "format":
-		revealKey := key + "|" + p.raw
+		revealKey := a.messageRevealKey(key + "|" + p.raw)
 		text := p.text
 		if text == "" && p.desc["color"] != "" {
 			text = p.desc["color"]
@@ -317,8 +303,12 @@ func (a *desktop) messageBlock(c *ui.Context, p sekaiPart, key string) {
 	switch p.kind {
 	case "reply":
 		id, err := strconv.Atoi(p.text)
-		if err != nil {
+		if err != nil || id <= 0 {
 			ui.Text(c, p.raw)
+			return
+		}
+		if a.messageScope != nil {
+			a.privateQuote(c, int64(id), a.managedMessages(), a.managedMemberName, &a.managedChat.list, true)
 			return
 		}
 		preview := "回复消息"
@@ -339,7 +329,7 @@ func (a *desktop) messageBlock(c *ui.Context, p sekaiPart, key string) {
 			ui.Text(c, p.raw)
 			return
 		}
-		revealKey := key + "|" + p.raw
+		revealKey := a.messageRevealKey(key + "|" + p.raw)
 		if descBool(p, "spoiler") && !a.revealed[revealKey] {
 			ui.Button(c, "点击显示图片").Size(260, 146).OnClick(func() { a.revealed[revealKey] = true })
 			return

@@ -6,7 +6,7 @@ import (
 )
 
 func (a *desktop) codeBlock(c *ui.Context, p sekaiPart, key string) {
-	revealKey := key + "|" + p.raw
+	revealKey := a.messageRevealKey(key + "|" + p.raw)
 	collapsed := descBool(p, "collapse") && !a.revealed[revealKey]
 	ui.Column(c).FillWidth().Margin(6, 0).Radius(a.radius(6)).Clip().Background(ui.RGBA(20, 16, 30, .65)).ContextMenu(func(menu *ui.Menu) {
 		if menu.Item("复制代码").Chosen() {

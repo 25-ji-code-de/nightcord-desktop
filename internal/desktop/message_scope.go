@@ -1,0 +1,119 @@
+package desktop
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// Shared rendering must retain the room owning each action after the build
+// scope ends. Public history/drafts remain separate from managed-room state.
+type messageRenderScope struct {
+	auth *passSession
+	room string
+	seq  int64
+}
+
+func (s *messageRenderScope) valid(a *desktop) bool {
+	return s == nil || a.panel == "room-chat" && a.pass == s.auth && a.managedChat.auth == s.auth && a.managedChat.room.ID == s.room && a.managedChat.ready && !a.managedChat.blocked && !a.managedChat.visibilityRequired
+}
+func (a *desktop) managedMessageBody(c *ui.Context, m dmMessage) {
+	previous := a.messageScope
+	a.messageScope = &messageRenderScope{auth: a.managedChat.auth, room: a.managedChat.room.ID, seq: m.Seq}
+	defer func() { a.messageScope = previous }()
+	ui.Column(c).Label(fmt.Sprintf("用户房消息正文 %d", m.Seq)).FillWidth().MinWidth(0).Children(func() { a.messageBody(c, m.Text) })
+}
+func (a *desktop) messageRevealKey(key string) string {
+	if s := a.messageScope; s != nil && s.auth != nil {
+		return fmt.Sprintf("%s/%d/%s", scopeKey(s.auth.server, "managed-render:"+s.room, s.auth.profile.ID), s.seq, key)
+	}
+	return key
+}
+func (a *desktop) clearManagedMessageMedia() {
+	if a.attachmentAudio != nil && a.attachmentAudio.scope != nil {
+		a.clearAttachmentAudio()
+	}
+	if a.inlineAnimation != nil && a.inlineAnimation.scope != nil {
+		a.clearInlineAnimation()
+	}
+	if a.managedChat.auth != nil {
+		a.closePrivateImage("room-chat")
+		a.clearImageMedia()
+	}
+}
+func (a *desktop) openMessageImage(scope *messageRenderScope, source string) {
+	if scope.valid(a) {
+		a.openImage(source, scope != nil)
+	}
+}
+func (a *desktop) messageMention(c *ui.Context, p sekaiPart, scope *messageRenderScope) {
+	if !scope.valid(a) {
+		return
+	}
+	if scope != nil {
+		for _, m := range a.managedChat.members {
+			if m.ID == p.text {
+				a.profile = memberFor(serverUser{ID: m.ID, Name: m.DisplayName, Username: m.Username, Authenticated: m.Authenticated, IsMobile: m.IsMobile})
+				a.profileOpen = true
+				return
+			}
+		}
+	} else {
+		for _, m := range a.members {
+			if m.id == p.text {
+				a.profile = m
+				a.profileOpen = true
+				return
+			}
+		}
+	}
+	if p.desc["type"] == "all" || p.desc["type"] == "ai" {
+		if scope == nil {
+			a.insertDraft(p.raw+" ", c)
+		} else {
+			a.insertManagedText(p.raw+" ", c)
+		}
+		return
+	}
+	name := strings.TrimPrefix(mentionDisplay(p), "@")
+	a.profile = memberFor(serverUser{ID: p.text, Name: name})
+	a.profileOpen = true
+}
+func (a *desktop) insertManagedText(value string, c *ui.Context) {
+	d := a.managedDraft()
+	if d.ClientID != "" || !a.managedChat.ready || a.managedChat.mode != "on" || a.managedChat.room.Status != "active" {
+		return
+	}
+	r := []rune(d.Text)
+	start := max(0, min(d.start, len(r)))
+	end := max(start, min(d.end, len(r)))
+	next := string(r[:start]) + value + string(r[end:])
+	if utf16Length(next) > 256 {
+		a.managedChat.problem = "插入后会超过 256 个字符，草稿未修改。"
+		return
+	}
+	d.Text = next
+	caret := start + len([]rune(value))
+	d.caret = &caret
+	a.managedChat.focusDraft = true
+	a.managedChat.composer.Focus(c)
+}
+
+func (a *desktop) managedMessageMentioned(body string) bool {
+	d := &a.managedChat
+	if d.auth == nil {
+		return false
+	}
+	local := &desktop{members: []member{memberFor(serverUser{ID: d.auth.profile.ID, Name: d.auth.profile.DisplayName})}}
+	ids, all := local.messageMentions(body)
+	if all {
+		return true
+	}
+	for _, id := range ids {
+		if id == d.auth.profile.ID {
+			return true
+		}
+	}
+	return false
+}

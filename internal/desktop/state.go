@@ -34,6 +34,7 @@ type completionState struct {
 }
 
 type desktop struct {
+	messageScope     *messageRenderScope
 	roomDestination  *roomDestination
 	roleplay         roleplayState
 	managedBookmarks map[string]readingBookmark

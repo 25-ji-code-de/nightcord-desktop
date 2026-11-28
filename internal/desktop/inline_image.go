@@ -9,6 +9,7 @@ import (
 )
 
 type inlineImageAnimation struct {
+	scope     *messageRenderScope
 	id        uint64
 	source    string
 	seen      uint64
@@ -23,6 +24,7 @@ func (a *desktop) clearInlineAnimation() {
 }
 
 func (a *desktop) imageMessage(c *ui.Context, source string, p sekaiPart) {
+	scope := a.messageScope
 	entry := a.loadImageMedia(c, source, false)
 	w, h := imageBox(p.desc)
 	if entry.poster != nil {
@@ -34,7 +36,7 @@ func (a *desktop) imageMessage(c *ui.Context, source string, p sekaiPart) {
 		columnWidth = max(w, 180)
 	}
 	ui.Column(c).Width(columnWidth).MaxWidthPercent(100).Gap(4).Children(func() {
-		picture := ui.ButtonBase(c).Label("预览图片").Tooltip("打开图片查看器").Width(w).MaxWidthPercent(100).AspectRatio(w / h).Radius(a.radius(8)).Clip().Background(a.colors.sidebar).OnClick(func() { a.openImage(source, false) })
+		picture := ui.ButtonBase(c).Label("预览图片").Tooltip("打开图片查看器").Width(w).MaxWidthPercent(100).AspectRatio(w / h).Radius(a.radius(8)).Clip().Background(a.colors.sidebar).OnClick(func() { a.openMessageImage(scope, source) })
 		id := picture.ID()
 		picture.OnUnmount(func() {
 			if a.inlineAnimation != nil && a.inlineAnimation.id == id {
@@ -84,8 +86,11 @@ func (a *desktop) imageMessage(c *ui.Context, source string, p sekaiPart) {
 			reduced := c.Preferences().ReduceMotion
 			if !active {
 				ui.Button(c, "播放").Label("播放列表动图").Tooltip("在消息中播放动图").Disabled(reduced).FontSize(12).MinHeight(26).Padding(3, 8).OnClick(func() {
+					if !scope.valid(a) {
+						return
+					}
 					a.clearInlineAnimation()
-					a.inlineAnimation = &inlineImageAnimation{id: id, source: source, seen: a.mediaFrame, animation: a.newImageAnimation(source)}
+					a.inlineAnimation = &inlineImageAnimation{scope: scope, id: id, source: source, seen: a.mediaFrame, animation: a.newImageAnimation(source)}
 				})
 			} else {
 				anim := current.animation

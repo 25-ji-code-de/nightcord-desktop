@@ -72,6 +72,18 @@ try {
   await page.screenshot({path:resolve(out,`main-managed-${width}.png`)});
   await page.evaluate(()=>{
    const m=roomsView.manager;
+   const first=m.messages.get(1);
+   m.messages=new Map([[1,{...first,text:'**一起创作** · <$SEKAI:Mention:type=user;name=雪:sekai:peer>\n> 保留引用\n普通文字 ||秘密||\n<$SEKAI:Code:lang=go;collapse=true:fmt.Println(1)>'}]]);
+   roomsView.renderRoom();
+  });
+  await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
+  await page.screenshot({path:resolve(out,`managed-rich-${width}.png`)});
+  await page.locator('.sekai-spoiler').click();
+  await page.getByRole('button',{name:'Expand code',exact:true}).click();
+  await page.mouse.move(width-1,639);await page.evaluate(()=>document.activeElement?.blur());
+  await page.screenshot({path:resolve(out,`managed-rich-expanded-${width}.png`)});
+  await page.evaluate(()=>{
+   const m=roomsView.manager;
    m.messages=new Map(Array.from({length:100},(_,index)=>{
     const seq=index+1;
     return [seq,{seq,senderId:'sekai:peer',sender:m.members[1],clientMessageId:'fixture_'+seq,kind:'text',text:`只在服务端保留的消息 ${seq}`,timestamp:1795910400000+seq*1000}];

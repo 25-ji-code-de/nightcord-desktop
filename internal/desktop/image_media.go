@@ -117,6 +117,10 @@ func (a *desktop) loadImageMedia(c *ui.Context, source string, original bool) *i
 		a.imageMedia[key] = entry
 		pending := entry.pending
 		root := imageCacheRoot()
+		if a.messageScope != nil || a.imageOpen && a.imageView.source != "" {
+			// Account-bound attachments must not populate the public disk cache.
+			root = ""
+		}
 		go func() {
 			defer cancel()
 			select {
@@ -160,7 +164,7 @@ func (a *desktop) clearImageMedia() {
 
 func (a *desktop) beginImageMediaFrame(c *ui.Context) {
 	a.mediaFrame++
-	if p := a.inlineAnimation; p != nil && (p.seen+1 < a.mediaFrame || a.panel != "chat" || a.imageOpen || a.windowAway || c.Preferences().ReduceMotion) {
+	if p := a.inlineAnimation; p != nil && (p.seen+1 < a.mediaFrame || p.scope != nil && !p.scope.valid(a) || p.scope == nil && a.panel != "chat" || a.imageOpen || a.windowAway || c.Preferences().ReduceMotion) {
 		a.clearInlineAnimation()
 	}
 	// Retain recently visible previews. Under memory pressure evict oldest

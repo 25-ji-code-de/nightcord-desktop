@@ -49,6 +49,7 @@ type managedChatState struct {
 
 func (a *desktop) closeManagedChat() {
 	a.flushManagedReading()
+	a.clearManagedMessageMedia()
 	if a.managedChat.auth != nil {
 		a.formatOpen = false
 		a.format = formatEditor{}
@@ -110,6 +111,7 @@ func (a *desktop) openManagedChat(room managedRoom) {
 }
 func (a *desktop) reconnectManagedChat() {
 	a.flushManagedReading()
+	a.clearManagedMessageMedia()
 	a.clearManagedMentions()
 	a.managedChat.jump = privateHistoryJump{}
 	d := &a.managedChat
@@ -295,6 +297,7 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 				d.retryAttempt = 0
 				d.expiresAt = f.AuthExpiresAt
 				if d.visibilityRequired {
+					a.clearManagedMessageMedia()
 					d.messages = nil
 					d.retained = nil
 					d.loaded = false
