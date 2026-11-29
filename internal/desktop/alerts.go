@@ -510,7 +510,7 @@ func (a *desktop) managedMessageAlert(m managedMessage) {
 
 func (a *desktop) managedMessageAlertWithHistory(m managedMessage, history []managedMessage) {
 	d := &a.managedChat
-	if d.auth == nil || m.Seq <= 0 || m.SenderID == "" || m.SenderID == d.auth.profile.ID {
+	if m.Repeated || d.auth == nil || m.Seq <= 0 || m.SenderID == "" || m.SenderID == d.auth.profile.ID {
 		return
 	}
 	// The deployed view classifies only arrivals newer than its rendered tail.
@@ -519,6 +519,18 @@ func (a *desktop) managedMessageAlertWithHistory(m managedMessage, history []man
 		return
 	}
 	local := &desktop{members: []member{a.accountMember()}}
+	local.managedChat.messages = history
+	local.managedChat.auth = d.auth
+	local.managedChat.room = d.room
+	found := false
+	for _, old := range history {
+		if old.Seq == m.Seq {
+			found = true
+		}
+	}
+	if !found {
+		local.managedChat.messages = append(slices.Clone(history), m)
+	}
 	for _, old := range history {
 		local.messages = append(local.messages, message{id: int(old.Seq), author: member{id: old.SenderID}, body: old.Text})
 	}
@@ -526,7 +538,7 @@ func (a *desktop) managedMessageAlertWithHistory(m managedMessage, history []man
 	if m.ReplyTo > 0 {
 		body = fmt.Sprintf("[re:%d] %s", m.ReplyTo, body)
 	}
-	reasons := local.messageAlertReasons(message{author: member{id: m.SenderID}, body: body})
+	reasons := local.messageAlertReasons(message{id: int(m.Seq), author: member{id: m.SenderID}, body: body})
 	a.noteManagedReadingArrival(m, reasons)
 	a.deliverAlert(a.alertScopeFor("room-chat", d.room.ID), "room-chat", int(m.Seq), m.Sender.DisplayName, m.Text, reasons, noticeDetails{m.Sender.serverUser(), m.Timestamp})
 }

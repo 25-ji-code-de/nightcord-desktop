@@ -7,7 +7,8 @@ export function webReference(project) {
   const root = resolve(process.env.NIGHTCORD_WEB_SOURCE || resolve(project, '.qa/web-main'));
   const git = (...args) => execFileSync('git', ['-C', root, ...args], {encoding:'utf8'}).trim();
   // origin/main can advance after fetch; the pinned, clean source is the baseline.
-  if (git('rev-parse', 'HEAD') !== webReferenceCommit || git('status', '--porcelain')) {
+  const branch=git('rev-parse','--abbrev-ref','HEAD');
+  if ((branch !== 'main' && branch !== 'HEAD') || git('rev-parse', 'HEAD') !== webReferenceCommit || git('status', '--porcelain')) {
     throw new Error(`Web reference must be clean main@${webReferenceCommit}: ${root}`);
   }
   return root;

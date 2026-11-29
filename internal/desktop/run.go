@@ -104,6 +104,7 @@ func Run() {
 		})
 		a.window = window
 		a.setupBackground(window)
+		a.mediaNetwork = true
 		if a.live && mygo.NotificationsSupported() {
 			a.systemNotices.backend = showSystemNotice
 		}

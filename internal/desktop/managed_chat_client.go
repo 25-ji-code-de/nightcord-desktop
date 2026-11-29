@@ -12,6 +12,7 @@ import (
 )
 
 type managedMessage struct {
+	Repeated bool `json:"repeated"`
 	dmMessage
 	Sender roomProfile `json:"sender"`
 }

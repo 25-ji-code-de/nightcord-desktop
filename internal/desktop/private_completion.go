@@ -199,7 +199,7 @@ func (a *desktop) privateCompletionPanel(c *ui.Context, d *dmDraft, focused, wit
 					if o.person != nil {
 						a.avatar(c, *o.person, 28)
 					} else if o.emoji != nil {
-						emojiImage(c, o.emoji, 28)
+						a.emojiImage(c, o.emoji, 28)
 					} else {
 						netimage.Image(c, o.sticker.url, netimage.Options{MaxSide: 128, Fit: ui.Contain}).Size(28, 28)
 					}

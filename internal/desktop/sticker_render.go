@@ -3,7 +3,6 @@ package desktop
 import (
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/netimage"
 	"strings"
 	"time"
 )
@@ -34,7 +33,7 @@ func stickerSize(src ui.ImageSource, single, library bool) (w, h float32) {
 
 func (a *desktop) stickerInline(c *ui.Context, p sekaiPart) renderedMessage {
 	source := stampResource(p)
-	src, err := netimage.Load(c, source, netimage.Options{MaxSide: 2048})
+	src, err := a.localOrNetworkImage(c, source, 2048)
 	if source == "" || err != nil {
 		return a.renderMessageSized(p.raw, messageFontSize(c), c)
 	}
@@ -52,7 +51,7 @@ func (a *desktop) stickerInline(c *ui.Context, p sekaiPart) renderedMessage {
 func (a *desktop) stickerBlock(c *ui.Context, p sekaiPart) {
 	scope := a.messageScope
 	source := stampResource(p)
-	src, err := netimage.Load(c, source, netimage.Options{MaxSide: 2048})
+	src, err := a.localOrNetworkImage(c, source, 2048)
 	if source == "" || err != nil {
 		ui.Text(c, p.raw).FontSize(15).TextColor(a.theme.TextMuted).Italic().Selectable()
 		return

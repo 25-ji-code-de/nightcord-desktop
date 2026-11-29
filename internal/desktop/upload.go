@@ -100,6 +100,17 @@ func uploadFileProgress(ctx context.Context, client *http.Client, base, path, ki
 	mediaType := mime.TypeByExtension(filepath.Ext(path))
 	if mediaType == "" {
 		mediaType = "application/octet-stream"
+		if kind == "图片" {
+			probe := make([]byte, 512)
+			n, _ := f.Read(probe)
+			mediaType = http.DetectContentType(probe[:n])
+			if _, err = f.Seek(0, 0); err != nil {
+				return "", err
+			}
+			if !strings.HasPrefix(mediaType, "image/") {
+				return "", errors.New("不是可识别的图片文件")
+			}
+		}
 	}
 	storageKind := "file"
 	if strings.HasPrefix(mediaType, "image/") {

@@ -7,7 +7,7 @@ func (a *desktop) openSettings() { a.settingsMobilePage = false; a.settingsOpen 
 func (a *desktop) closeSettings() { a.settingsOpen = false; a.settingsMobilePage = false }
 
 var settingsPages = []struct{ key, title string }{
-	{"appearance", "外观与布局"}, {"sound", "声音与免打扰"}, {"messages", "消息提醒"}, {"pwa", "应用与推送通知"}, {"presence", "成员动态与关注"},
+	{"appearance", "外观与布局"}, {"sound", "声音与免打扰"}, {"messages", "消息提醒"}, {"pwa", "应用与推送通知"}, {"presence", "成员动态与关注"}, {"local-media", "本地表情与贴纸"},
 }
 
 func (a *desktop) selectSettingsPage(index int) {
@@ -18,6 +18,9 @@ func (a *desktop) selectSettingsPage(index int) {
 }
 
 func (a *desktop) settingsPanel(c *ui.Context) {
+	if len(a.settingsTabs) != len(settingsPages) {
+		a.settingsTabs = make([]ui.Handle, len(settingsPages))
+	}
 	open := a.settingsOpen
 	opening := open && !a.settingsWasOpen
 	width, height := c.Size()
@@ -142,6 +145,8 @@ func (a *desktop) settingsPanel(c *ui.Context) {
 											a.appearanceSettings(c)
 										} else if page.key == "pwa" {
 											a.systemNotificationSettings(c)
+										} else if page.key == "local-media" {
+											a.localMediaSettings(c)
 										} else {
 											a.alertSettings(c, page.key)
 										}

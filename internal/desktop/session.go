@@ -25,6 +25,9 @@ func (a *desktop) shutdown() {
 	}
 	a.stopOnce.Do(func() {
 		a.background.quitting = true
+		if a.localMedia.cancel != nil {
+			a.localMedia.cancel()
+		}
 		if a.background.tray != nil {
 			a.background.tray.Destroy()
 			a.background.tray = nil

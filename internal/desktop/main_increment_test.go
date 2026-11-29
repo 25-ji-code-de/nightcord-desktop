@@ -153,3 +153,14 @@ func TestLatestFoldControlsCapture(t *testing.T) {
 		a.shutdown()
 	}
 }
+
+func TestManagedServerRepeatSuppressesNotice(t *testing.T) {
+	a := privateFixture("room-chat")
+	a.devFeatures = false
+	m := managedMessage{dmMessage: dmMessage{Seq: 999, SenderID: "other", Timestamp: 1795910400000, Text: "@everyone repeated"}, Repeated: true}
+	a.managedMessageAlert(m)
+	if a.managedChat.reading.unread != 0 || a.alerts.notice != nil {
+		t.Fatal("server repeated flag ignored")
+	}
+	a.shutdown()
+}

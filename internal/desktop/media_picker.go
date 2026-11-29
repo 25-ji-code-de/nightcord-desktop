@@ -2,7 +2,6 @@ package desktop
 
 import (
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/netimage"
 	"sort"
 	"strings"
 )
@@ -55,6 +54,12 @@ func (a *desktop) mediaPicker(c *ui.Context) {
 	})
 }
 func (a *desktop) mediaPickerContent(c *ui.Context, state *completionState, selectedCategory *string, list *ui.ListState, reveal *bool, choose func(completionOption)) {
+	ui.Button(c, "本地表情与贴纸").OnClick(func() {
+		a.closePrivatePicker()
+		a.completion = completionState{}
+		a.openSettings()
+		a.selectSettingsPage(len(settingsPages) - 1)
+	})
 	mainDM := !a.devFeatures && a.privatePicker.open && a.privatePicker.source == "dm"
 	categoryHeight := float32(30)
 	if mainDM {
@@ -159,10 +164,10 @@ func (a *desktop) mediaPickerContent(c *ui.Context, state *completionState, sele
 				b.OnClick(func() { choose(o) }).Children(func() {
 					picture := func() {
 						if o.emoji != nil {
-							emojiImage(c, o.emoji, 38)
+							a.emojiImage(c, o.emoji, 38)
 							return
 						}
-						src, err := netimage.Load(c, o.sticker.url, netimage.Options{MaxSide: 256})
+						src, err := a.localOrNetworkImage(c, o.sticker.url, 256)
 						if err != nil {
 							ui.Text(c, "[贴纸]").Size(38, 38).FontSize(10)
 						} else if src != nil {

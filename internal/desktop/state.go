@@ -34,6 +34,8 @@ type completionState struct {
 }
 
 type desktop struct {
+	localMedia    localMediaLibrary
+	mediaNetwork  bool
 	background    backgroundState
 	publicHistory publicHistoryState
 	folds         messageFolds
@@ -77,7 +79,7 @@ type desktop struct {
 	knownMembers                                                   []member
 	settingsPage                                                   string
 	settingsScroll                                                 ui.ScrollState
-	settingsTabs                                                   [5]ui.Handle
+	settingsTabs                                                   []ui.Handle
 	settingsClose                                                  ui.Handle
 	settingsContent                                                ui.Handle
 	settingsWasOpen, settingsWide, settingsFocus, settingsFocusTab bool

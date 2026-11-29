@@ -6,6 +6,8 @@ import (
 	"errors"
 	"image"
 	"net/http"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -52,6 +54,20 @@ func fetchImageMedia(ctx context.Context, client *http.Client, source string, or
 		result.err = err
 		return
 	}
+	result = decodeImageMedia(data, original)
+	if result.err == nil && store != nil {
+		store()
+	}
+	return
+}
+
+func decodeImageMedia(data []byte, original bool) (result imageMediaResult) {
+	var err error
+	defer func() {
+		if recover() != nil {
+			result = imageMediaResult{err: errors.New("图片解码失败")}
+		}
+	}()
 	result.format, err = animationFormat(data)
 	if err == nil {
 		result.data = data
@@ -91,19 +107,30 @@ func fetchImageMedia(ctx context.Context, client *http.Client, source string, or
 	}
 	w, h := ui.ImageSize(result.poster)
 	result.cost = int64(w)*int64(h)*4 + int64(len(result.data))
-	if store != nil {
-		store()
-	}
 	return
 }
 
 func (a *desktop) loadImageMedia(c *ui.Context, source string, original bool) *imageMedia {
+	a.ensureLocalMedia()
 	key := imageMediaKey{source, original}
 	if a.imageMedia == nil {
 		a.imageMedia = make(map[imageMediaKey]*imageMedia)
 	}
 	entry := a.imageMedia[key]
 	if entry == nil {
+		for _, saved := range a.localMedia.entries {
+			if saved.URL == source {
+				raw, err := os.ReadFile(filepath.Join(a.localMedia.root, saved.Hash))
+				if err == nil && imageCacheName(string(raw)) == saved.Hash && validateLocalMedia(raw) == nil {
+					result := decodeImageMedia(raw, original)
+					if result.err == nil {
+						entry = &imageMedia{imageMediaResult: result, cancel: func() {}, seen: a.mediaFrame}
+						a.imageMedia[key] = entry
+						return entry
+					}
+				}
+			}
+		}
 		// WebP posters already have full canvas dimensions. Other formats
 		// may have been downscaled and still need an original-size decode.
 		if original {

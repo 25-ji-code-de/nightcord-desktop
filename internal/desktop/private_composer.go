@@ -184,6 +184,7 @@ func (a *desktop) closePrivatePicker() {
 	}
 }
 func (a *desktop) choosePrivateMedia(o completionOption) {
+	a.cacheMediaOption(o)
 	d := a.pickerDraft()
 	if d == nil || d.ClientID != "" {
 		a.closePrivatePicker()
@@ -285,7 +286,7 @@ func (a *desktop) privateMessageBody(c *ui.Context, m dmMessage, managed bool, t
 			ui.Text(c, "[无法显示的贴纸]").FontSize(13)
 			return
 		}
-		src, err := netimage.Load(c, srcURL, netimage.Options{MaxSide: 512})
+		src, err := a.localOrNetworkImage(c, srcURL, 512)
 		if err != nil {
 			ui.Text(c, "[贴纸] "+m.Text).Wrap().Selectable()
 			ui.Button(c, "重试加载贴纸图片").OnClick(func() { netimage.Forget(srcURL) })
@@ -362,7 +363,7 @@ func (a *desktop) renderPrivateText(text string, contexts ...*ui.Context) render
 		var src ui.ImageSource
 		var err error
 		if source != "" && len(contexts) > 0 {
-			src, err = netimage.Load(contexts[0], source, netimage.Options{MaxSide: 256})
+			src, err = a.localOrNetworkImage(contexts[0], source, 256)
 		}
 		if source == "" || err != nil {
 			appendText(raw)

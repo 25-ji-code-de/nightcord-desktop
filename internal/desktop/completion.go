@@ -166,6 +166,7 @@ func (a *desktop) openCompletion(kind string, c *ui.Context) {
 }
 
 func (a *desktop) chooseCompletion(option completionOption, c *ui.Context) {
+	a.cacheMediaOption(option)
 	r := []rune(a.draft)
 	start := max(0, min(a.completion.start, len(r)))
 	end := max(start, min(a.completion.end, len(r)))

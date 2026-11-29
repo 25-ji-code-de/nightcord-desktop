@@ -9,7 +9,6 @@ import (
 
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/netimage"
 	"github.com/go-text/typesetting/segmenter"
 )
 
@@ -109,7 +108,7 @@ func (a *desktop) renderMessageSized(body string, fontSize float32, context ...*
 			obj := inlineImage{url: e.url, inset: .04 * fontSize}
 			var err error
 			if len(context) > 0 {
-				obj.source, err = netimage.Load(context[0], e.url, netimage.Options{MaxSide: 128})
+				obj.source, err = a.localOrNetworkImage(context[0], e.url, 128)
 			}
 			if err == nil {
 				flush()
@@ -181,8 +180,8 @@ func (a *desktop) plainMessageBody(c *ui.Context, body string) {
 	})
 }
 
-func emojiImage(c *ui.Context, e *emoji, size float32) {
-	src, err := netimage.Load(c, e.url, netimage.Options{MaxSide: 128})
+func (a *desktop) emojiImage(c *ui.Context, e *emoji, size float32) {
+	src, err := a.localOrNetworkImage(c, e.url, 128)
 	if err != nil {
 		ui.Text(c, e.unicode).FontSize(size).Size(size, size)
 		return

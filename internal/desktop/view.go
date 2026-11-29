@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/netimage"
 )
 
 const (
@@ -479,7 +478,7 @@ func (a *desktop) avatar(c *ui.Context, m member, size float32) {
 
 func (a *desktop) avatarText(c *ui.Context, m member, size, fontSize float32) {
 	if source := safeAvatarURL(m.profile.AvatarURL); source != "" {
-		src, err := netimage.Load(c, source, netimage.Options{MaxSide: 256})
+		src, err := a.localOrNetworkImage(c, source, 256)
 		if src != nil {
 			ui.Image(c, src).Label("图片头像 "+m.name).Role(ui.RoleImage).Fit(ui.Cover).Size(size, size).Shrink(0).Radius(a.radius(size / 2))
 			return

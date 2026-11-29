@@ -199,7 +199,7 @@ func (a *desktop) prepareFolds(scope string, rows []message) {
 	f.groups = map[int]*repeatFold{}
 	groups := []*repeatFold{}
 	for _, m := range rows {
-		if m.system || m.sender != nil || m.author.id == "" {
+		if m.system || m.id <= 0 || m.sender != nil || m.author.id == "" {
 			continue
 		}
 		content := messageFingerprint(m.body)

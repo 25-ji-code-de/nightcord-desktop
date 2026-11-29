@@ -41,7 +41,10 @@ func loadStickerCatalog(dir string, endpoints []string, client *http.Client) ([]
 	path := filepath.Join(dir, "stickers.json")
 	if raw, err := os.ReadFile(path); err == nil {
 		if entries, err := parseStickerCatalog(raw); err == nil {
-			return entries, nil
+			if info, e := os.Stat(path); e == nil && time.Since(info.ModTime()) < 24*time.Hour {
+				return entries, nil
+			}
+			_ = entries
 		}
 	}
 	var last error
@@ -80,22 +83,32 @@ func loadStickerCatalog(dir string, endpoints []string, client *http.Client) ([]
 		}
 		return entries, nil
 	}
+	if raw, e := os.ReadFile(path); e == nil {
+		if entries, e := parseStickerCatalog(raw); e == nil {
+			return entries, nil
+		}
+	}
 	return nil, last
 }
 
 func (a *desktop) loadStickers() {
+	a.ensureLocalMedia()
 	if a.stickersLoading || len(a.stickers) > 0 {
 		return
 	}
+	owner := a.localMediaOwner()
 	a.stickersLoading = true
 	a.stickersError = ""
 	go func() {
 		dir, err := os.UserCacheDir()
 		var entries []sticker
 		if err == nil {
-			entries, err = loadStickerCatalog(filepath.Join(dir, "nightcord-desktop", "catalog"), []string{"https://api.nightcord.de5.net/sekai/stickers/autocomplete.json", "https://sticker.nightcord.de5.net/autocomplete.json"}, &http.Client{Timeout: 15 * time.Second})
+			entries, err = loadStickerCatalog(filepath.Join(dir, "nightcord-desktop", "catalog", owner), []string{"https://api.nightcord.de5.net/sekai/stickers/autocomplete.json", "https://sticker.nightcord.de5.net/autocomplete.json"}, &http.Client{Timeout: 15 * time.Second})
 		}
 		a.post(func() {
+			if a.localMediaOwner() != owner {
+				return
+			}
 			a.stickersLoading = false
 			a.stickers = entries
 			if err != nil {
