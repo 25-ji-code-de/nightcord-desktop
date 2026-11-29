@@ -164,7 +164,7 @@ func (a *desktop) publicHistoryControls(c *ui.Context) {
 	if !h.available || !h.moreBefore && !h.moreAfter && !h.truncated && h.problem == "" {
 		return
 	}
-	ui.Column(c.Key("public-history")).Label("公共历史消息").FillWidth().Padding(8, 16).Gap(6).Children(func() {
+	ui.Row(c.Key("public-history")).Label("公共历史消息").FillWidth().Justify(ui.Center).AlignItems(ui.Center).Wrap().Padding(4, 12).Gap(12).Children(func() {
 		label := "加载更早消息"
 		if h.loading {
 			label = "正在加载…"
@@ -173,7 +173,7 @@ func (a *desktop) publicHistoryControls(c *ui.Context) {
 			label = "重试加载"
 		}
 		if h.moreBefore || h.problem != "" {
-			ui.Button(c, label).Disabled(h.loading).OnClick(func() { a.requestPublicHistory(!h.moreAfter) })
+			ui.Button(c, label).MinHeight(44).Background(ui.Transparent).Border(0, ui.Transparent).FontSize(13).TextColor(a.theme.TextMuted).Disabled(h.loading).OnClick(func() { a.requestPublicHistory(!h.moreAfter) })
 		}
 		status := h.problem
 		if status == "" && h.moreAfter {

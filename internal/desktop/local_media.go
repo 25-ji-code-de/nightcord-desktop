@@ -42,7 +42,7 @@ func (a *desktop) localMediaOwner() string {
 	id := "guest"
 	if a.pass != nil {
 		id = a.pass.profile.ID
-	} else if len(a.members) > 0 {
+	} else if len(a.members) > 0 && !a.members[0].profile.Authenticated {
 		id = a.members[0].id
 	}
 	return scopeKey(a.serverURL, "local-media", id)
@@ -59,6 +59,7 @@ func (a *desktop) ensureLocalMedia() {
 	if l.owner != "" && l.owner != owner {
 		a.stickers = nil
 		a.stickersLoading = false
+		a.clearImageMedia()
 	}
 	*l = localMediaLibrary{owner: owner, loaded: true, group: "常用", bitmaps: map[string]ui.ImageSource{}}
 	if a.storagePath == "" {

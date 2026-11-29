@@ -101,7 +101,7 @@ func (a *desktop) connect() {
 	if a.pass != nil && (a.pass.oauth != a.oauth || a.pass.server != client.base) {
 		a.closeAccountFeatures()
 	}
-	if a.oauth != nil {
+	if a.pass != nil && a.activeScope == scopeKey(a.serverURL, a.roomName, a.pass.profile.ID) {
 		for _, m := range a.messages {
 			if !m.system {
 				client.historyCursor = max(client.historyCursor, int64(m.id))

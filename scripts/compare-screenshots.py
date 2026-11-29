@@ -8,7 +8,8 @@ import json
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1] / '.qa', help='Capture directory containing web/ and native/')
 root = parser.parse_args().root.resolve()
-names = [f'{panel}-{width}' for panel in ['chat','settings','search','inbox','help'] for width in [1200,900,760]]
+names = [f'latest-fold-{width}' for width in [360,760,1200]]
+names += [f'{panel}-{width}' for panel in ['chat','settings','search','inbox','help'] for width in [1200,900,760]]
 names += [f'navigation-{classic}-{width}' for width in [320, 360, 760, 1200] for classic in ['true', 'false']]
 names += [f'activity-{width}' for width in [320, 360, 760, 1200]]
 names += [f'voice-{state}-{width}' for state in ['idle', 'busy', 'listening', 'microphone', 'error', 'panel', 'speaking'] for width in [320, 360, 760, 1200]]
