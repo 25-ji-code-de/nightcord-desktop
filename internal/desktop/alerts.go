@@ -138,7 +138,9 @@ func (a *desktop) messageAlertReasons(m message) []string {
 		if a.managedChat.auth != nil {
 			scope = "managed:" + a.managedChat.room.ID
 		}
-		a.prepareFolds(scope, a.toolMessages())
+		if !a.foldsPreparedForView {
+			a.prepareFolds(scope, a.toolMessages())
+		}
 		if g := a.folds.groups[m.id]; g != nil && g.active {
 			return nil
 		}

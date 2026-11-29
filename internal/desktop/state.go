@@ -34,11 +34,12 @@ type completionState struct {
 }
 
 type desktop struct {
-	localMedia    localMediaLibrary
-	mediaNetwork  bool
-	background    backgroundState
-	publicHistory publicHistoryState
-	folds         messageFolds
+	foldsPreparedForView bool
+	localMedia           localMediaLibrary
+	mediaNetwork         bool
+	background           backgroundState
+	publicHistory        publicHistoryState
+	folds                messageFolds
 
 	profileView      profileViewState
 	accountProfile   serverUser

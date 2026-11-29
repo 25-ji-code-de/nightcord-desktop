@@ -54,6 +54,15 @@ drained:
 	if a.devFeatures {
 		a.syncActivity()
 	}
+	if !a.devFeatures {
+		scope := "public:" + a.activeScope
+		if a.managedChat.auth != nil {
+			scope = "managed:" + a.managedChat.room.ID
+		}
+		a.prepareFolds(scope, a.toolMessages())
+		a.foldsPreparedForView = true
+		defer func() { a.foldsPreparedForView = false }()
+	}
 	a.syncToolResults()
 	if a.profileWasOpen && !a.profileOpen {
 		a.profileRestore = true
