@@ -507,7 +507,7 @@ noticesDone:
 	if !a.devFeatures && !a.pollDMReads(c) {
 		return
 	}
-	c.After(50 * time.Millisecond)
+	schedulePoll(c, 50*time.Millisecond)
 }
 func (a *desktop) dmPanel(c *ui.Context) {
 	if !a.devFeatures {

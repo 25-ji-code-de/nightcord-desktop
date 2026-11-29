@@ -34,6 +34,7 @@ type completionState struct {
 }
 
 type desktop struct {
+	background    backgroundState
 	publicHistory publicHistoryState
 	folds         messageFolds
 

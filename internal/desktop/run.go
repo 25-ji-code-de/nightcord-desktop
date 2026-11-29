@@ -103,6 +103,7 @@ func Run() {
 			Content:         ui.View(a.view),
 		})
 		a.window = window
+		a.setupBackground(window)
 		if a.live && mygo.NotificationsSupported() {
 			a.systemNotices.backend = showSystemNotice
 		}

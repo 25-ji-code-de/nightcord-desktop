@@ -53,7 +53,7 @@ func (a *desktop) pollDMConfig(c *ui.Context) {
 			d.result = nil
 			d.cancel = nil
 		default:
-			c.After(50 * time.Millisecond)
+			schedulePoll(c, 50*time.Millisecond)
 		}
 	}
 }

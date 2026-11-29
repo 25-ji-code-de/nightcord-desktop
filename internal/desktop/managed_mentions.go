@@ -86,7 +86,7 @@ func (a *desktop) pollManagedMentions(c *ui.Context) {
 			a.managedChat.members = result.members
 		}
 	default:
-		c.After(50 * time.Millisecond)
+		schedulePoll(c, 50*time.Millisecond)
 	}
 }
 

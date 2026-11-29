@@ -24,6 +24,11 @@ func (a *desktop) shutdown() {
 		a.dmConfig.cancel()
 	}
 	a.stopOnce.Do(func() {
+		a.background.quitting = true
+		if a.background.tray != nil {
+			a.background.tray.Destroy()
+			a.background.tray = nil
+		}
 		a.systemNotices.closing = true
 		a.resetSystemNoticeDelivery()
 		a.clearUpload()

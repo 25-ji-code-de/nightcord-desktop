@@ -360,13 +360,32 @@ func (a *desktop) openSystemNotice(target systemNoticeTarget) {
 		a.settingsOpen, a.profileOpen, a.imageOpen, a.voiceOpen = false, false, false, false
 		a.openDM()
 		a.selectDM(target.id)
-	} else if target.source == "room-chat" && a.managedChat.auth == a.pass && a.managedChat.room.ID == target.id || target.source == "chat" && a.managedChat.auth == nil && a.roomName == target.id {
+	} else if (target.source == "room-chat" || target.source == "chat") && notificationRoomID.MatchString(target.id) {
 		if a.guardRoomNavigation(func() { a.openSystemNotice(target) }) {
 			return
 		}
 		a.settingsOpen, a.profileOpen, a.drawerOpen = false, false, false
-		a.goCurrentChat(true)
+		if target.source == "room-chat" {
+			if a.managedChat.auth == a.pass && a.managedChat.room.ID == target.id {
+				a.goCurrentChat(true)
+			} else if managedRoomID.MatchString(target.id) {
+				a.enterRoomDestination(target.id, "")
+			}
+		} else {
+			a.captureReading()
+			a.persist()
+			a.returnToOfficialRoom()
+			if a.roomName != target.id {
+				a.roomName = target.id
+				a.activateIdentity(a.pass.profile.ID)
+				if a.live {
+					a.connect()
+				}
+			}
+			a.goChat(true)
+		}
 	}
+
 }
 
 func systemNoticeError(err error) string {

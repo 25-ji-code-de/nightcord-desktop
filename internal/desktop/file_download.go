@@ -287,9 +287,11 @@ func (a *desktop) pollFileDownloads(c *ui.Context) {
 				continue
 			}
 			d.saved = true
-			c.Toast("已保存：" + filepath.Base(d.target))
+			if c != nil {
+				c.Toast("已保存：" + filepath.Base(d.target))
+			}
 		default:
-			c.After(100 * time.Millisecond)
+			schedulePoll(c, 100*time.Millisecond)
 		}
 	}
 }

@@ -262,7 +262,7 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 			if !time.Now().Before(d.retryAt) {
 				a.reconnectManagedChat()
 			}
-			c.After(100 * time.Millisecond)
+			schedulePoll(c, 100*time.Millisecond)
 		}
 		return
 	}
@@ -275,7 +275,7 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 		case e := <-d.conn.events:
 			if e.err != nil {
 				a.failManaged(e.err)
-				c.After(100 * time.Millisecond)
+				schedulePoll(c, 100*time.Millisecond)
 				return
 			}
 
@@ -452,7 +452,7 @@ drained:
 		d.syncNeeded = false
 		a.managedHistory(true)
 	}
-	c.After(50 * time.Millisecond)
+	schedulePoll(c, 50*time.Millisecond)
 }
 func (a *desktop) managedChatPanel(c *ui.Context) {
 	d := &a.managedChat

@@ -458,7 +458,7 @@ func (a *desktop) pollRooms(c *ui.Context) {
 			}
 		}
 	default:
-		c.After(50 * time.Millisecond)
+		schedulePoll(c, 50*time.Millisecond)
 	}
 }
 func (a *desktop) roomsCreate() {

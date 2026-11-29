@@ -30,7 +30,10 @@ func (a *desktop) systemNotificationSettings(c *ui.Context) {
 	description := func(text string) {
 		ui.Text(c, text).FontSize(14).LineHeight(1.6).TextColor(a.theme.TextMuted).Margin(0, 0, 12, 0).Wrap()
 	}
-	section("application", "Nightcord 桌面应用", true, false, func() { description("当前正以原生桌面应用运行，可直接从桌面打开。") })
+	section("application", "Nightcord 桌面应用", true, false, func() {
+		description("当前正以原生桌面应用运行，可直接从桌面打开。")
+		a.backgroundSettings(c)
+	})
 	section("notifications", "后台桌面通知", false, false, func() {
 		description("启用后可收到私信通知；聊天室的新消息、回复和提及可在“消息提醒”中分别开启。通知不会显示发送者姓名或消息内容。关闭或暂停此处的通知，对当前账号在这台设备上的全部桌面通知生效。")
 		description("应用运行并保持连接时可接收通知；退出应用或断网后无法接收。系统的勿扰设置也会影响通知显示。")
