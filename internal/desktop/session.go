@@ -61,6 +61,8 @@ func (a *desktop) shutdown() {
 	})
 }
 func (a *desktop) connect() {
+	a.publicHistory = publicHistoryState{}
+	a.folds = messageFolds{}
 	a.publicSuspended = false
 	a.welcomeShown = false
 	a.activity = roomActivity{}
@@ -90,6 +92,13 @@ func (a *desktop) connect() {
 	}
 	if a.pass != nil && (a.pass.oauth != a.oauth || a.pass.server != client.base) {
 		a.closeAccountFeatures()
+	}
+	if a.oauth != nil {
+		for _, m := range a.messages {
+			if !m.system {
+				client.historyCursor = max(client.historyCursor, int64(m.id))
+			}
+		}
 	}
 	a.client = client
 	a.live = true
@@ -159,6 +168,15 @@ func memberFor(user serverUser) member {
 	return member{id: user.ID, name: name, initial: strings.ToUpper(string([]rune(name)[0])), color: avatarColor(name), profile: user}
 }
 func (a *desktop) receive(e serverEvent) {
+	if e.Type == "room:history" {
+		a.acceptPublicHistory(e)
+		return
+	}
+	if e.Type == "connection-error" {
+		a.publicHistory.loading = false
+		a.publicHistory.request = ""
+	}
+
 	if e.Type == "room:visibility" {
 		if len(a.members) > 0 && e.UserID == a.members[0].id && validVisibility(e.Visibility) {
 			a.visibility.value = e.Visibility
@@ -249,6 +267,9 @@ func (a *desktop) receive(e serverEvent) {
 			}
 			a.entryEffect("enter")
 		}
+		if a.publicHistory.moreAfter {
+			a.requestPublicHistory(false)
+		}
 		a.connected = true
 		a.connecting = false
 		a.connectionError = ""
@@ -297,6 +318,15 @@ func (a *desktop) receive(e serverEvent) {
 		return
 	}
 	if e.Message != "" && e.Timestamp > 0 {
+		if a.publicHistory.moreAfter {
+			a.publicHistory.buffer = append(a.publicHistory.buffer, e)
+			return
+		}
+		if a.client != nil {
+			a.client.mu.Lock()
+			a.client.historyCursor = max(a.client.historyCursor, e.Timestamp)
+			a.client.mu.Unlock()
+		}
 		acknowledged := a.connected && a.sending && len(a.members) > 0 && e.User.ID == a.members[0].id && e.Message == a.pendingMessage
 		if acknowledged {
 			a.sending = false
@@ -331,6 +361,9 @@ func (a *desktop) receive(e serverEvent) {
 		if a.connected {
 			m := a.messages[len(a.messages)-1]
 			reasons := a.messageAlertReasons(m)
+			if e.Repeated {
+				reasons = nil
+			}
 			a.noteReadingArrival(m, reasons)
 			a.deliverAlert(a.alertScopeFor("chat", a.roomName), "chat", m.id, m.author.name, m.body, reasons)
 		}

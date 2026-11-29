@@ -133,6 +133,16 @@ func (a *desktop) viewingMessages(source string) bool {
 var alertLiterals = regexp.MustCompile("(?s)```.*?(?:```|$)|`[^`\\n]*`|(?m)^\\s*>[^\\n]*")
 
 func (a *desktop) messageAlertReasons(m message) []string {
+	if !a.devFeatures {
+		scope := "public:" + a.activeScope
+		if a.managedChat.auth != nil {
+			scope = "managed:" + a.managedChat.room.ID
+		}
+		a.prepareFolds(scope, a.toolMessages())
+		if g := a.folds.groups[m.id]; g != nil && g.active {
+			return nil
+		}
+	}
 	self := ""
 	if !a.devFeatures && a.managedChat.auth != nil {
 		self = a.managedChat.auth.profile.ID

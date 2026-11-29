@@ -161,7 +161,7 @@ func (a *desktop) mainManagedMessageRow(c *ui.Context, m managedMessage, canRepl
 			if m.ReplyTo > 0 && m.Kind == "sticker" {
 				quote()
 			}
-			a.privateMessageBody(c, m.dmMessage, true)
+			a.foldedBody(c, int(m.Seq), m.Text, func() { a.privateMessageBody(c, m.dmMessage, true) })
 		})
 		a.messageReplyAction(c, row, fmt.Sprintf("回复用户房消息 %d", m.Seq), canReply, reply)
 	})

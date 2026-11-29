@@ -26,4 +26,4 @@ for(const input of ['中文\uE000HTML_TAG_PLACEHOLDER_0\uE001','中文<\uE000HTM
 let seed=336554;const atoms=['汉','字','日','あ','α','β','A','B','a','1','2',' ','\n',':','/','+','-','(',')','"',"'",'~','#','%','.','😀'];
 for(let i=0;i<Number(process.env.NIGHTCORD_SPACING_RANDOM||500);i++){let s='';for(let n=0;n<18;n++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;s+=atoms[seed%atoms.length]}cases.add(s)}
 const rows=[...cases].map(input=>({input,spacing:pangu.spacingText(input),formatted:commands.format(input)}));
-const target=resolve(project,process.env.NIGHTCORD_SPACING_FIXTURE||'internal/desktop/testdata/message-spacing.json');await mkdir(resolve(target,'..'),{recursive:true});await writeFile(target,JSON.stringify({reference:'main@336554a',pangu:pangu.version,cases:rows},null,2)+'\n');console.log(rows.length+' oracle cases: '+target);
+const target=resolve(project,process.env.NIGHTCORD_SPACING_FIXTURE||'internal/desktop/testdata/message-spacing.json');await mkdir(resolve(target,'..'),{recursive:true});await writeFile(target,JSON.stringify({reference:'main@b8d90c7',pangu:pangu.version,cases:rows},null,2)+'\n');console.log(rows.length+' oracle cases: '+target);

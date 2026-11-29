@@ -1,0 +1,154 @@
+[
+  {
+    "input": "",
+    "length": 0,
+    "emojis": 0,
+    "lines": 1,
+    "reason": null,
+    "fingerprint": ""
+  },
+  {
+    "input": "今天很开心😊",
+    "length": 6,
+    "emojis": 1,
+    "lines": 1,
+    "reason": null,
+    "fingerprint": "今天很开心"
+  },
+  {
+    "input": "💃🏻👨‍👩‍👧‍👦🇨🇳1️⃣",
+    "length": 4,
+    "emojis": 4,
+    "lines": 1,
+    "reason": null,
+    "fingerprint": "1"
+  },
+  {
+    "input": "文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文😊😊😊😊😊😊😊😊",
+    "length": 80,
+    "emojis": 8,
+    "lines": 1,
+    "reason": "表情较多的长消息",
+    "fingerprint": "文"
+  },
+  {
+    "input": "文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文😊😊😊😊😊😊😊😊",
+    "length": 79,
+    "emojis": 8,
+    "lines": 1,
+    "reason": null,
+    "fingerprint": "文"
+  },
+  {
+    "input": "文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字文字",
+    "length": 180,
+    "emojis": 0,
+    "lines": 1,
+    "reason": "较长的消息",
+    "fingerprint": "文字"
+  },
+  {
+    "input": "一\n二\n三\n四\n五\n六\n七",
+    "length": 7,
+    "emojis": 0,
+    "lines": 7,
+    "reason": "较长的消息",
+    "fingerprint": "一二三四五六七"
+  },
+  {
+    "input": "⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿",
+    "length": 24,
+    "emojis": 0,
+    "lines": 1,
+    "reason": "字符画",
+    "fingerprint": ""
+  },
+  {
+    "input": "[emu_Wonderhoi]",
+    "length": 0,
+    "emojis": 0,
+    "lines": 1,
+    "reason": null,
+    "fingerprint": "emuwonderhoi"
+  },
+  {
+    "input": "<$SEKAI:Files:name=😊:file-id>",
+    "length": 0,
+    "emojis": 0,
+    "lines": 1,
+    "reason": null,
+    "fingerprint": "filesfileid"
+  },
+  {
+    "input": "<$SEKAI:Format:bold=1:6767>",
+    "length": 4,
+    "emojis": 0,
+    "lines": 1,
+    "reason": null,
+    "fingerprint": "67"
+  },
+  {
+    "input": "[re:123|preview] 6767",
+    "length": 4,
+    "emojis": 0,
+    "lines": 1,
+    "reason": null,
+    "fingerprint": "67"
+  },
+  {
+    "input": "⑥⑦！",
+    "length": 3,
+    "emojis": 0,
+    "lines": 1,
+    "reason": null,
+    "fingerprint": "67"
+  },
+  {
+    "input": "６７",
+    "length": 2,
+    "emojis": 0,
+    "lines": 1,
+    "reason": null,
+    "fingerprint": "67"
+  },
+  {
+    "input": "hello",
+    "length": 5,
+    "emojis": 0,
+    "lines": 1,
+    "reason": null,
+    "fingerprint": "hello"
+  },
+  {
+    "input": "HELLO!",
+    "length": 6,
+    "emojis": 0,
+    "lines": 1,
+    "reason": null,
+    "fingerprint": "hello"
+  },
+  {
+    "input": "😊",
+    "length": 1,
+    "emojis": 1,
+    "lines": 1,
+    "reason": null,
+    "fingerprint": "😊"
+  },
+  {
+    "input": "😢",
+    "length": 1,
+    "emojis": 1,
+    "lines": 1,
+    "reason": null,
+    "fingerprint": "😢"
+  },
+  {
+    "input": "？！",
+    "length": 2,
+    "emojis": 0,
+    "lines": 1,
+    "reason": null,
+    "fingerprint": ""
+  }
+]

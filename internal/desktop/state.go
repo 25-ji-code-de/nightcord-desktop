@@ -34,6 +34,9 @@ type completionState struct {
 }
 
 type desktop struct {
+	publicHistory publicHistoryState
+	folds         messageFolds
+
 	profileView      profileViewState
 	accountProfile   serverUser
 	fileSaves        fileSaveState

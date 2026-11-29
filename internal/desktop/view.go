@@ -326,10 +326,18 @@ func (a *desktop) chat(c *ui.Context) {
 				}
 			})
 		})
+		a.prepareFolds("public:"+a.activeScope, a.messages)
 		a.observeReading(c)
 		a.reading.rows = map[int]ui.Rect{}
 		ui.Column(c.Key("chat-log-area")).Grow(1).MinHeight(0).FillWidth().Children(func() {
-			list := ui.List(c.Key("messages"), &a.list, len(a.messages), func(i int) { a.messageRow(c, a.messages[i]) }).Label("消息列表").TrackScroll(&a.reading.scroll).Fill().Padding(a.mobileSize(16, 12), 0).Gap(2)
+			list := ui.List(c.Key("messages"), &a.list, len(a.messages), func(i int) {
+				ui.Column(c.Key(a.messages[i].id)).FillWidth().Children(func() {
+					if i == 0 {
+						a.publicHistoryControls(c)
+					}
+					a.foldRow(c, a.messages[i].id, func() { a.messageRow(c, a.messages[i]) })
+				})
+			}).Label("消息列表").TrackScroll(&a.reading.scroll).Fill().Padding(a.mobileSize(16, 12), 0).Gap(2)
 			a.reading.bounds = list.Bounds()
 			a.readingTop(c)
 		})

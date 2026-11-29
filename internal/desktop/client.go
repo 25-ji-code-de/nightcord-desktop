@@ -2,6 +2,7 @@ package desktop
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"golang.org/x/net/websocket"
@@ -10,6 +11,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -25,6 +27,16 @@ type serverUser struct {
 	IsMobile      bool   `json:"isMobile"`
 }
 type serverEvent struct {
+	Messages        []serverEvent `json:"messages"`
+	Initial         bool          `json:"initial"`
+	Direction       string        `json:"direction"`
+	More            bool          `json:"more"`
+	Truncated       bool          `json:"truncated"`
+	OldestTimestamp int64         `json:"oldestTimestamp"`
+	RetryAfter      float64       `json:"retryAfter"`
+	ReconnectAfter  float64       `json:"reconnectAfter"`
+	Repeated        bool          `json:"repeated"`
+
 	Visibility string         `json:"visibility"`
 	Silent     bool           `json:"silent"`
 	Type       string         `json:"type"`
@@ -45,6 +57,10 @@ type serverEvent struct {
 	Snapshot   *voiceSnapshot `json:"snapshot,omitempty"`
 }
 type chatClient struct {
+	historyCursor  int64
+	retryAttempt   int
+	retryNotBefore time.Time
+
 	base, origin, name, room, token string
 	http                            *http.Client
 	mu                              sync.Mutex
@@ -124,7 +140,7 @@ func (n *chatClient) run() {
 			return
 		}
 		n.emit(serverEvent{Type: "connection-error", Error: detail})
-		timer := time.NewTimer(n.retryDelay)
+		timer := time.NewTimer(n.reconnectWait())
 		select {
 		case <-n.ctx.Done():
 			timer.Stop()
@@ -142,7 +158,19 @@ func (n *chatClient) session() error {
 		if err != nil {
 			return err
 		}
-		io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
+		raw, _ := io.ReadAll(io.LimitReader(res.Body, 4096))
+		if res.StatusCode == 429 {
+			var limited struct {
+				RetryAfter float64 `json:"retryAfter"`
+			}
+			_ = json.Unmarshal(raw, &limited)
+			if limited.RetryAfter <= 0 {
+				limited.RetryAfter, _ = strconv.ParseFloat(res.Header.Get("Retry-After"), 64)
+			}
+			n.mu.Lock()
+			n.retryNotBefore = time.Now().Add(time.Duration(min(3600.0, max(0.0, limited.RetryAfter)) * float64(time.Second)))
+			n.mu.Unlock()
+		}
 		res.Body.Close()
 		if res.StatusCode != 200 {
 			return fmt.Errorf("访客登录失败（%d）", res.StatusCode)
@@ -201,7 +229,12 @@ func (n *chatClient) session() error {
 	go func() { <-sessionCtx.Done(); conn.Close() }()
 	identity := map[string]any{"name": n.name, "isMobile": false}
 	if n.token != "" {
-		identity = map[string]any{"accessToken": n.token, "isMobile": false}
+		identity = map[string]any{"accessToken": n.token, "isMobile": false, "history": true}
+		n.mu.Lock()
+		if n.historyCursor > 0 {
+			identity["after"] = n.historyCursor
+		}
+		n.mu.Unlock()
 	}
 	if err = n.write(conn, identity); err != nil {
 		return err
@@ -234,10 +267,22 @@ func (n *chatClient) session() error {
 		if event.Type == "session" && event.User.Authenticated && n.acceptToken != nil {
 			n.acceptToken()
 		}
+		if event.Code == "rate_limited" {
+			n.mu.Lock()
+			if !n.ready || event.ReconnectAfter > 0 {
+				seconds := event.ReconnectAfter
+				if seconds <= 0 {
+					seconds = event.RetryAfter
+				}
+				n.retryNotBefore = time.Now().Add(time.Duration(min(3600.0, max(0.0, seconds)) * float64(time.Second)))
+			}
+			n.mu.Unlock()
+		}
 		if event.Ready {
 			conn.SetReadDeadline(time.Time{})
 			n.mu.Lock()
 			n.ready = true
+			n.retryAttempt = 0
 			n.mu.Unlock()
 		}
 		if event.RequestID != "" {
@@ -308,7 +353,7 @@ func (n *chatClient) send(body string) error {
 	if conn == nil || !ready {
 		return errors.New("尚未连接，草稿已保留")
 	}
-	return n.write(conn, map[string]string{"message": body})
+	return n.write(conn, map[string]string{"message": body, "clientMessageId": randomToken()})
 }
 func (n *chatClient) close() {
 	n.cancel()

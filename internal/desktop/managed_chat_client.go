@@ -16,6 +16,7 @@ type managedMessage struct {
 	Sender roomProfile `json:"sender"`
 }
 type managedFrame struct {
+	RetryAfter    int              `json:"retryAfter"`
 	Cursor        string           `json:"cursor"`
 	Visibility    string           `json:"visibility"`
 	UserID        string           `json:"userId"`

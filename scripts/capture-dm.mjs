@@ -72,5 +72,5 @@ try {
   await page.close();
  }
  await writeFile(resolve(out,'metrics.json'),JSON.stringify(metrics,null,2));
- console.log(`DM reference captured from main@336554a: ${out}`);
+ console.log(`DM reference captured from main@b8d90c7: ${out}`);
 } finally {await browser?.close();server.close();}

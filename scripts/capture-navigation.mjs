@@ -34,7 +34,7 @@ try {
   });
   await page.goto(origin);
   // Check the real initial configuration before exercising the other supported
-  // layout; "modern" is not an appearance preference in main@336554a.
+  // layout; "modern" is not an appearance preference in main@b8d90c7.
   assert.equal(await page.evaluate(()=>document.documentElement.dataset.memberList), 'classic');
   await page.evaluate(classic=>{
    document.documentElement.dataset.memberList=classic?'classic':'current';

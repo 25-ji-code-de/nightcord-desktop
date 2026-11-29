@@ -396,6 +396,13 @@ func (a *desktop) pollManagedChat(c *ui.Context) {
 					return
 				}
 				d.problem = (&roomsError{Code: f.Code}).Error()
+				if f.Code == "message_repeated" {
+					delay := f.RetryAfter
+					if delay <= 0 {
+						delay = 60
+					}
+					d.problem = fmt.Sprintf("相似内容发送过于频繁，请在 %d 秒后再试。", delay)
+				}
 				if f.Code == "rooms_read_only" {
 					d.mode = "read-only"
 				}
@@ -483,12 +490,15 @@ func (a *desktop) managedChatPanel(c *ui.Context) {
 		d.list.FollowAnimation = &privateFollowMotion
 		d.reading.rows = map[int]ui.Rect{}
 		ui.Column(c.Key("managed-log-area")).Grow(1).MinHeight(0).FillWidth().Children(func() {
+			a.prepareFolds("managed:"+d.room.ID, a.toolMessages())
 			list := ui.List(c.Key("managed-log"), &d.list, len(d.messages), func(i int) {
 				m := d.messages[i]
-				a.managedMessageRow(c, m,
-					d.ready && d.mode == "on" && d.room.Status == "active" && a.managedDraft().ClientID == "",
-					func() { a.setPrivateReply(a.managedDraft(), m.dmMessage, m.Sender.DisplayName); d.focusDraft = true },
-					func() { a.privateQuote(c, m.ReplyTo, a.managedMessages(), a.managedMemberName, &d.list, true) })
+				a.foldRow(c, int(m.Seq), func() {
+					a.managedMessageRow(c, m,
+						d.ready && d.mode == "on" && d.room.Status == "active" && a.managedDraft().ClientID == "",
+						func() { a.setPrivateReply(a.managedDraft(), m.dmMessage, m.Sender.DisplayName); d.focusDraft = true },
+						func() { a.privateQuote(c, m.ReplyTo, a.managedMessages(), a.managedMemberName, &d.list, true) })
+				})
 			}).Label("用户房消息列表").Fill().TrackScroll(&d.reading.scroll).Padding(a.mobileSize(16, 12), 0).Gap(2)
 			d.reading.bounds = list.Bounds()
 			if !a.devFeatures {

@@ -104,7 +104,7 @@ func (a *desktop) messageRow(c *ui.Context, m message) {
 				a.forwardedBadge(c, m)
 				ui.Text(c, messageTimeLabel(m, c.Now())).Tooltip(m.date + " " + m.when).FontSize(timeSize).TextColor(a.theme.TextMuted).SingleLine().Shrink(0)
 			})
-			ui.Column(c.Key("message-body")).Label(fmt.Sprintf("消息正文 %d", m.id)).FillWidth().MinWidth(0).Children(func() { a.messageBody(c, m.body) })
+			ui.Column(c.Key("message-body")).Label(fmt.Sprintf("消息正文 %d", m.id)).FillWidth().MinWidth(0).Children(func() { a.foldedBody(c, m.id, m.body, func() { a.messageBody(c, m.body) }) })
 		})
 		if m.system {
 			return
