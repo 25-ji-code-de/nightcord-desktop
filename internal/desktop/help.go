@@ -182,31 +182,48 @@ func (a *desktop) helpInline(c *ui.Context, n *html.Node) {
 	})
 }
 func (a *desktop) helpProse(c *ui.Context, nodes []*html.Node) {
-	for _, n := range nodes {
+	for index, n := range nodes {
 		if n.Type == html.TextNode && strings.TrimSpace(n.Data) == "" {
 			continue
 		}
+		last := true
+		for _, next := range nodes[index+1:] {
+			if next.Type != html.TextNode || strings.TrimSpace(next.Data) != "" {
+				last = false
+				break
+			}
+		}
+		bottom := float32(14)
+		if last {
+			bottom = 0
+		}
 		switch n.Data {
 		case "ul", "ol":
-			i := 1
-			for li := n.FirstChild; li != nil; li = li.NextSibling {
-				if li.Data != "li" {
-					continue
-				}
-				mark := "•"
-				if n.Data == "ol" {
-					mark = fmt.Sprintf("%d.", i)
-				}
-				i++
-				ui.Row(c).Gap(8).Margin(0, 0, 8, 16).Children(func() {
-					ui.Text(c, mark).FontSize(15).TextColor(a.theme.TextMuted)
-					ui.RichText(c).Grow(1).MinWidth(0).FontSize(15).LineHeight(1.95).Children(func() {
-						for child := li.FirstChild; child != nil; child = child.NextSibling {
-							a.helpInline(c, child)
-						}
-					})
-				})
+			listBottom := float32(16)
+			if last {
+				listBottom = 0
 			}
+			ui.Column(c).FillWidth().Gap(8).Margin(0, 0, listBottom, 0).Children(func() {
+				number := 1
+				for li := n.FirstChild; li != nil; li = li.NextSibling {
+					if li.Data != "li" {
+						continue
+					}
+					mark := "•"
+					if n.Data == "ol" {
+						mark = fmt.Sprintf("%d.", number)
+					}
+					number++
+					ui.Row(c).AlignItems(ui.Start).Gap(5).Children(func() {
+						ui.Text(c, mark).Width(19.75).TextAlign(ui.End).FontSize(15).LineHeight(1.95).TextColor(a.theme.TextMuted)
+						ui.RichText(c).Grow(1).MinWidth(0).FontSize(15).LineHeight(1.95).Children(func() {
+							for child := li.FirstChild; child != nil; child = child.NextSibling {
+								a.helpInline(c, child)
+							}
+						})
+					})
+				}
+			})
 		case "table":
 			var rows []*html.Node
 			var visit func(*html.Node)
@@ -220,7 +237,7 @@ func (a *desktop) helpProse(c *ui.Context, nodes []*html.Node) {
 				}
 			}
 			visit(n)
-			ui.Column(c).FillWidth().Margin(20, 0).Children(func() {
+			ui.Column(c).Role(ui.RoleTable).FillWidth().Margin(20, 0, min(bottom, 1)*20, 0).Children(func() {
 				for _, row := range rows {
 					var cells []*html.Node
 					for x := row.FirstChild; x != nil; x = x.NextSibling {
@@ -228,15 +245,19 @@ func (a *desktop) helpProse(c *ui.Context, nodes []*html.Node) {
 							cells = append(cells, x)
 						}
 					}
-					ui.Row(c).FillWidth().Children(func() {
+					ui.Row(c).Role(ui.RoleRow).FillWidth().AlignItems(ui.Stretch).Children(func() {
 						for i, cell := range cells {
-							weight := float32(7) / float32(max(1, len(cells)-1))
+							box := ui.Column(c).Role(ui.RoleCell).Label("帮助单元格 "+helpText([]*html.Node{cell})).Grow(7/float32(max(1, len(cells)-1))).Basis(0).MinWidth(0).Padding(a.mobileSize(12, 10), a.mobileSize(14, 8)).BorderWidth(0, 0, 1, 0).BorderColor(alpha(a.theme.Text, .14))
 							if i == 0 {
-								weight = 3
+								// Flex bases include padding. Offset the first base so its
+								// final border box is 30% of the table plus its padding,
+								// matching main's content-box fixed table layout.
+								padding := a.mobileSize(14, 8)
+								base := (10 + padding + .3*2*padding*float32(len(cells)-1)) / .7
+								box.Grow(3).Basis(base).Padding(a.mobileSize(12, 10), a.mobileSize(14, 8), a.mobileSize(12, 10), 10)
 							}
-							box := ui.Column(c).Grow(weight).Basis(0).MinWidth(0).Padding(a.mobileSize(12, 10), a.mobileSize(14, 8)).BorderWidth(0, 0, 1, 0).BorderColor(alpha(a.theme.Text, .14))
 							if cell.Data == "th" {
-								box.Background(alpha(a.theme.Text, .045))
+								box.Role(ui.RoleColumnHeader).Background(alpha(a.theme.Text, .045)).FontWeight(500)
 							}
 							box.Children(func() {
 								ui.RichText(c).FillWidth().FontSize(14).LineHeight(1.8).Children(func() {
@@ -250,10 +271,16 @@ func (a *desktop) helpProse(c *ui.Context, nodes []*html.Node) {
 				}
 			})
 		default:
-			ui.RichText(c).FillWidth().FontSize(15).LineHeight(1.95).Margin(0, 0, 14, 0).Children(func() { a.helpInline(c, n) })
+			ui.RichText(c).FillWidth().FontSize(15).LineHeight(1.95).Margin(0, 0, bottom, 0).Children(func() { a.helpInline(c, n) })
 		}
 	}
 }
+
+// A layout-only marker gives the target the same 24px reveal offset as main.
+func helpScrollTarget(c *ui.Context) {
+	ui.Box(c).Absolute().Top(-24).Left(0).Size(1, 1).IgnoreInput(true).ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollStart, Animation: &ui.Smooth})
+}
+
 func (a *desktop) helpPanel(c *ui.Context) {
 	a.initHelp()
 	a.filterHelp()
@@ -262,16 +289,19 @@ func (a *desktop) helpPanel(c *ui.Context) {
 	searching := len(words) > 0
 	a.panelFrame(c, "help", "帮助", "help", func() {
 		ui.Text(c, "关于 Nightcord，你可能想知道的事。").FontSize(15).LineHeight(1.9).TextColor(a.theme.TextMuted).Margin(0, 0, 24, 0)
-		ui.Row(c).Gap(8).Children(func() {
-			a.toolInput(c, "help-query", "搜索帮助", "搜索帮助内容", &a.helpQuery).Bind(&a.help.input).Grow(1).MinWidth(0).Height(44).Padding(10, 14).Radius(a.radius(6)).Border(1, alpha(a.theme.Text, .12)).AutoFocus()
+		ui.Box(c).FillWidth().Children(func() {
+			a.toolInput(c, "help-query", "搜索帮助", "搜索帮助内容", &a.helpQuery).Bind(&a.help.input).FillWidth().MinWidth(0).Height(44).Padding(10, 96, 10, 14).Radius(a.radius(6)).Border(1, alpha(a.theme.Text, .12)).AutoFocus()
 			if a.helpQuery != "" {
-				a.toolButton(c, "清除搜索").MinHeight(44).OnClick(func() { a.helpQuery = ""; a.filterHelp(); a.help.input.Focus(c) })
+				a.toolFocus(ui.Button(c, "清除搜索")).Label("帮助清除搜索").Absolute().Right(4).Top(0).Height(44).Padding(0, 12).FontSize(12).Border(0, ui.Transparent).Background(ui.Transparent).OnClick(func() { a.helpQuery = ""; a.filterHelp(); a.help.input.Focus(c) })
 			}
 		})
 		ui.Row(c).Label("帮助主题").Wrap().Gap(a.mobileSize(8, 6)).Margin(a.mobileSize(24, 20), 0, a.mobileSize(28, 24), 0).Children(func() {
 			for _, ch := range helpContent.Sections {
 				selected := !searching && a.help.active == ch.ID
-				b := a.toolButton(c, ch.Title).Label("帮助主题 "+ch.Title).MinHeight(44).Padding(9, a.mobileSize(14, 11)).Radius(a.radius(6)).FontSize(13).Background(alpha(a.theme.Text, .045)).AccessSelected(selected).OnClick(func() { a.help.active = ch.ID; a.helpQuery = ""; a.filterHelp(); a.help.scroll.Y = 0 })
+				b := a.toolButton(c, ch.Title).Label("帮助主题 "+ch.Title).MinHeight(44).Padding(9, a.mobileSize(14, 11)).Radius(a.radius(6)).FontSize(13).LineHeight(1.6).TextColor(a.theme.TextMuted).Background(alpha(a.theme.Text, .045)).Transition(hoverMotion(150)).AccessSelected(selected).OnClick(func() { a.help.active = ch.ID; a.helpQuery = ""; a.filterHelp(); a.help.scroll.Y = 0 })
+				if b.Hovered() {
+					b.Background(alpha(a.theme.Text, .09)).TextColor(a.theme.Text)
+				}
 				if selected {
 					b.Background(a.colors.composer).Border(1, alpha(a.theme.Accent, .6)).TextColor(a.theme.Text)
 				}
@@ -291,6 +321,7 @@ func (a *desktop) helpPanel(c *ui.Context) {
 		if count == 0 {
 			a.toolEmpty(c, "没有找到相关内容，试试其他关键词。")
 		}
+		shownChapter := false
 		for _, ch := range helpContent.Sections {
 			shown := []helpArticle{}
 			for _, e := range ch.Entries {
@@ -301,14 +332,20 @@ func (a *desktop) helpPanel(c *ui.Context) {
 			if len(shown) == 0 || !searching && a.help.active != ch.ID {
 				continue
 			}
-			ui.Column(c.Key(ch.ID)).Margin(4, 0, 28, 0).Children(func() {
+			chapterTop := float32(4)
+			if shownChapter {
+				chapterTop += 28
+			}
+			shownChapter = true
+			ui.Column(c.Key(ch.ID)).Margin(chapterTop, 0, 0, 0).Children(func() {
 				h := ui.Text(c, ch.Title).FontSize(17).FontWeight(600).LineHeight(1.6).Margin(0, 0, 8, 0).TabStop(false)
 				if a.help.target == ch.ID {
-					h.Focus().ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollStart, Animation: &ui.Smooth})
+					h.Focus()
+					helpScrollTarget(c)
 					a.help.target = ""
 				}
-				if !searching {
-					ui.Column(c).TextColor(a.theme.TextMuted).Margin(0, 0, 6, 0).Children(func() { a.helpProse(c, ch.nodes) })
+				if !searching && len(ch.nodes) > 0 {
+					ui.Column(c).TextColor(a.theme.TextMuted).Margin(0, 0, 20, 0).Children(func() { a.helpProse(c, ch.nodes) })
 				}
 				for _, e := range shown {
 					ui.Column(c.Key(e.ID)).BorderWidth(0, 0, 1, 0).BorderColor(alpha(a.theme.Text, .14)).Children(func() {
@@ -319,7 +356,8 @@ func (a *desktop) helpPanel(c *ui.Context) {
 						}
 						b := a.toolFocus(ui.ButtonBase(c)).Label(e.Title).MinHeight(56).Padding(14, 40, 14, a.mobileSize(12, 4)).Radius(a.radius(4)).OnClick(func() { a.help.open[e.ID] = !a.help.open[e.ID] })
 						if a.help.target == e.ID {
-							b.Focus().ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollStart, Animation: &ui.Smooth})
+							b.Focus()
+							helpScrollTarget(c)
 							a.help.target = ""
 						}
 						if b.Hovered() {
@@ -342,7 +380,7 @@ func (a *desktop) helpPanel(c *ui.Context) {
 				}
 			})
 		}
-		ui.Row(c).Wrap().Gap(24).Children(func() {
+		ui.Row(c).Wrap().GapX(24).GapY(8).Margin(24, 0, 0, 0).Children(func() {
 			for _, link := range [][2]string{{"反馈问题", "#help-反馈问题"}, {"关于 Nightcord", "#help-关于-nightcord"}} {
 				a.helpLink(c, link[0], link[1]).MinHeight(44).FontSize(13).TextColor(a.theme.TextMuted)
 			}

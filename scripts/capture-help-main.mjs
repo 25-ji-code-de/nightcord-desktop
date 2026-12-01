@@ -24,7 +24,7 @@ const metrics=[];
 try {
  browser=await chromium.launch(browserOptions());
  for(const width of [375,812,1200]) {
- const page=await browser.newPage({viewport:{width,height:width===812?375:780},locale:'zh-CN',timezoneId:'Asia/Shanghai',serviceWorkers:'block',reducedMotion:'reduce'});
+ const page=await browser.newPage({viewport:{width,height:width===812?375:width===375?812:780},locale:'zh-CN',timezoneId:'Asia/Shanghai',serviceWorkers:'block',reducedMotion:'reduce'});
  await page.route('**/*',route=>{const url=new URL(route.request().url());if(['/boot.js','/pwa.js','/version-checker.js'].includes(url.pathname))return route.fulfill({contentType:'text/javascript',body:''});return url.origin===origin?route.continue():route.fulfill({contentType:'application/json',body:'{}'});});
  await page.goto(origin);
  await page.evaluate(()=>{window.ui=new UIManager(new EventBus());ui.setupChatRoom(()=>{},()=>{});ui.setCurrentRoom('nightcord-default');ui.eventBus.emit('room:synced');window.features=new SidebarFeatures(ui);ui.sidebarFeatures=features;features.open('help');});
@@ -35,7 +35,8 @@ try {
  await page.locator('.help-article:visible').getByRole('link',{name:'哪些内容可以跨设备同步'}).click();
  if(await page.evaluate(()=>document.activeElement.textContent)!=='哪些内容可以跨设备同步')throw Error('cross-reference focus');
  await page.screenshot({path:resolve(out,`latest-help-answer-${width}.png`)});
- metrics.push({width,topics:9,articles:50,search:1,crossReference:true});await page.close();
+ const geometry=await page.evaluate(()=>{const rect=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {x:r.x,y:r.y,w:r.width,h:r.height,font:s.fontFamily,size:s.fontSize,line:s.lineHeight,padding:s.padding,weight:s.fontWeight}};return {target:rect(document.activeElement),table:rect(document.querySelector('.help-article[open] table')),rows:[...document.querySelectorAll('.help-article[open] tr')].map(r=>[...r.children].map(rect))}});
+ metrics.push({width,topics:9,articles:50,search:1,crossReference:true,...geometry});await page.close();
  }
 
  await writeFile(resolve(out,'latest-help-metrics.json'),JSON.stringify(metrics,null,2));

@@ -33,8 +33,14 @@ func TestLatestHelpTopicsSearchLinksAndReset(t *testing.T) {
 				}
 			}
 			capturePrivateRound(t, tt, fmt.Sprintf("latest-help-%d", size[0]))
+			queryBox, _ := tt.Find("搜索帮助")
 			click(t, tt, "搜索帮助")
 			tt.Type("内容没有保存")
+			clear, ok := tt.Find("帮助清除搜索")
+			after, _ := tt.Find("搜索帮助")
+			if !ok || after.W != queryBox.W || clear.X < after.X || clear.X+clear.W > after.X+after.W || clear.Y != after.Y {
+				t.Fatal("clear must overlay a stable input", after, clear)
+			}
 			if !tt.HasText("找到 1 项相关内容") {
 				t.Fatal("search did not match current main")
 			}
@@ -44,6 +50,19 @@ func TestLatestHelpTopicsSearchLinksAndReset(t *testing.T) {
 			tt.Frame()
 			if a.helpQuery != "" || !tt.Focused("哪些内容可以跨设备同步") {
 				t.Fatal("cross-reference focus/query")
+			}
+			target, _ := tt.Find("哪些内容可以跨设备同步")
+			if math.Abs(float64(target.Y-72)) > 1 {
+				t.Fatal("reference offset", target)
+			}
+			first, _ := tt.Find("帮助单元格 内容")
+			second, _ := tt.Find("帮助单元格 保存与同步方式")
+			padding := float32(24)
+			if size[0] <= 768 {
+				padding = 18
+			}
+			if math.Abs(float64(first.W-(first.W+second.W)*.3-padding)) > .1 || first.Y != second.Y || first.H != second.H {
+				t.Fatal("fixed table columns and equal row heights", first, second)
 			}
 			capturePrivateRound(t, tt, fmt.Sprintf("latest-help-answer-%d", size[0]))
 			a.help.scroll.Y = 0
