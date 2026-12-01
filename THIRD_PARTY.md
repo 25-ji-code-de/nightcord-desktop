@@ -17,7 +17,7 @@
 - Opus 1.5.2：<https://github.com/xiph/opus/tree/v1.5.2>，提交 `ddbe48383984d56acd9e1ab6a090c54ca6b735a6`；BSD 风格许可证及额外声明见上游 `COPYING`。发行包包含完整对应源码 ZIP、许可和构建参数。
 - Opus 使用 MinGW GCC 编译，开启 stack protector、fortify 和 hardening，静态链接编译器运行库，仅依赖系统 Windows/UCRT DLL。GCC 运行库适用 GPLv3 及 GCC Runtime Library Exception，完整条款位于 `licenses/GCC-COPYING3.txt` / `licenses/GCC-COPYING.RUNTIME.txt`。源代码：<https://gcc.gnu.org/releases.html>；实际编译器版本写入发行清单。
 - 发行包的 `licenses` 目录收集 Go 模块顶层 LICENSE / COPYING / NOTICE。
-- `assets/catalog/emoji.json` 只含名称、分类和 Unicode 映射，由 `scripts/sync-emoji-catalog.mjs` 从 Nightcord 的 `emoji-data.js` / `emoji-unicode-data.js` 生成，AGPL-3.0-only；Unicode 数据条款：<https://www.unicode.org/license.txt>。表情图片从 `emojis.nightcord.de5.net` 加载，贴纸从 `sticker.nightcord.de5.net` 或消息指定的资源加载；不再内嵌 Twemoji SVG。
+- `assets/catalog/emoji.json` 只含名称、分类和 Unicode 映射，由 `scripts/sync-emoji-catalog.mjs` 从 Nightcord 的 `emoji-data.js` / `emoji-unicode-data.js` 生成，AGPL-3.0-only；Unicode 数据条款：<https://www.unicode.org/license.txt>。表情图片来源于 `emojis.nightcord.de5.net`，贴纸图片来源于 `sticker.nightcord.de5.net`；第 31 轮将目录引用的 PNG 内置，未知资源仍按消息地址加载。未内嵌 Twemoji SVG。
 - SEKAI Pass 认证图标取自 `user-profile.js`，提及符号取自 `ui-autocomplete.js`，保留网页原始路径和尺寸规则。
 - `assets/icons/message-reply.svg` 取自网页版 `js/ui/replies.js`，保留 AGPL-3.0-only 与原版权声明。消息行、回复按钮和定位高亮对照 `css/app-shell/messages.css`、`responsive.css` 与 `autocomplete.css`。
 - `section-chevron.svg`、`activity.svg` 提取自网页版 `index.html`，`presence-mobile.svg` 提取自 `js/ui/roster.js`；AGPL-3.0-only，保留原版权声明。成员栏、会话动态及导航行为对照 `css/navigation.css`、`js/ui/activity.js`、`js/ui/chat-alerts.js` 和 `js/ui/navigation.js`。
@@ -49,3 +49,7 @@
 - 房间登录状态页的锁图标路径来自同一基准 `js/ui/rooms.js`，页面及邀请返回逻辑对照 `rooms.js`、`js/app/room-destination.js` 和 `css/rooms.css`，AGPL-3.0-only；原生目的地仅在进程内保存。
 
 - 发送侧中西文间距规则以 main@336554a 内置 `pangu.js` 7.2.0 为依据，原作者 Vinta，MIT；Go 移植保留其规则顺序、路径／引号／运算符处理。授权全文见 [pangu.txt](licenses/pangu.txt)。`MessageCommands.format` 的 SEKAI／Markdown 保护顺序来自 Nightcord main，AGPL-3.0-only。未引入 JavaScript 运行时或新 Go 依赖；Node 仅用于离线生成原版对照用例。
+
+- 第 30 轮消息折叠、历史分页与重连对照 Nightcord `main@b8d90c7` 的实际模块，AGPL-3.0-only；Unicode emoji 范围由 Node 的 Unicode 属性生成，字素分段复用已有 go-text/typesetting。`settings-local-media.svg` 复用本项目已有贴纸图标，没有新增图像素材或 Go 依赖。托盘状态图标基于原应用图标通过 Go 绘图生成，本地媒体只导入用户明确选择或选用的资源。
+
+- 第 31 轮 `assets/official/media.zip` 保存上述公开 CDN 的原始 PNG，按 SHA256 去重，不改写图片；每项原始 URL、哈希、体积和抓取时间见同目录 `manifest.json`，贴纸原始目录见 `stickers.json`。这些图像并非本项目原创，不能因随 AGPL 程序分发而视为重新授权；游戏图像权利按网页版说明归 SEGA、Colorful Palette、Crypton Future Media 等原权利方，其他平台表情归相应权利方。来源目录未逐图提供许可证信息，此处仅记录来源，不声称取得额外图像授权。抓取与校验方法见测试说明。

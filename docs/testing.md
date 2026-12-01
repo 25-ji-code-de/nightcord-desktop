@@ -162,7 +162,7 @@ node scripts/account-backend-smoke.mjs ../nightcord-work/backend /path/to/sekai-
 node scripts/account-backend-smoke.mjs ../nightcord-work/backend /path/to/sekai-pass --room-chat
 ```
 
-Linux 开发机需安装 `libopus0`，以执行真实 Opus 编解码与注入 PCM 的 WebRTC 回归；系统音频设备仍仅支持 Windows。测试夹具在内存中保留授权令牌，生产 Windows 登录继续使用 DPAPI，未引入明文凭据回退。未设置本地后端环境时，三个 `*Miniflare` 测试自动跳过。
+Linux 开发机需安装 `libopus0`，以执行真实 Opus 编解码与注入 PCM 的 WebRTC 回归；系统音频设备仍仅支持 Windows。测试夹具在内存中保留授权令牌，生产 Windows 登录继续使用 DPAPI，未引入明文凭据回退。未设置本地后端环境时，可选 `*Miniflare` 集成测试自动跳过。
 
 可选界面捕获（760 / 1200 宽）只读离线夹具：
 
@@ -337,3 +337,54 @@ go test ./internal/desktop -run 'Test.*Spacing|Test.*Reply.*Oracle|TestMainNotic
 完整竞态在软件绘制大量窗口时可能超过 Go 默认 10 分钟，应设置 `-timeout=20m`。本轮完整竞态覆盖到 `b29a6c0` 的 1,048 个测试及子用例，之后私信选中、错误布局和提醒刷新使用相应专项竞态及最终全量普通测试验证；不将中途停止的旧修订运行或默认超时记为通过。Windows 主程序与测试程序为交叉编译验证，不能替代 Windows／DPI／输入法或媒体设备验收。
 
 参考校验以固定完整提交和干净源码为准；远端 `origin/main` 在 fetch 后前进不会改变基准，也不会阻止旧固定提交的复现。若要改用新基准，必须显式更新校验和核对报告，本轮没有这样做。
+
+## 第 30 轮：最新 main、后台与本地媒体
+
+当前参考更新为 `main@b8d90c7055f7a7c58c3bb8e8db2ccec4869a0767`。上文 `336554a` 的第 29 轮命令／结果是历史记录；现有捕获与生成脚本现在验证新基准。
+
+```sh
+node scripts/generate-message-policy.mjs
+node scripts/generate-spacing-fixture.mjs
+node scripts/generate-reply-preview-fixture.mjs
+node scripts/generate-notice-preview-fixture.mjs
+gofmt -w internal/desktop/message_policy_emoji.go
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round30/web node scripts/capture-latest-main.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round30/native" go test ./internal/desktop -run 'TestLatest|TestBackgroundSettingsCapture|TestLocalMediaSettingsCapture' -count=1
+python3 scripts/compare-screenshots.py --root .qa/round30
+go test ./...
+go test -race ./... -timeout=35m -count=1
+go vet ./...
+go build ./cmd/nightcord
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o .qa/round30/nightcord.exe ./cmd/nightcord
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o .qa/round30/desktop.test.exe ./internal/desktop
+```
+
+- `TestLatestSignedHistoryProtocol` 使用 loopback WebSocket 验证已登录握手与请求关联；不会连接生产账户。
+- `TestBackground*` 使用窗口、托盘和系统通知替身，直接推进后台泵，验证无渲染仍能处理事件、关闭策略、退出清理、角标、通知点击和设置保存；不调用真实托盘／通知中心。
+- `TestLocalMedia*` 使用临时目录与生成 PNG，覆盖按用户／服务器隔离、离线读取、原图查看、导入限制、完整性校验、删除、容量限制及迟到任务。自动资源缓存仅在应用运行入口启用，单测不会因选择表情而请求生产 CDN。
+- 参考保护另用临时 checkout 检查 main 固定 SHA 可用、旧提交／dev 分支／被修改及未跟踪源码均拒绝；即便 dev 指向相同 SHA 也拒绝。
+- 真实 Windows 托盘／Explorer、系统关机、实际通知权限与点击、生产账号、音频和媒体设备均未验收；交叉编译及替身回归不能替代这些验收。
+
+
+## 第 31 轮：内置官方表情与贴纸（2026-12-01）
+
+网页基准仍固定 `main@b8d90c7`。构建和发布脚本默认先离线校验已提交资源包；更新资源时显式指定 `-RefreshOfficialMedia`，或先运行下列刷新命令。刷新要求原有完整 SHA／main 分支／干净参考保护通过，不切换到 dev。发布不依赖运行时下载或用户已用过的缓存。
+
+```sh
+# 仅维护资源包时访问公开 CDN；不使用账号、Cookie 或授权头。
+python3 scripts/bundle-official-media.py --refresh
+# 被中断的下载可显式复用本机已完成的公开资源；正常 refresh 重新抓取。
+python3 scripts/bundle-official-media.py --refresh --resume
+# 普通离线构建只校验固定清单和每项内容哈希。
+python3 scripts/bundle-official-media.py --check
+go test ./internal/desktop -run '^TestOfficial|^TestPublicMediaCachePolicy|^TestLocalMedia' -count=1
+go test -race -json ./... -timeout=35m -count=1
+```
+
+`TestOfficialBundleIntegrityAndCoverage` 完整检查两份目录覆盖、SHA256、全部 PNG 解码和去重体积；离线测试使用禁网 transport，验证全新无缓存的选择器、消息图片和原图查看，发送保留公共／私信／用户房的原始代码。未知资源回退只访问 loopback 夹具。内置包不承诺离线送达聊天消息：真实发送仍需聊天连接；这里验证的是内容生成及模拟发送。
+
+之前 `verified-race.jsonl`（969 个通过事件）和 `closing-race-35m.jsonl`（停在约 402）均被 API 429 中断，没有最终包 PASS，均不计作完整竞态通过。本轮结果必须以最终代码重新运行的完整日志与退出码为准，见 PROGRESS 文末。托盘、系统通知、Windows 输入法／DPI 和真实媒体设备仍需实机验收。
+
+本轮完整测试默认有 11 项显式跳过：5 项需另行启动 Miniflare 的集成夹具、4 项需显式启用的旧截图捕获、1 项缓存子进程入口、1 项真实 CDN 只读检查；不把跳过当作通过，也不启用真实 CDN 测试。普通软件截图、离线完整资源解码和本机协议夹具仍正常执行。
+
+最终代码 `099c8bd`：普通全量 1,105 pass／11 skip／0 fail，包耗时 81.868s、命令总耗时 83.057s；完整竞态同样 1,105 pass／11 skip／0 fail、无数据竞态，包耗时 799.857s、命令总耗时 813.291s（13 分 33.291 秒），退出码 0。所有启动事件均有完成事件；原始日志 `.qa/round31/{full,race}.jsonl` 和 `validated-results.json`。Linux／Windows 主程序、Windows 测试交叉构建、`go vet` 通过。初次普通全量的旧引用表情测试把网络占位图当作绘制证据，已改为禁网验证内置原图与复制语义后重跑；失败记录 `first-full.jsonl` 保留，不计通过。
