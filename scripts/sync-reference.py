@@ -4,6 +4,7 @@ from html.parser import HTMLParser
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import xml.etree.ElementTree as ET
@@ -13,10 +14,10 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--source', type=Path, default=root / '.qa' / 'web-main')
 args = parser.parse_args()
 source = args.source.resolve()
-expected = '336554a76c3f32c6fd1b74778d6e1bd52f88ce4b'
+expected = re.search(r"webReferenceCommit = '([0-9a-f]{40})'", (root / 'scripts/web-reference.mjs').read_text()).group(1)
 def git(*args):
     return subprocess.check_output(['git', '-C', str(source), *args], text=True).strip()
-if git('rev-parse', 'HEAD') != expected or git('rev-parse', 'origin/main') != expected or git('status', '--porcelain', '--untracked-files=no'):
+if git('rev-parse', '--abbrev-ref', 'HEAD') not in ('main', 'HEAD') or git('rev-parse', 'HEAD') != expected or git('rev-parse', 'origin/main') != expected or git('status', '--porcelain'):
     parser.error(f'reference must be clean main@{expected}')
 target = root / '.qa' / 'reference' / 'nightcord'
 assets = root / 'internal' / 'desktop' / 'assets' / 'icons'
@@ -30,6 +31,11 @@ files = ['index.html', 'appearance.js', 'sidebar-features.js', 'composer-format.
          'icons/composer-tools.svg', 'icons/lucide-LICENSE.txt']
 files += [str(p.relative_to(source)) for p in (source / 'css').glob('*.css')]
 files += [str(p.relative_to(source)) for p in (source / 'vendor/sekai-design').glob('*.css')]
+for name in re.findall(r'(?:src|href)=["\']([^"\']+)["\']', (source / 'index.html').read_text()):
+    name = name.split('?')[0].lstrip('/')
+    if name.endswith(('.js', '.css')) and (source / name).is_file():
+        files.append(name)
+files = sorted(set(files))
 manifest = {}
 for name in files:
     path = source / name
@@ -90,4 +96,5 @@ class SVGExtractor(HTMLParser):
 
 SVGExtractor().feed((source/'index.html').read_text(encoding='utf-8'))
 (target/'manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
+(target/'reference.json').write_text(json.dumps({'commit': expected, 'entry': 'index.html'}, indent=2) + '\n', encoding='utf-8')
 print(f'Synced {len(files)} source files and original SVG assets.')
