@@ -26,6 +26,7 @@ func waitForImage(t *testing.T, tt *ui.Tester, label string) {
 }
 
 func TestImageViewerRetryZoomAndNaturalSize(t *testing.T) {
+	imageTestCache(t) // A reused loopback URL must not bypass the fixture's initial 503.
 	var fail atomic.Bool
 	fail.Store(true)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -39,6 +40,7 @@ func TestImageViewerRetryZoomAndNaturalSize(t *testing.T) {
 	defer server.Close()
 	for _, width := range []int{760, 1200} {
 		a := newDesktop()
+		defer a.clearImageMedia()
 		url := fmt.Sprintf("%s/image-%d.png", server.URL, width)
 		defer netimage.Forget(url)
 		a.openImage(url, false)
