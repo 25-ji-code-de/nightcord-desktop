@@ -10,14 +10,14 @@ import (
 func (a *desktop) panelFrame(c *ui.Context, key, title, icon string, body func()) {
 	ui.Column(c.Key(key)).Label(title + "面板").Grow(1).MinWidth(0).FillHeight().Children(func() {
 		ui.Row(c).Label("工具标题栏").DragWindow().Height(48).Shrink(0).Padding(0, a.mobileSize(24, 12)).Gap(a.mobileSize(10, 8)).AlignItems(ui.Center).
-			Background(a.colors.header).BorderWidth(0, 0, 1, 0).BorderColor(a.colors.navigation).Children(func() {
+			Background(a.colors.header).BorderWidth(0, 0, 1, 0).BorderColor(a.toolHeaderDivider()).Children(func() {
 			if a.mobile {
 				a.iconButton(c, "drawer-toggle", "menu", "切换成员列表", 36, 20).Bind(&a.drawerToggle).Height(44).Margin(0, 0, 0, -4).OnClick(func() { a.drawerOpen = true })
 			} else {
 				ui.Icon(c, icons[icon]).Size(19, 19).TextColor(a.colors.icon)
 			}
 			ui.Text(c, title).FontSize(16).LineHeight(1.4).FontWeight(600)
-			ui.Text(c, a.currentRoomLabel()).SingleLine().MinWidth(0).FontSize(12).TextColor(a.theme.TextMuted).Padding(0, 0, 0, 12).BorderWidth(0, 0, 0, 1).BorderColor(ui.RGBA(255, 255, 255, .18))
+			ui.Text(c, a.currentRoomLabel()).SingleLine().MinWidth(0).FontSize(12).TextColor(a.theme.TextMuted).Padding(0, 0, 0, 12).BorderWidth(0, 0, 0, 1).BorderColor(alpha(a.settingsLineColor(), .18))
 			ui.Spacer(c)
 			back := a.toolFocus(ui.Button(c, "返回聊天")).Height(a.mobileSize(36, 44)).Shrink(0).Padding(4, 0, 4, 12).FontSize(12).Border(0, ui.Transparent).Background(ui.Transparent).TextColor(a.theme.TextMuted).Transition(hoverMotion(120)).OnClick(func() { a.goCurrentChat(false); a.composer.Focus(c) })
 			if back.Hovered() {
@@ -67,7 +67,7 @@ func (a *desktop) searchPanel(c *ui.Context) {
 			})
 			filter := a.toolFocus(ui.ButtonBase(c)).Label("筛选").Size(56, 40).Shrink(0).Center().TextColor(a.theme.TextMuted).OnClick(func() { a.searchFilters = !a.searchFilters }).Radius(a.radius(3)).Transition(hoverMotion(120))
 			if a.searchFilters {
-				filter.Background(ui.RGBA(255, 255, 255, .06)).TextColor(a.theme.Text)
+				filter.Background(alpha(a.settingsLineColor(), .06)).TextColor(a.theme.Text)
 			}
 			filter.Children(func() {
 				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
@@ -85,11 +85,11 @@ func (a *desktop) searchPanel(c *ui.Context) {
 		ui.Text(c, "当前房间 · 已加载的聊天记录").FontSize(13).LineHeight(1.6).TextColor(a.theme.TextMuted).Margin(12, 0, 20, 0)
 		results := a.searchResults()
 		if err := a.searchError(); err != "" {
-			ui.Text(c, err).FontSize(12).TextColor(a.theme.TextMuted).Margin(0, 0, 12, 0)
+			ui.Text(c, err).Role(ui.RoleStatus).FontSize(12).TextColor(a.theme.TextMuted).Margin(0, 0, 12, 0)
 			a.toolEmpty(c, "请调整日期范围。")
 			return
 		}
-		ui.Textf(c, "%d 条结果 · 最新消息在前", len(results)).Label(fmt.Sprintf("%d 条结果", len(results))).FontSize(12).TextColor(a.theme.TextMuted).Margin(0, 0, 12, 0)
+		ui.Textf(c, "%d 条结果 · 最新消息在前", len(results)).Label(fmt.Sprintf("%d 条结果", len(results))).Role(ui.RoleStatus).FontSize(12).TextColor(a.theme.TextMuted).Margin(0, 0, 12, 0)
 		a.renderToolResults(c, results, false, "没有找到匹配消息，试试其他关键词或筛选条件。")
 	})
 }
@@ -112,7 +112,7 @@ func (a *desktop) resultCard(c *ui.Context, m message, inbox bool) {
 			a.toolJumpFocusID = m.id
 		}).Transition(hoverMotion(120))
 		if b.Hovered() {
-			b.Background(ui.RGBA(255, 255, 255, .035))
+			b.Background(alpha(a.settingsLineColor(), .035))
 		}
 		if a.toolResults.focusID == m.id || inbox && a.inboxFocusPending && a.inboxFocusID == m.id {
 			b.Focus()
@@ -198,7 +198,7 @@ func (a *desktop) inboxPanel(c *ui.Context) {
 		})
 
 		mentions := a.inboxMessages()
-		ui.Textf(c, "%d 条未读 · %d 条提醒", a.unreadCount(), len(mentions)).FontSize(12).TextColor(a.theme.TextMuted).Margin(20, 0, 12, 0)
+		ui.Textf(c, "%d 条未读 · %d 条提醒", a.unreadCount(), len(mentions)).Role(ui.RoleStatus).FontSize(12).TextColor(a.theme.TextMuted).Margin(20, 0, 12, 0)
 		var results []message
 		for _, m := range mentions {
 			if a.inboxMatches(m) {

@@ -15,7 +15,7 @@ func (a *desktop) toolButton(c *ui.Context, text string) ui.Element {
 	b := a.toolFocus(ui.Button(c, text)).Height(a.mobileSize(32, 40)).Padding(6, 10).FontSize(12).Radius(a.radius(3)).
 		Border(0, ui.Transparent).Background(ui.Transparent).TextColor(a.theme.TextMuted).Transition(hoverMotion(120))
 	if b.Hovered() {
-		b.Background(ui.RGBA(255, 255, 255, .06)).TextColor(a.theme.Text)
+		b.Background(alpha(a.settingsLineColor(), .06)).TextColor(a.theme.Text)
 	}
 	return b
 }
@@ -48,7 +48,7 @@ func (a *desktop) searchFilterFields(c *ui.Context) {
 			a.searchInput.Focus(c)
 		})
 	}
-	ui.Column(c.Key("filters")).Padding(16, 0).Gap(12).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGBA(255, 255, 255, .1)).Children(func() {
+	ui.Column(c.Key("filters")).Padding(16, 0).Gap(12).BorderWidth(0, 0, 1, 0).BorderColor(alpha(a.settingsLineColor(), .1)).Children(func() {
 		if width > 1100 {
 			ui.Row(c).Gap(12).AlignItems(ui.End).Children(func() {
 				field("sender", "发送者", "昵称或用户 ID", &a.searchSender, 1)
@@ -113,5 +113,18 @@ func (a *desktop) searchDateField(c *ui.Context, key, label string, value *strin
 	})
 	if !open && a.searchCalendar == key {
 		a.searchCalendar = ""
+	}
+}
+
+// sidebar-tools.css uses the palette's solid --nc-divider for the header,
+// unlike the translucent --nc-line separator used inside settings/content.
+func (a *desktop) toolHeaderDivider() ui.Color {
+	switch a.paletteName {
+	case "indigo":
+		return ui.Hex("#212343")
+	case "plum-orchid":
+		return ui.Hex("#241C30")
+	default:
+		return a.colors.navigation
 	}
 }

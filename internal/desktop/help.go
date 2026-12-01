@@ -152,7 +152,7 @@ func (a *desktop) helpLink(c *ui.Context, label, target string) ui.Element {
 	} else {
 		link = a.toolFocus(a.webLink(c, label, target))
 	}
-	link.Underline().UnderlineOffset(3.6).DecorationColor(alpha(a.theme.Text, .45))
+	link.Underline().UnderlineOffset(3.6).DecorationColor(alpha(a.settingsLineColor(), .45))
 	if link.Hovered() {
 		link.TextColor(a.theme.AccentHover).DecorationColor(a.theme.AccentHover)
 	}
@@ -257,7 +257,7 @@ func (a *desktop) helpProse(c *ui.Context, nodes []*html.Node) {
 					}
 					ui.Row(c).Role(ui.RoleRow).FillWidth().AlignItems(ui.Stretch).Children(func() {
 						for i, cell := range cells {
-							box := ui.Column(c).Role(ui.RoleCell).Label("帮助单元格 "+helpText([]*html.Node{cell})).Grow(7/float32(max(1, len(cells)-1))).Basis(0).MinWidth(0).Padding(a.mobileSize(12, 10), a.mobileSize(14, 8)).BorderWidth(0, 0, 1, 0).BorderColor(alpha(a.theme.Text, .14))
+							box := ui.Column(c).Role(ui.RoleCell).Label("帮助单元格 "+helpText([]*html.Node{cell})).Grow(7/float32(max(1, len(cells)-1))).Basis(0).MinWidth(0).Padding(a.mobileSize(12, 10), a.mobileSize(14, 8)).BorderWidth(0, 0, 1, 0).BorderColor(alpha(a.settingsLineColor(), .14))
 							if i == 0 {
 								// Flex bases include padding. Offset the first base so its
 								// final border box is 30% of the table plus its padding,
@@ -267,7 +267,7 @@ func (a *desktop) helpProse(c *ui.Context, nodes []*html.Node) {
 								box.Grow(3).Basis(base).Padding(a.mobileSize(12, 10), a.mobileSize(14, 8), a.mobileSize(12, 10), 10)
 							}
 							if cell.Data == "th" {
-								box.Role(ui.RoleColumnHeader).Background(alpha(a.theme.Text, .045)).FontWeight(500)
+								box.Role(ui.RoleColumnHeader).Background(alpha(a.settingsLineColor(), .045)).FontWeight(500)
 							}
 							box.Children(func() {
 								ui.RichText(c).Selectable().FillWidth().FontSize(14).LineHeight(1.8).Children(func() {
@@ -300,17 +300,20 @@ func (a *desktop) helpPanel(c *ui.Context) {
 	a.panelFrame(c, "help", "帮助", "help", func() {
 		ui.Text(c, "关于 Nightcord，你可能想知道的事。").FontSize(15).LineHeight(1.9).TextColor(a.theme.TextMuted).Margin(0, 0, 24, 0)
 		ui.Box(c).FillWidth().Children(func() {
-			a.toolInput(c, "help-query", "搜索帮助", "搜索帮助内容", &a.helpQuery).Bind(&a.help.input).FillWidth().MinWidth(0).Height(44).Padding(10, 96, 10, 14).Radius(a.radius(6)).Border(1, alpha(a.theme.Text, .12)).AutoFocus()
+			a.toolInput(c, "help-query", "搜索帮助", "搜索帮助内容", &a.helpQuery).Bind(&a.help.input).FillWidth().MinWidth(0).Height(44).Padding(10, 96, 10, 14).Radius(a.radius(6)).Border(1, alpha(a.settingsLineColor(), .12)).AutoFocus()
 			if a.helpQuery != "" {
-				a.toolFocus(ui.Button(c, "清除搜索")).Label("帮助清除搜索").Absolute().Right(4).Top(0).Height(44).Padding(0, 12).FontSize(12).Border(0, ui.Transparent).Background(ui.Transparent).OnClick(func() { a.helpQuery = ""; a.filterHelp(); a.help.input.Focus(c) })
+				clear := a.toolFocus(ui.Button(c, "清除搜索")).Label("帮助清除搜索").Absolute().Right(4).Top(0).Height(44).Padding(0, 12).FontSize(12).Border(0, ui.Transparent).Background(ui.Transparent).OnClick(func() { a.helpQuery = ""; a.filterHelp(); a.help.input.Focus(c) })
+				if clear.Hovered() {
+					clear.Underline().UnderlineOffset(4)
+				}
 			}
 		})
 		ui.Row(c).Label("帮助主题").Wrap().Gap(a.mobileSize(8, 6)).Margin(a.mobileSize(24, 20), 0, a.mobileSize(28, 24), 0).Children(func() {
 			for _, ch := range helpContent.Sections {
 				selected := !searching && a.help.active == ch.ID
-				b := a.toolButton(c, ch.Title).Label("帮助主题 "+ch.Title).MinHeight(44).Padding(9, a.mobileSize(14, 11)).Radius(a.radius(6)).FontSize(13).LineHeight(1.6).TextColor(a.theme.TextMuted).Background(alpha(a.theme.Text, .045)).Transition(hoverMotion(150)).AccessSelected(selected).OnClick(func() { a.help.active = ch.ID; a.helpQuery = ""; a.filterHelp(); a.help.scroll.Y = 0 })
+				b := a.toolButton(c, ch.Title).Label("帮助主题 "+ch.Title).MinHeight(44).Padding(9, a.mobileSize(14, 11)).Radius(a.radius(6)).FontSize(13).LineHeight(1.6).TextColor(a.theme.TextMuted).Background(alpha(a.settingsLineColor(), .045)).Transition(hoverMotion(150)).Checked(selected).OnClick(func() { a.help.active = ch.ID; a.helpQuery = ""; a.filterHelp(); a.help.scroll.Y = 0 })
 				if b.Hovered() {
-					b.Background(alpha(a.theme.Text, .09)).TextColor(a.theme.Text)
+					b.Background(alpha(a.settingsLineColor(), .09)).TextColor(a.theme.Text)
 				}
 				if selected {
 					b.Background(a.colors.composer).Border(1, alpha(a.theme.Accent, .6)).TextColor(a.theme.Text)
@@ -358,7 +361,7 @@ func (a *desktop) helpPanel(c *ui.Context) {
 					ui.Column(c).TextColor(a.theme.TextMuted).Margin(0, 0, 20, 0).Children(func() { a.helpProse(c, ch.nodes) })
 				}
 				for _, e := range shown {
-					ui.Column(c.Key(e.ID)).BorderWidth(0, 0, 1, 0).BorderColor(alpha(a.theme.Text, .14)).Children(func() {
+					ui.Column(c.Key(e.ID)).BorderWidth(0, 0, 1, 0).BorderColor(alpha(a.settingsLineColor(), .14)).Children(func() {
 						open := a.help.open[e.ID]
 						if searching && a.helpRenderedQuery != a.helpQuery {
 							open = true
@@ -371,7 +374,7 @@ func (a *desktop) helpPanel(c *ui.Context) {
 							a.help.target = ""
 						}
 						if b.Hovered() {
-							b.Background(alpha(a.theme.Text, .045))
+							b.Background(alpha(a.settingsLineColor(), .045))
 						}
 						b.Children(func() {
 							text := ui.Text(c, e.Title).FontSize(15).LineHeight(1.6).Wrap().FillWidth()
@@ -392,7 +395,10 @@ func (a *desktop) helpPanel(c *ui.Context) {
 		}
 		ui.Row(c).Wrap().GapX(24).GapY(8).Margin(24, 0, 0, 0).Children(func() {
 			for _, link := range [][2]string{{"反馈问题", "#help-反馈问题"}, {"关于 Nightcord", "#help-关于-nightcord"}} {
-				a.helpLink(c, link[0], link[1]).MinHeight(44).FontSize(13).TextColor(a.theme.TextMuted)
+				footer := a.helpLink(c, link[0], link[1]).MinHeight(44).FontSize(13).UnderlineOffset(4).TextColor(a.theme.TextMuted)
+				if footer.Hovered() {
+					footer.TextColor(a.theme.Text)
+				}
 			}
 		})
 		ui.Text(c, "桌面版说明：帮助正文沿用网页版；本地数据保存在本机。桌面退出后不接收推送，后台托盘运行时仍可提醒。官方媒体的离线能力取决于 embed／lite 版本。").FontSize(12).LineHeight(1.6).Wrap().TextColor(a.theme.TextMuted).Margin(16, 0, 0, 0)
