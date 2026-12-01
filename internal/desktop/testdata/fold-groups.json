@@ -1,0 +1,4268 @@
+[
+  {
+    "name": "short-unique",
+    "messages": [
+      {
+        "timestamp": 1000000,
+        "text": "作品0",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1001000,
+        "text": "作品1",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1002000,
+        "text": "作品2",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1003000,
+        "text": "作品3",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1004000,
+        "text": "作品4",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1005000,
+        "text": "作品5",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1006000,
+        "text": "作品6",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1007000,
+        "text": "作品7",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1008000,
+        "text": "作品8",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1009000,
+        "text": "作品9",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1010000,
+        "text": "作品10",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1011000,
+        "text": "作品11",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1012000,
+        "text": "作品12",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1013000,
+        "text": "作品13",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1014000,
+        "text": "作品14",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1015000,
+        "text": "作品15",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1016000,
+        "text": "作品16",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1017000,
+        "text": "作品17",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1018000,
+        "text": "作品18",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1019000,
+        "text": "作品19",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1020000,
+        "text": "作品20",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1021000,
+        "text": "作品21",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1022000,
+        "text": "作品22",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1023000,
+        "text": "作品23",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1024000,
+        "text": "作品24",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1025000,
+        "text": "作品25",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1026000,
+        "text": "作品26",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1027000,
+        "text": "作品27",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1028000,
+        "text": "作品28",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1029000,
+        "text": "作品29",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1030000,
+        "text": "作品30",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1031000,
+        "text": "作品31",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1032000,
+        "text": "作品32",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1033000,
+        "text": "作品33",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1034000,
+        "text": "作品34",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1035000,
+        "text": "作品35",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1036000,
+        "text": "作品36",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1037000,
+        "text": "作品37",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1038000,
+        "text": "作品38",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1039000,
+        "text": "作品39",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1040000,
+        "text": "作品40",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1041000,
+        "text": "作品41",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1042000,
+        "text": "作品42",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1043000,
+        "text": "作品43",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1044000,
+        "text": "作品44",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1045000,
+        "text": "作品45",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1046000,
+        "text": "作品46",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1047000,
+        "text": "作品47",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1048000,
+        "text": "作品48",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1049000,
+        "text": "作品49",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1050000,
+        "text": "作品50",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1051000,
+        "text": "作品51",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1052000,
+        "text": "作品52",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1053000,
+        "text": "作品53",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1054000,
+        "text": "作品54",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1055000,
+        "text": "作品55",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1056000,
+        "text": "作品56",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1057000,
+        "text": "作品57",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1058000,
+        "text": "作品58",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1059000,
+        "text": "作品59",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1060000,
+        "text": "作品60",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1061000,
+        "text": "作品61",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1062000,
+        "text": "作品62",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1063000,
+        "text": "作品63",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1064000,
+        "text": "作品64",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1065000,
+        "text": "作品65",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1066000,
+        "text": "作品66",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1067000,
+        "text": "作品67",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1068000,
+        "text": "作品68",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1069000,
+        "text": "作品69",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1070000,
+        "text": "作品70",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1071000,
+        "text": "作品71",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1072000,
+        "text": "作品72",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1073000,
+        "text": "作品73",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1074000,
+        "text": "作品74",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1075000,
+        "text": "作品75",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1076000,
+        "text": "作品76",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1077000,
+        "text": "作品77",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1078000,
+        "text": "作品78",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1079000,
+        "text": "作品79",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1080000,
+        "text": "作品80",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1081000,
+        "text": "作品81",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1082000,
+        "text": "作品82",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1083000,
+        "text": "作品83",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1084000,
+        "text": "作品84",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1085000,
+        "text": "作品85",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1086000,
+        "text": "作品86",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1087000,
+        "text": "作品87",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1088000,
+        "text": "作品88",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1089000,
+        "text": "作品89",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1090000,
+        "text": "作品90",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1091000,
+        "text": "作品91",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1092000,
+        "text": "作品92",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1093000,
+        "text": "作品93",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1094000,
+        "text": "作品94",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1095000,
+        "text": "作品95",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1096000,
+        "text": "作品96",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1097000,
+        "text": "作品97",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1098000,
+        "text": "作品98",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1099000,
+        "text": "作品99",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1100000,
+        "text": "作品100",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1101000,
+        "text": "作品101",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1102000,
+        "text": "作品102",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1103000,
+        "text": "作品103",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1104000,
+        "text": "作品104",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1105000,
+        "text": "作品105",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1106000,
+        "text": "作品106",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1107000,
+        "text": "作品107",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1108000,
+        "text": "作品108",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1109000,
+        "text": "作品109",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1110000,
+        "text": "作品110",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1111000,
+        "text": "作品111",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1112000,
+        "text": "作品112",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1113000,
+        "text": "作品113",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1114000,
+        "text": "作品114",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1115000,
+        "text": "作品115",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1116000,
+        "text": "作品116",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1117000,
+        "text": "作品117",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1118000,
+        "text": "作品118",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1119000,
+        "text": "作品119",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "key": "1000000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1001000",
+        "group": "1001000",
+        "active": false
+      },
+      {
+        "key": "1002000",
+        "group": "1002000",
+        "active": false
+      },
+      {
+        "key": "1003000",
+        "group": "1003000",
+        "active": false
+      },
+      {
+        "key": "1004000",
+        "group": "1004000",
+        "active": false
+      },
+      {
+        "key": "1005000",
+        "group": "1005000",
+        "active": false
+      },
+      {
+        "key": "1006000",
+        "group": "1006000",
+        "active": false
+      },
+      {
+        "key": "1007000",
+        "group": "1007000",
+        "active": false
+      },
+      {
+        "key": "1008000",
+        "group": "1008000",
+        "active": false
+      },
+      {
+        "key": "1009000",
+        "group": "1009000",
+        "active": false
+      },
+      {
+        "key": "1010000",
+        "group": "1010000",
+        "active": false
+      },
+      {
+        "key": "1011000",
+        "group": "1011000",
+        "active": false
+      },
+      {
+        "key": "1012000",
+        "group": "1012000",
+        "active": false
+      },
+      {
+        "key": "1013000",
+        "group": "1013000",
+        "active": false
+      },
+      {
+        "key": "1014000",
+        "group": "1014000",
+        "active": false
+      },
+      {
+        "key": "1015000",
+        "group": "1015000",
+        "active": false
+      },
+      {
+        "key": "1016000",
+        "group": "1016000",
+        "active": false
+      },
+      {
+        "key": "1017000",
+        "group": "1017000",
+        "active": false
+      },
+      {
+        "key": "1018000",
+        "group": "1018000",
+        "active": false
+      },
+      {
+        "key": "1019000",
+        "group": "1019000",
+        "active": false
+      },
+      {
+        "key": "1020000",
+        "group": "1020000",
+        "active": false
+      },
+      {
+        "key": "1021000",
+        "group": "1021000",
+        "active": false
+      },
+      {
+        "key": "1022000",
+        "group": "1022000",
+        "active": false
+      },
+      {
+        "key": "1023000",
+        "group": "1023000",
+        "active": false
+      },
+      {
+        "key": "1024000",
+        "group": "1024000",
+        "active": false
+      },
+      {
+        "key": "1025000",
+        "group": "1025000",
+        "active": false
+      },
+      {
+        "key": "1026000",
+        "group": "1026000",
+        "active": false
+      },
+      {
+        "key": "1027000",
+        "group": "1027000",
+        "active": false
+      },
+      {
+        "key": "1028000",
+        "group": "1028000",
+        "active": false
+      },
+      {
+        "key": "1029000",
+        "group": "1029000",
+        "active": false
+      },
+      {
+        "key": "1030000",
+        "group": "1030000",
+        "active": false
+      },
+      {
+        "key": "1031000",
+        "group": "1031000",
+        "active": false
+      },
+      {
+        "key": "1032000",
+        "group": "1032000",
+        "active": false
+      },
+      {
+        "key": "1033000",
+        "group": "1033000",
+        "active": false
+      },
+      {
+        "key": "1034000",
+        "group": "1034000",
+        "active": false
+      },
+      {
+        "key": "1035000",
+        "group": "1035000",
+        "active": false
+      },
+      {
+        "key": "1036000",
+        "group": "1036000",
+        "active": false
+      },
+      {
+        "key": "1037000",
+        "group": "1037000",
+        "active": false
+      },
+      {
+        "key": "1038000",
+        "group": "1038000",
+        "active": false
+      },
+      {
+        "key": "1039000",
+        "group": "1039000",
+        "active": false
+      },
+      {
+        "key": "1040000",
+        "group": "1040000",
+        "active": false
+      },
+      {
+        "key": "1041000",
+        "group": "1041000",
+        "active": false
+      },
+      {
+        "key": "1042000",
+        "group": "1042000",
+        "active": false
+      },
+      {
+        "key": "1043000",
+        "group": "1043000",
+        "active": false
+      },
+      {
+        "key": "1044000",
+        "group": "1044000",
+        "active": false
+      },
+      {
+        "key": "1045000",
+        "group": "1045000",
+        "active": false
+      },
+      {
+        "key": "1046000",
+        "group": "1046000",
+        "active": false
+      },
+      {
+        "key": "1047000",
+        "group": "1047000",
+        "active": false
+      },
+      {
+        "key": "1048000",
+        "group": "1048000",
+        "active": false
+      },
+      {
+        "key": "1049000",
+        "group": "1049000",
+        "active": false
+      },
+      {
+        "key": "1050000",
+        "group": "1050000",
+        "active": false
+      },
+      {
+        "key": "1051000",
+        "group": "1051000",
+        "active": false
+      },
+      {
+        "key": "1052000",
+        "group": "1052000",
+        "active": false
+      },
+      {
+        "key": "1053000",
+        "group": "1053000",
+        "active": false
+      },
+      {
+        "key": "1054000",
+        "group": "1054000",
+        "active": false
+      },
+      {
+        "key": "1055000",
+        "group": "1055000",
+        "active": false
+      },
+      {
+        "key": "1056000",
+        "group": "1056000",
+        "active": false
+      },
+      {
+        "key": "1057000",
+        "group": "1057000",
+        "active": false
+      },
+      {
+        "key": "1058000",
+        "group": "1058000",
+        "active": false
+      },
+      {
+        "key": "1059000",
+        "group": "1059000",
+        "active": false
+      },
+      {
+        "key": "1060000",
+        "group": "1060000",
+        "active": false
+      },
+      {
+        "key": "1061000",
+        "group": "1061000",
+        "active": false
+      },
+      {
+        "key": "1062000",
+        "group": "1062000",
+        "active": false
+      },
+      {
+        "key": "1063000",
+        "group": "1063000",
+        "active": false
+      },
+      {
+        "key": "1064000",
+        "group": "1064000",
+        "active": false
+      },
+      {
+        "key": "1065000",
+        "group": "1065000",
+        "active": false
+      },
+      {
+        "key": "1066000",
+        "group": "1066000",
+        "active": false
+      },
+      {
+        "key": "1067000",
+        "group": "1067000",
+        "active": false
+      },
+      {
+        "key": "1068000",
+        "group": "1068000",
+        "active": false
+      },
+      {
+        "key": "1069000",
+        "group": "1069000",
+        "active": false
+      },
+      {
+        "key": "1070000",
+        "group": "1070000",
+        "active": false
+      },
+      {
+        "key": "1071000",
+        "group": "1071000",
+        "active": false
+      },
+      {
+        "key": "1072000",
+        "group": "1072000",
+        "active": false
+      },
+      {
+        "key": "1073000",
+        "group": "1073000",
+        "active": false
+      },
+      {
+        "key": "1074000",
+        "group": "1074000",
+        "active": false
+      },
+      {
+        "key": "1075000",
+        "group": "1075000",
+        "active": false
+      },
+      {
+        "key": "1076000",
+        "group": "1076000",
+        "active": false
+      },
+      {
+        "key": "1077000",
+        "group": "1077000",
+        "active": false
+      },
+      {
+        "key": "1078000",
+        "group": "1078000",
+        "active": false
+      },
+      {
+        "key": "1079000",
+        "group": "1079000",
+        "active": false
+      },
+      {
+        "key": "1080000",
+        "group": "1080000",
+        "active": false
+      },
+      {
+        "key": "1081000",
+        "group": "1081000",
+        "active": false
+      },
+      {
+        "key": "1082000",
+        "group": "1082000",
+        "active": false
+      },
+      {
+        "key": "1083000",
+        "group": "1083000",
+        "active": false
+      },
+      {
+        "key": "1084000",
+        "group": "1084000",
+        "active": false
+      },
+      {
+        "key": "1085000",
+        "group": "1085000",
+        "active": false
+      },
+      {
+        "key": "1086000",
+        "group": "1086000",
+        "active": false
+      },
+      {
+        "key": "1087000",
+        "group": "1087000",
+        "active": false
+      },
+      {
+        "key": "1088000",
+        "group": "1088000",
+        "active": false
+      },
+      {
+        "key": "1089000",
+        "group": "1089000",
+        "active": false
+      },
+      {
+        "key": "1090000",
+        "group": "1090000",
+        "active": false
+      },
+      {
+        "key": "1091000",
+        "group": "1091000",
+        "active": false
+      },
+      {
+        "key": "1092000",
+        "group": "1092000",
+        "active": false
+      },
+      {
+        "key": "1093000",
+        "group": "1093000",
+        "active": false
+      },
+      {
+        "key": "1094000",
+        "group": "1094000",
+        "active": false
+      },
+      {
+        "key": "1095000",
+        "group": "1095000",
+        "active": false
+      },
+      {
+        "key": "1096000",
+        "group": "1096000",
+        "active": false
+      },
+      {
+        "key": "1097000",
+        "group": "1097000",
+        "active": false
+      },
+      {
+        "key": "1098000",
+        "group": "1098000",
+        "active": false
+      },
+      {
+        "key": "1099000",
+        "group": "1099000",
+        "active": false
+      },
+      {
+        "key": "1100000",
+        "group": "1100000",
+        "active": false
+      },
+      {
+        "key": "1101000",
+        "group": "1101000",
+        "active": false
+      },
+      {
+        "key": "1102000",
+        "group": "1102000",
+        "active": false
+      },
+      {
+        "key": "1103000",
+        "group": "1103000",
+        "active": false
+      },
+      {
+        "key": "1104000",
+        "group": "1104000",
+        "active": false
+      },
+      {
+        "key": "1105000",
+        "group": "1105000",
+        "active": false
+      },
+      {
+        "key": "1106000",
+        "group": "1106000",
+        "active": false
+      },
+      {
+        "key": "1107000",
+        "group": "1107000",
+        "active": false
+      },
+      {
+        "key": "1108000",
+        "group": "1108000",
+        "active": false
+      },
+      {
+        "key": "1109000",
+        "group": "1109000",
+        "active": false
+      },
+      {
+        "key": "1110000",
+        "group": "1110000",
+        "active": false
+      },
+      {
+        "key": "1111000",
+        "group": "1111000",
+        "active": false
+      },
+      {
+        "key": "1112000",
+        "group": "1112000",
+        "active": false
+      },
+      {
+        "key": "1113000",
+        "group": "1113000",
+        "active": false
+      },
+      {
+        "key": "1114000",
+        "group": "1114000",
+        "active": false
+      },
+      {
+        "key": "1115000",
+        "group": "1115000",
+        "active": false
+      },
+      {
+        "key": "1116000",
+        "group": "1116000",
+        "active": false
+      },
+      {
+        "key": "1117000",
+        "group": "1117000",
+        "active": false
+      },
+      {
+        "key": "1118000",
+        "group": "1118000",
+        "active": false
+      },
+      {
+        "key": "1119000",
+        "group": "1119000",
+        "active": false
+      }
+    ]
+  },
+  {
+    "name": "active-stays-active",
+    "messages": [
+      {
+        "timestamp": 1000000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1001000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1002000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1003000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1004000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1005000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1006000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1007000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1008000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1009000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1010000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1011000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1012000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1013000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1014000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1015000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1016000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1017000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1018000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1019000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1020000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1021000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1022000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1023000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1024000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1025000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1026000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1027000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1028000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1029000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1030000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1031000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1032000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1033000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1034000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1035000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1036000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1037000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1038000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1039000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1040000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1041000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1042000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1043000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1044000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1045000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1046000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1047000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1048000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1049000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1050000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1051000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1052000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1053000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1054000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1055000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1056000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1057000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1058000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1059000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1060000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1061000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1062000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1063000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1064000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1065000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1066000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1067000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1068000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1069000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1070000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1071000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1072000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1073000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1074000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1075000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1076000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1077000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1078000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1079000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1080000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1081000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1082000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1083000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1084000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1085000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1086000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1087000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1088000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1089000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1090000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1091000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1092000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1093000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1094000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1095000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1096000,
+        "text": "今晚一起完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1097000,
+        "text": "今晚一起完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1098000,
+        "text": "今晚一起完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1099000,
+        "text": "今晚一起完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "key": "1000000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1001000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1002000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1003000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1004000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1005000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1006000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1007000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1008000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1009000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1010000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1011000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1012000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1013000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1014000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1015000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1016000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1017000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1018000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1019000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1020000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1021000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1022000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1023000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1024000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1025000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1026000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1027000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1028000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1029000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1030000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1031000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1032000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1033000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1034000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1035000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1036000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1037000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1038000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1039000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1040000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1041000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1042000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1043000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1044000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1045000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1046000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1047000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1048000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1049000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1050000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1051000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1052000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1053000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1054000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1055000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1056000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1057000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1058000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1059000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1060000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1061000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1062000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1063000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1064000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1065000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1066000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1067000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1068000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1069000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1070000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1071000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1072000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1073000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1074000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1075000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1076000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1077000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1078000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1079000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1080000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1081000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1082000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1083000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1084000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1085000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1086000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1087000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1088000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1089000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1090000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1091000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1092000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1093000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1094000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1095000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1096000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1097000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1098000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1099000",
+        "group": "1000000",
+        "active": true
+      }
+    ]
+  },
+  {
+    "name": "sparse-never-active",
+    "messages": [
+      {
+        "timestamp": 1000000,
+        "text": "慢慢完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1010000,
+        "text": "慢慢完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1020000,
+        "text": "慢慢完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1030000,
+        "text": "慢慢完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1040000,
+        "text": "慢慢完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1050000,
+        "text": "慢慢完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1060000,
+        "text": "慢慢完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1070000,
+        "text": "慢慢完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1080000,
+        "text": "慢慢完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1090000,
+        "text": "慢慢完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1100000,
+        "text": "慢慢完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1110000,
+        "text": "慢慢完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1120000,
+        "text": "慢慢完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1130000,
+        "text": "慢慢完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1140000,
+        "text": "慢慢完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1150000,
+        "text": "慢慢完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1160000,
+        "text": "慢慢完成作品",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1170000,
+        "text": "慢慢完成作品",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1180000,
+        "text": "慢慢完成作品",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1190000,
+        "text": "慢慢完成作品",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "key": "1000000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1010000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1020000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1030000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1040000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1050000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1060000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1070000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1080000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1090000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1100000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1110000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1120000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1130000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1140000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1150000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1160000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1170000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1180000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1190000",
+        "group": "1000000",
+        "active": false
+      }
+    ]
+  },
+  {
+    "name": "window-boundary",
+    "messages": [
+      {
+        "timestamp": 1000000,
+        "text": "边界消息",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1000001,
+        "text": "边界消息",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1000002,
+        "text": "边界消息",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1000003,
+        "text": "边界消息",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1000004,
+        "text": "边界消息",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1000005,
+        "text": "边界消息",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1000006,
+        "text": "边界消息",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1060000,
+        "text": "边界消息",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "key": "1000000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1000001",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1000002",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1000003",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1000004",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1000005",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1000006",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1060000",
+        "group": "1000000",
+        "active": false
+      }
+    ]
+  },
+  {
+    "name": "long-similar",
+    "messages": [
+      {
+        "timestamp": 1000000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文开始",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1002000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文完成",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1004000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文开始",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1006000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文完成",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1008000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文开始",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1010000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文完成",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1012000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文开始",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1014000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文完成",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1016000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文开始",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1018000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文完成",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1020000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文开始",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1022000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文完成",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1024000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文开始",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1026000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文完成",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1028000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文开始",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1030000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文完成",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1032000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文开始",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1034000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文完成",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1036000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文开始",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1038000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文完成",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1040000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文开始",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1042000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文完成",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1044000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文开始",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1046000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文完成",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1048000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文开始",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1050000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文完成",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1052000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文开始",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1054000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文完成",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1056000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文开始",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1058000,
+        "text": "一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文一段用于验证相似消息分组三元字符匹配行为的长正文完成",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "key": "1000000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1002000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1004000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1006000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1008000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1010000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1012000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1014000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1016000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1018000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1020000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1022000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1024000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1026000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1028000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1030000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1032000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1034000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1036000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1038000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1040000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1042000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1044000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1046000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1048000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1050000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1052000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1054000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1056000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1058000",
+        "group": "1000000",
+        "active": true
+      }
+    ]
+  },
+  {
+    "name": "out-of-order",
+    "messages": [
+      {
+        "timestamp": 1000000,
+        "text": "逆序消息",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1001000,
+        "text": "逆序消息",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1002000,
+        "text": "逆序消息",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1003000,
+        "text": "逆序消息",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1004000,
+        "text": "逆序消息",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1005000,
+        "text": "逆序消息",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1006000,
+        "text": "逆序消息",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1007000,
+        "text": "逆序消息",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1006000,
+        "text": "逆序消息",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1005000,
+        "text": "逆序消息",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1004000,
+        "text": "逆序消息",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1003000,
+        "text": "逆序消息",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1002000,
+        "text": "逆序消息",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1001000,
+        "text": "逆序消息",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1000000,
+        "text": "逆序消息",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "key": "1000000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1001000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1002000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1003000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1004000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1005000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1006000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1007000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1006000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1005000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1004000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1003000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1002000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1001000",
+        "group": "1000000",
+        "active": true
+      },
+      {
+        "key": "1000000",
+        "group": "1000000",
+        "active": true
+      }
+    ]
+  },
+  {
+    "name": "forward-and-system",
+    "messages": [
+      {
+        "timestamp": 1000000,
+        "text": "不误折叠",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        },
+        "sender": {
+          "id": "relay"
+        }
+      },
+      {
+        "timestamp": 1001000,
+        "text": "不误折叠",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        },
+        "sender": {
+          "id": "relay"
+        }
+      },
+      {
+        "timestamp": 1002000,
+        "text": "不误折叠",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        },
+        "sender": {
+          "id": "relay"
+        }
+      },
+      {
+        "timestamp": 1003000,
+        "text": "不误折叠",
+        "user": "系统",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1004000,
+        "text": "不误折叠",
+        "user": "系统",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1005000,
+        "text": "不误折叠",
+        "user": "系统",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1006000,
+        "text": "不误折叠",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1007000,
+        "text": "不误折叠",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1008000,
+        "text": "不误折叠",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1009000,
+        "text": "不误折叠",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1010000,
+        "text": "不误折叠",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1011000,
+        "text": "不误折叠",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      }
+    ],
+    "expected": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      {
+        "key": "1006000",
+        "group": "1006000",
+        "active": false
+      },
+      {
+        "key": "1007000",
+        "group": "1006000",
+        "active": false
+      },
+      {
+        "key": "1008000",
+        "group": "1006000",
+        "active": false
+      },
+      {
+        "key": "1009000",
+        "group": "1006000",
+        "active": false
+      },
+      {
+        "key": "1010000",
+        "group": "1006000",
+        "active": false
+      },
+      {
+        "key": "1011000",
+        "group": "1006000",
+        "active": false
+      }
+    ]
+  },
+  {
+    "name": "utf16-short",
+    "messages": [
+      {
+        "timestamp": 1000000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷乙",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1001000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷甲",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1002000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷乙",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1003000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷甲",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1004000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷乙",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1005000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷甲",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1006000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷乙",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1007000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷甲",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1008000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷乙",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1009000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷甲",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1010000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷乙",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1011000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷甲",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1012000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷乙",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1013000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷甲",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1014000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷乙",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1015000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷甲",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      },
+      {
+        "timestamp": 1016000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷乙",
+        "user": "作者0",
+        "profile": {
+          "id": "u0"
+        }
+      },
+      {
+        "timestamp": 1017000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷甲",
+        "user": "作者1",
+        "profile": {
+          "id": "u1"
+        }
+      },
+      {
+        "timestamp": 1018000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷乙",
+        "user": "作者2",
+        "profile": {
+          "id": "u2"
+        }
+      },
+      {
+        "timestamp": 1019000,
+        "text": "𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷甲",
+        "user": "作者3",
+        "profile": {
+          "id": "u3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "key": "1000000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1001000",
+        "group": "1001000",
+        "active": false
+      },
+      {
+        "key": "1002000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1003000",
+        "group": "1001000",
+        "active": false
+      },
+      {
+        "key": "1004000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1005000",
+        "group": "1001000",
+        "active": false
+      },
+      {
+        "key": "1006000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1007000",
+        "group": "1001000",
+        "active": false
+      },
+      {
+        "key": "1008000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1009000",
+        "group": "1001000",
+        "active": false
+      },
+      {
+        "key": "1010000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1011000",
+        "group": "1001000",
+        "active": false
+      },
+      {
+        "key": "1012000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1013000",
+        "group": "1001000",
+        "active": false
+      },
+      {
+        "key": "1014000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1015000",
+        "group": "1001000",
+        "active": false
+      },
+      {
+        "key": "1016000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1017000",
+        "group": "1001000",
+        "active": false
+      },
+      {
+        "key": "1018000",
+        "group": "1000000",
+        "active": false
+      },
+      {
+        "key": "1019000",
+        "group": "1001000",
+        "active": false
+      }
+    ]
+  }
+]

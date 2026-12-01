@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"fmt"
 	"github.com/egoist/mygo/ui"
 	"testing"
 )
@@ -117,5 +118,39 @@ func TestInboxKeepsMainRecentWindow(t *testing.T) {
 	tt.Frame()
 	if resultCount(tt) != 0 {
 		t.Fatal("old unread reminder entered filtered window")
+	}
+}
+
+func BenchmarkFoldHistoryArrival(b *testing.B) {
+	for _, managed := range []bool{false, true} {
+		for _, repeated := range []bool{false, true} {
+			b.Run(fmt.Sprintf("managed=%t/repeated=%t", managed, repeated), func(b *testing.B) {
+				a := newDesktop()
+				defer a.shutdown()
+				rows := make([]message, 2000)
+				scope := "public:benchmark"
+				if managed {
+					scope = "managed:benchmark"
+				}
+				for i := range rows {
+					body := fmt.Sprintf("今晚完成第 %d 段作品", i)
+					if repeated {
+						body = "今晚一起完成作品"
+					}
+					timestamp := int64(1795000000000 + i*1000)
+					id := int(timestamp)
+					if managed {
+						id = i + 1
+						a.managedChat.messages = append(a.managedChat.messages, managedMessage{dmMessage: dmMessage{Seq: int64(id), Timestamp: timestamp}})
+					}
+					rows[i] = message{id: id, body: body, author: member{id: fmt.Sprint(i % 4)}}
+				}
+				b.ResetTimer()
+				for b.Loop() {
+					a.folds.signature = 0
+					a.prepareFolds(scope, rows)
+				}
+			})
+		}
 	}
 }

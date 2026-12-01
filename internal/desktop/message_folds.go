@@ -21,7 +21,7 @@ type messageFolds struct {
 }
 type repeatFold struct {
 	key, content string
-	first        int
+	first, units int
 	last         int64
 	ids          []int
 	actors       map[string]bool
@@ -188,9 +188,16 @@ func (a *desktop) prepareFolds(scope string, rows []message) {
 	if f.scope != scope {
 		*f = messageFolds{scope: scope, open: map[string]bool{}}
 	}
+	var timestamps map[int]int64
+	if strings.HasPrefix(scope, "managed:") {
+		timestamps = make(map[int]int64, len(a.managedChat.messages))
+		for _, m := range a.managedChat.messages {
+			timestamps[int(m.Seq)] = m.Timestamp
+		}
+	}
 	hash := fnv.New64a()
 	for _, m := range rows {
-		fmt.Fprintf(hash, "%d:%s:%s:%v;", m.id, m.author.id, m.body, m.sender != nil)
+		fmt.Fprintf(hash, "%d:%s:%s:%v:%v:%d;", m.id, m.author.id, m.body, m.sender != nil, m.system, timestamps[m.id])
 	}
 	signature := hash.Sum64()
 	if f.signature == signature {
@@ -200,7 +207,7 @@ func (a *desktop) prepareFolds(scope string, rows []message) {
 	f.groups = map[int]*repeatFold{}
 	groups := []*repeatFold{}
 	for _, m := range rows {
-		if m.system || m.id <= 0 || m.sender != nil || m.author.id == "" {
+		if m.system || m.id <= 0 || m.sender != nil || m.author.id == "" || f.groups[m.id] != nil {
 			continue
 		}
 		content := messageFingerprint(m.body)
@@ -208,39 +215,42 @@ func (a *desktop) prepareFolds(scope string, rows []message) {
 			continue
 		}
 		timestamp := int64(m.id)
-		if strings.HasPrefix(scope, "managed:") {
-			for _, entry := range a.managedChat.messages {
-				if entry.Seq == int64(m.id) {
-					timestamp = entry.Timestamp
-					break
-				}
-			}
+		if value, ok := timestamps[m.id]; ok {
+			timestamp = value
 		}
+		units := utf16Length(content)
 		var g *repeatFold
 		for i := len(groups) - 1; i >= 0; i-- {
 			v := groups[i]
-			if v.last > timestamp-60000 && v.last <= timestamp && similarMessages(v.content, content) {
+			if v.last > timestamp-60000 && v.last <= timestamp && (v.content == content || units >= 40 && v.units >= 40 && similarMessages(v.content, content)) {
 				g = v
 				break
 			}
 		}
 		if g == nil {
-			g = &repeatFold{key: fmt.Sprint("group:", m.id), content: content, first: m.id, actors: map[string]bool{}}
+			g = &repeatFold{key: fmt.Sprint("group:", m.id), content: content, first: m.id, units: units, actors: map[string]bool{}}
 			groups = append(groups, g)
 		}
 		g.last = timestamp
 		g.ids = append(g.ids, m.id)
-		g.rows = append(g.rows, message{id: int(timestamp), author: m.author})
 		g.actors[m.author.id] = true
-		actors := map[string]bool{}
-		count := 0
-		for _, v := range g.rows {
-			if int64(v.id) > timestamp-60000 {
-				count++
-				actors[v.author.id] = true
+		// Main keeps an activated group active. Once the threshold has been
+		// crossed, further arrivals need only update its visible count/actors.
+		if !g.active {
+			g.rows = append(g.rows, message{id: int(timestamp), author: m.author})
+			actors := map[string]bool{}
+			count := 0
+			for _, v := range g.rows {
+				if int64(v.id) > timestamp-60000 {
+					count++
+					actors[v.author.id] = true
+				}
+			}
+			g.active = count >= 8 && len(actors) >= 4
+			if g.active {
+				g.rows = nil
 			}
 		}
-		g.active = g.active || count >= 8 && len(actors) >= 4
 		f.groups[m.id] = g
 	}
 }
