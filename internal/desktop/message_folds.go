@@ -14,9 +14,10 @@ import (
 type messageFolds struct {
 	signature uint64
 
-	scope  string
-	open   map[string]bool
-	groups map[int]*repeatFold
+	scope       string
+	open        map[string]bool
+	groups      map[int]*repeatFold
+	visibleRows map[int]ui.Handle
 }
 type repeatFold struct {
 	key, content string
@@ -243,6 +244,27 @@ func (a *desktop) prepareFolds(scope string, rows []message) {
 		f.groups[m.id] = g
 	}
 }
+
+// Main leaves a newly active repeat cluster open while the reader is using
+// a control or selecting text in one of its messages. Query last frame's
+// stable row handles before hidden rows disappear from the native list.
+func (a *desktop) preserveFoldInteraction(c *ui.Context) {
+	for id, handle := range a.folds.visibleRows {
+		if g := a.folds.groups[id]; g != nil && g.active && handle.FocusWithin(c) {
+			a.folds.open[g.key] = true
+		}
+	}
+	clear(a.folds.visibleRows)
+}
+func (a *desktop) trackFoldInteraction(row ui.Element, id int) {
+	handle := ui.Local(row, "fold-focus", func() ui.Handle { return ui.Handle{} })
+	row.Bind(handle)
+	if a.folds.visibleRows == nil {
+		a.folds.visibleRows = map[int]ui.Handle{}
+	}
+	a.folds.visibleRows[id] = *handle
+}
+
 func (a *desktop) foldRow(c *ui.Context, id int, render func()) {
 	g := a.folds.groups[id]
 	if a.devFeatures || g == nil || !g.active {
@@ -259,7 +281,9 @@ func (a *desktop) foldRow(c *ui.Context, id int, render func()) {
 		} else {
 			label += "展开"
 		}
-		ui.Button(c, label).MinHeight(44).Padding(8, 4).Background(ui.Transparent).Border(0, ui.Transparent).FontSize(13).Margin(6, 12, 6, 56).OnClick(func() { a.folds.open[g.key] = !a.folds.open[g.key] })
+		ui.Column(c.Key("repeat-summary")).FillWidth().MinWidth(0).Margin(6, 12, 6, 56).Padding(0, 0, 0, 10).BorderWidth(0, 0, 0, 2).BorderColor(alpha(a.theme.Accent, .5)).Children(func() {
+			ui.Button(c, label).Expanded(a.folds.open[g.key]).AlignSelf(ui.Start).MaxWidthPercent(100).MinHeight(44).Padding(8, 4).Background(ui.Transparent).Border(0, ui.Transparent).Radius(a.radius(4)).FontSize(13).TextAlign(ui.Start).FocusRingColor(a.theme.Accent).FocusRingOffset(2).OnClick(func() { a.folds.open[g.key] = !a.folds.open[g.key] })
+		})
 	}
 	if a.folds.open[g.key] {
 		render()
@@ -284,7 +308,7 @@ func (a *desktop) foldedBody(c *ui.Context, id int, text string, render func()) 
 		label = reason + " · 收起"
 	}
 	ui.Column(c.Key(key)).FillWidth().MinWidth(0).Padding(0, 0, 0, 10).BorderWidth(0, 0, 0, 2).BorderColor(alpha(a.theme.Accent, .5)).Children(func() {
-		ui.ButtonBase(c).Label(label).MinHeight(44).FillWidth().Padding(8, 4).Radius(a.radius(4)).FocusRingColor(a.theme.Accent).OnClick(func() { a.folds.open[key] = !a.folds.open[key] }).Children(func() {
+		ui.ButtonBase(c).Label(label).Expanded(open).MinHeight(44).FillWidth().Padding(8, 4).Radius(a.radius(4)).FocusRingColor(a.theme.Accent).OnClick(func() { a.folds.open[key] = !a.folds.open[key] }).Children(func() {
 			prefix := "▸ "
 			if open {
 				prefix = "▾ "

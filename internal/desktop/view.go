@@ -67,6 +67,7 @@ drained:
 			scope = "managed:" + a.managedChat.room.ID
 		}
 		a.prepareFolds(scope, a.toolMessages())
+		a.preserveFoldInteraction(c)
 		a.foldsPreparedForView = true
 		defer func() { a.foldsPreparedForView = false }()
 	}

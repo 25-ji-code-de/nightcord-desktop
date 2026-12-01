@@ -43,6 +43,7 @@ func (a *desktop) messageRow(c *ui.Context, m message) {
 		avatarSize, avatarFont, nameSize, timeSize, headerGap = 32, 14, 14, 11, 6
 	}
 	row := ui.Row(c.Key(m.id)).Label(fmt.Sprintf("消息 %d", m.id)).TabStop(false).Padding(8, pad).Gap(12).AlignItems(ui.Start).Transition(hoverMotion(100))
+	a.trackFoldInteraction(row, m.id)
 	if a.toolJumpFocusID == m.id && a.panel == "chat" {
 		row.Focus(ui.FocusOptions{PreventScroll: true})
 		a.toolJumpFocusID = 0

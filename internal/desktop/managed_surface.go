@@ -127,6 +127,7 @@ func (a *desktop) mainManagedMessageRow(c *ui.Context, m managedMessage, canRepl
 	}
 	author := memberFor(m.Sender.serverUser())
 	row := ui.Row(c.Key(m.Seq)).Label(fmt.Sprintf("用户房消息 %d", m.Seq)).TabStop(false).FillWidth().Padding(8, pad).Gap(12).AlignItems(ui.Start).Transition(hoverMotion(100))
+	a.trackFoldInteraction(row, int(m.Seq))
 	if a.managedChat.reading.rows != nil {
 		a.managedChat.reading.rows[int(m.Seq)] = row.Bounds()
 	}
