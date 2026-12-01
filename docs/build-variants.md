@@ -1,0 +1,79 @@
+# 完整版与轻量版
+
+两版共用原生 UI、聊天／私信／用户房协议、通知、已读和本地媒体库。网页基准仍是 `main@b8d90c7`，差别仅在官方媒体资源的交付方式。
+
+| | 完整版（默认 embed） | 轻量版（lite） |
+| --- | --- | --- |
+| 官方图片与贴纸目录 | 随二进制内置，优先直接读取 | 不编入二进制，走原联网与缓存路径 |
+| 首次离线使用 | 已收录的表情、贴纸可选择和显示 | 没有官方内置图片或贴纸目录；已缓存／用户导入资源仍可使用 |
+| 表情名称与 Unicode 映射 | 保留 | 保留小型名称元数据，因此仍可插入原表情代码 |
+| 新官方资源 | 包中缺失的图片回退联网；目录需随包更新 | 目录联网获取、24 小时缓存、失败可用旧缓存 |
+| 适用场景 | 网络受限、需要首次离线预览 | 下载体积优先、可连接官方 CDN |
+| Windows 主程序 | `nightcord-desktop.exe` | `nightcord-desktop-lite.exe` |
+| Windows 发布包 | `nightcord-windows-amd64.zip` | `nightcord-windows-amd64-lite.zip` |
+
+离线选择／预览不表示消息能离线送达；两版发送给其他人都仍需聊天服务连接，发送的表情／贴纸代码和远程 URL 语义不变。轻量版离线且无缓存时可显示 Unicode／原文或加载失败状态，不会凭空得到官方图片。任意附件、自定义贴纸与未收录资源的联网规则保持原样。手动导入本地媒体库为独立功能，两版均保留。
+
+## 构建与打包
+
+不传标签仍是完整版；不需要 `-tags=embed`。轻量版使用 `-tags=lite`，对应文件没有任何官方资源 `go:embed` 指令，整个 `internal/desktop/assets/official/` 目录缺失时也能构建。查询内置图片返回未命中，查询内置目录返回不存在，随后进入共用的网络／缓存逻辑。
+
+```sh
+# Linux 或当前目标平台，直接 Go 构建
+# 完整版需要仓库内已有的固定资源包。
+python3 scripts/bundle-official-media.py --check
+go build -o build/nightcord-desktop ./cmd/nightcord
+
+# 轻量版不抓取、不校验，也不要求存在官方资源包。
+go build -tags=lite -o build/nightcord-desktop-lite ./cmd/nightcord
+
+# Windows 交叉构建（不含 Windows 图标生成、Opus DLL 打包）
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o build/nightcord-desktop.exe ./cmd/nightcord
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags=lite -o build/nightcord-desktop-lite.exe ./cmd/nightcord
+```
+
+Windows 完整发布流程包含图标、Opus、源码、许可证和包校验：
+
+```powershell
+# 默认完整版；可选 -RefreshOfficialMedia 显式更新固定官方资源。
+./scripts/build.ps1
+./scripts/release.ps1
+
+# 轻量版；不执行官方资源抓取／校验。
+./scripts/build.ps1 -Lite
+./scripts/release.ps1 -Lite
+```
+
+`-Lite` 与 `-RefreshOfficialMedia` 不能同时使用，避免误以为轻量版会携带新抓取的图片。完整版刷新继续要求干净的 `main@b8d90c7` 参考目录，拒绝 dev／错误 SHA。普通完整版构建只校验已提交资源，不强制联网刷新。
+
+Python 打包／包校验／源码重建脚本均接受 `--lite`；通常由上述 PowerShell 流程调用。轻量版对应源码归档 `nightcord-desktop-source-lite.zip` 不带大型官方 `media.zip`，保留清单和来源；可直接以 `-Lite` 重建。要从这份轻量源码构建完整版，须先按固定参考重新抓取官方资源。默认完整版源码归档保留图片包，仍可离线重建。两版输出名称不同，不互相覆盖。
+
+CI 使用 embed／lite 两个独立任务，分别构建、测试、打包和验证源码重建。发布脚本的输出保持默认名称兼容，轻量版追加 `-lite`。
+
+## 验证与体积
+
+```sh
+python3 scripts/test-package.py
+go test ./internal/desktop -run '^TestOfficial|^TestQuotedEmoji|^TestStickerCatalog' -count=1
+go test -tags=lite ./internal/desktop -run '^TestOfficial|^TestQuotedEmoji|^TestStickerCatalog' -count=1
+go test ./... -timeout=35m -count=1
+go test -tags=lite ./... -timeout=35m -count=1
+go test -race ./... -timeout=35m -count=1
+go test -tags=lite -race ./... -timeout=35m -count=1
+```
+
+完整版检查完整哈希覆盖与图片解码、禁网选择器和原图；轻量版检查无内置资源的安全返回、无缓存断网失败、本机 HTTP 目录／图片加载、消息协议不变及目录缓存。测试默认禁止公共 HTTP 请求，不连接生产账号。包布局测试使用临时虚构主程序／编解码器文件，只校验名称、哈希与源码归档，不执行这些文件。
+
+当前 Linux 环境验证两版主程序、Windows 主程序与 Windows 测试程序交叉编译；Windows PowerShell 发布及 ZIP 启动验收交由对应 CI／实机，不能以交叉编译替代。托盘、真实系统通知、Windows 输入法／DPI 和媒体设备仍待实机验收。具体产物字节数、完整竞态耗时及剩余视觉／长历史差距见 [PROGRESS.md](../PROGRESS.md) 第 32 轮和[核对报告](latest-web-audit.md)。
+
+
+本轮 `47a22b9` 使用 Go 1.27.4、amd64、`CGO_ENABLED=0` 直接构建，未使用 `-s -w`；字节数不含 Opus DLL、源码或 ZIP 打包开销：
+
+| 平台／版本 | 实际字节数 | MiB |
+| --- | ---: | ---: |
+| `nightcord-desktop-linux` | 94,005,672 | 89.65 |
+| `nightcord-desktop.exe` | 95,327,744 | 90.91 |
+| `nightcord-desktop-lite-linux` | 35,011,317 | 33.39 |
+| `nightcord-desktop-lite.exe` | 36,342,272 | 34.66 |
+
+Windows 轻量版减少 58,985,472 字节，约 61.88%；Linux 减少 58,994,355 字节，约 62.76%。完整图片包保持不变，此差值来自编译时排除官方图片、目录与 manifest。构建指令和 SHA256 保存在 `.qa/round32/build-results.json`。

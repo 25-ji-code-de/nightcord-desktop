@@ -388,3 +388,21 @@ go test -race -json ./... -timeout=35m -count=1
 本轮完整测试默认有 11 项显式跳过：5 项需另行启动 Miniflare 的集成夹具、4 项需显式启用的旧截图捕获、1 项缓存子进程入口、1 项真实 CDN 只读检查；不把跳过当作通过，也不启用真实 CDN 测试。普通软件截图、离线完整资源解码和本机协议夹具仍正常执行。
 
 最终代码 `099c8bd`：普通全量 1,105 pass／11 skip／0 fail，包耗时 81.868s、命令总耗时 83.057s；完整竞态同样 1,105 pass／11 skip／0 fail、无数据竞态，包耗时 799.857s、命令总耗时 813.291s（13 分 33.291 秒），退出码 0。所有启动事件均有完成事件；原始日志 `.qa/round31/{full,race}.jsonl` 和 `validated-results.json`。Linux／Windows 主程序、Windows 测试交叉构建、`go vet` 通过。初次普通全量的旧引用表情测试把网络占位图当作绘制证据，已改为禁网验证内置原图与复制语义后重跑；失败记录 `first-full.jsonl` 保留，不计通过。
+
+
+## 第 32 轮：embed／lite 双版本
+
+两版分别执行全量普通测试及 `go test -race ./... -timeout=35m -count=1`，lite 增加 `-tags=lite`。专项测试包含 `TestOfficial*`、`TestQuotedEmoji*`、`TestStickerCatalog*`；默认 HTTP transport 限制为 loopback，真实 CDN 检查仍须显式启用，本轮没有启用。`python3 scripts/test-package.py` 使用临时虚构文件检查发布命名、哈希和 lite 源码归档不含官方 ZIP。
+
+另在临时源码副本删除整个 `assets/official` 目录，验证 lite 的 Linux／Windows 构建及专项仍成功，默认完整版明确拒绝缺资源构建。两版构建／测试命令和限制见[构建版本说明](build-variants.md)，本轮原始结果位于 `.qa/round32`，最终数字见 PROGRESS；Windows PowerShell／完整 ZIP 启动与真实设备未在本 Linux 环境执行。
+
+第 32 轮最终验证（`47a22b9`）：
+
+| 版本／验证 | 通过／跳过／失败 | 包耗时 | 命令总耗时 |
+| --- | --- | ---: | ---: |
+| 完整版普通全量 | 1105／11／0 | 106.954s | 108.313s |
+| 完整版完整竞态 | 1105／11／0 | 855.639s | 870.158s |
+| 轻量版普通全量 | 1105／11／0 | 105.627s | 106.817s |
+| 轻量版完整竞态 | 1105／11／0 | 834.741s | 848.492s |
+
+两版完整竞态均使用 35 分钟超时，退出码 0、无数据竞态、所有启动用例均完成。Linux／Windows 主程序、Windows 测试交叉构建及两版 `go vet` 通过；lite 在整个官方资源目录不存在时仍构建和专项测试通过。Windows 主程序为完整版 95,327,744 字节、轻量版 36,342,272 字节，减少约 61.88%；详细产物、命令和未验收范围见构建版本说明与 PROGRESS。跳过项不计通过，也不把软件验证当作实机验收。

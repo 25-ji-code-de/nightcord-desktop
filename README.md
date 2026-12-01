@@ -15,6 +15,8 @@ Native Windows client for Nightcord, built with Go and MyGo.
 
 **当前为开发预览，尚未达到完整 1:1。** 当前以线上 `main@b8d90c7` 为界面基准，提供公共聊天、房间大厅与用户房、任务、表情／贴纸、SEKAI Pass 登录和基础语音；动态媒体、部分动效、语音质量及生产功能验证仍在推进，见[路线图](docs/roadmap.md)与[本轮进度](PROGRESS.md)。
 
+提供默认**完整版**与 **lite 轻量版**：完整版内置官方图片和贴纸目录，首次离线可用；轻量版使用联网／缓存路径，体积更小，两版 UI 与发送协议相同。轻量构建使用 `go build -tags=lite` 或 `./scripts/build.ps1 -Lite`，产物带 `-lite` 后缀。适用场景、打包命令和验证范围见[构建版本说明](docs/build-variants.md)。
+
 ## 🚀 快速开始
 
 支持 Windows x64。发布后可从 [Releases](https://github.com/25-ji-code-de/nightcord-desktop/releases) 获取便携包；解压后运行 `nightcord-desktop.exe`，将 `opus.dll` 保留在同一目录。内置登录和网页浏览需要 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
@@ -30,7 +32,7 @@ Native Windows client for Nightcord, built with Go and MyGo.
 - 公共房记住阅读位置，提供返回旧锚点、新消息数量和跳到最新消息；窄窗设置先展示分类列表，返回与 Escape 分层关闭。
 - 大厅支持游客公开目录、官方频道和我的房间；用户房提供显示规则确认、独立任务、搜索和收件箱，详情见[账号与房间](docs/account-features.md)。
 - 支持访客和 SEKAI Pass。授权采用 PKCE 与应用协议回调，不监听固定 TCP 端口；凭据由 Windows DPAPI 加密保存并在启动时恢复。
-- 网页链接默认在独立内置浏览器打开，可切换到系统浏览器。官方表情与贴纸的目录和图片随二进制内置，首次离线即可选择和显示；未收录的新资源才回退联网。另有按用户与服务器隔离的本地媒体库，可离线使用已有代码、导入图片、分组、更新和删除。导入图片只有明确上传后才分享给其他人，见[本地数据](docs/data-storage.md)。
+- 网页链接默认在独立内置浏览器打开，可切换到系统浏览器。默认完整版的官方表情与贴纸目录和图片随二进制内置，首次离线即可选择和显示；未收录的新资源才回退联网。轻量版不内置官方资源，使用原联网与缓存路径。另有按用户与服务器隔离的本地媒体库，可离线使用已有代码、导入图片、分组、更新和删除。导入图片只有明确上传后才分享给其他人，见[本地数据](docs/data-storage.md)。
 - 公共房图片支持列表内 GIF／APNG／WebP 播放，查看器支持首帧预览、原尺寸、旋转和缩放，遵循系统减少动画设置。详见[媒体与附件](docs/media-uploads.md)。
 - WAV／MP3 附件提供独立音频卡片：播放、暂停、重播、进度定位与取消下载。Windows 使用 WASAPI，实体设备验收仍待进行。
 - 语音使用 Pion WebRTC、Windows WinMM 和 Opus，加入后默认关闭麦克风；标题栏提供状态、人数和快捷麦克风，面板显示实际音频活动与本人标记，支持取消接通、通话计时、恢复原收听音量与键盘焦点往返。
