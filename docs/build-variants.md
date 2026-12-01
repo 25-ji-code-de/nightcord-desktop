@@ -64,18 +64,18 @@ go test -tags=lite -race ./... -timeout=35m -count=1
 
 完整版检查完整哈希覆盖与图片解码、禁网选择器和原图；轻量版检查无内置资源的安全返回、无缓存断网失败、本机 HTTP 目录／图片加载、消息协议不变及目录缓存。测试默认禁止公共 HTTP 请求，不连接生产账号。包布局测试使用临时虚构主程序／编解码器文件，只校验名称、哈希与源码归档，不执行这些文件。
 
-当前 Linux 环境验证两版主程序、Windows 主程序与 Windows 测试程序交叉编译；Windows PowerShell 发布及 ZIP 启动验收交由对应 CI／实机，不能以交叉编译替代。托盘、真实系统通知、Windows 输入法／DPI 和媒体设备仍待实机验收。具体产物字节数、完整竞态耗时及剩余视觉／长历史差距见 [PROGRESS.md](../PROGRESS.md) 第 33 轮和[核对报告](latest-web-audit.md)。
+当前 Linux 环境验证两版主程序、Windows 主程序与 Windows 测试程序交叉编译；Windows PowerShell 发布及 ZIP 启动验收交由对应 CI／实机，不能以交叉编译替代。托盘、真实系统通知、Windows 输入法／DPI 和媒体设备仍待实机验收。具体产物字节数、完整竞态耗时及剩余视觉／长历史差距见 [PROGRESS.md](../PROGRESS.md) 第 34 轮和[核对报告](latest-web-audit.md)。
 
 
-第 33 轮 `1df3e79` 使用 Go 1.27.4、amd64、`CGO_ENABLED=0` 直接构建，未使用 `-s -w`；字节数不含 Opus DLL、源码或 ZIP 打包开销：
+第 34 轮 `7a3c3af` 使用 Go 1.27.4、amd64、`CGO_ENABLED=0` 直接构建，未使用 `-s -w`；字节数不含 Opus DLL、源码或 ZIP 打包开销：
 
 | 平台／版本 | 实际字节数 | MiB |
 | --- | ---: | ---: |
-| `nightcord-desktop-linux` | 94,375,926 | 90.00 |
-| `nightcord-desktop.exe` | 95,699,456 | 91.27 |
-| `nightcord-desktop-lite-linux` | 35,381,883 | 33.74 |
-| `nightcord-desktop-lite.exe` | 36,709,888 | 35.01 |
+| `nightcord-desktop-linux` | 94,404,709 | 90.03 |
+| `nightcord-desktop.exe` | 95,729,664 | 91.29 |
+| `nightcord-desktop-lite-linux` | 35,415,906 | 33.78 |
+| `nightcord-desktop-lite.exe` | 36,742,144 | 35.04 |
 
-Windows 轻量版减少 58,989,568 字节，约 61.64%；Linux 减少 58,994,043 字节，约 62.51%。完整图片包保持不变，此差值来自编译时排除官方图片、目录与 manifest。构建指令和 SHA256 保存在 `.qa/round33/build-results.json`，前轮体积保留于 PROGRESS 历史记录。
+Windows 轻量版减少 58,987,520 字节，约 61.62%；Linux 减少 58,988,803 字节，约 62.49%。完整图片包保持不变，此差值来自编译时排除官方图片、目录与 manifest。构建指令和 SHA256 保存在 `.qa/round34/build-results.json`，前轮体积保留于 PROGRESS 历史记录。
 
 UI 基准已更新至 `main@acaddf5`；官方图片仍保持原抓取来源，manifest 另外记录新基准兼容核查。两版构建方式不变。

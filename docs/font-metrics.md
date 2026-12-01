@@ -4,7 +4,7 @@
 
 ## 当前 Linux 样本
 
-测量于 2026-12-01，MyGo 0.10.0、Go 1.27.4、当前环境的 Pango／系统 Chromium。网页加载固定 main 的实际 `index.html` 和 CSS，关闭生产启动脚本、Service Worker，拦截外部请求。在 240px 宽的 `.tool-message-meta` 中放置 `strong`，使用原样 14px／600 字重／1.4 行高；原生通过应用的字体候选链和 `ui.ShapeText` 测量相同文字、字重、行高与宽度。这是隔离的文字排版样本，另有完整工具页截图支持行高差异，不等同整页差分。
+测量于 2026-12-01，MyGo 0.10.0、Go 1.27.4、当前环境的 Pango；`/usr/bin/chromium --version` 报告 Google Chrome 144.0.7559.132。网页加载固定 main 的实际 `index.html` 和 CSS，关闭生产启动脚本、Service Worker，拦截外部请求。在 240px 宽的 `.tool-message-meta` 中放置 `strong`，使用原样 14px／600 字重／1.4 行高；原生通过应用的字体候选链和 `ui.ShapeText` 测量相同文字、字重、行高与宽度。这是隔离的文字排版样本，另有完整工具页截图支持行高差异，不等同整页差分。
 
 | 文字 | 网页宽／高（px） | 原生宽／高（DIP） | 观察 |
 | --- | ---: | ---: | --- |
@@ -33,5 +33,5 @@ MyGo 的 `internal/text/layout.go` 先按 `Font.LineHeight × Size` 计算目标
 
 - `scripts/capture-tools.mjs` 保存真实 main 工具行、作者、时间、正文的矩形、字体及行高；原生 `TestToolVisualLayoutAndKeyboard` 在设置绝对路径的 `NIGHTCORD_CAPTURE_DIR` 时保存对应矩形。
 - `scripts/capture-help-main.mjs` 保存实际帮助表格、段落、行内代码与列表的尺寸和字体；`TestLatestHelpTopicsSearchLinksAndReset`／`TestHelpInlineTypographyAndSelection` 验证原生几何和选择复制。
-- 第 34 轮最终 embed／lite 各 46 张软件截图逐文件 SHA256 一致，只证明两版在这些夹具中的画面相同。浏览器与原生、不同操作系统之间仍有本页列明的差异。
+- 第 34 轮最终 embed／lite 各 47 张软件截图逐文件 SHA256 一致，只证明两版在这些夹具中的画面相同。浏览器与原生、不同操作系统之间仍有本页列明的差异。
 - 所有测量只使用离线页面和虚构文字，没有生产账号、真实通知或媒体设备操作。完整构建／测试结果见 [PROGRESS](../PROGRESS.md)，当前剩余差距见[核对报告](latest-web-audit.md)。

@@ -8,7 +8,9 @@
 ./scripts/go.ps1 fmt ./...
 ./scripts/go.ps1 vet ./...
 ./scripts/go.ps1 test ./...
-./scripts/go.ps1 test -race ./... -timeout=20m
+./scripts/go.ps1 test -race ./... -timeout=35m
+./scripts/go.ps1 test -tags=lite ./... -timeout=35m -count=1
+./scripts/go.ps1 test -tags=lite -race ./... -timeout=35m -count=1
 python scripts/check-source.py
 ```
 
@@ -40,7 +42,7 @@ Remove-Item Env:NIGHTCORD_AUTH_BROWSER_PROBE
 
 ## 网页对照
 
-需要 Node.js、独立安装的 Playwright，以及完整上游网页检出。默认读取 `.qa/web-main`；所有截图脚本校验完整提交为线上 `main@336554a76c3f32c6fd1b74778d6e1bd52f88ce4b` 且已跟踪源码无修改。`NIGHTCORD_WEB_SOURCE` 可指定同一提交的独立检出，不接受 dev 工作区；不借用上游的 node_modules。先执行 `git -C ../nightcord-work worktree add --detach ../nightcord-desktop/.qa/web-main 336554a` 建立本地快照。
+需要 Node.js、独立安装的 Playwright，以及完整上游网页检出。当前统一基准为线上 `main@acaddf56f8d8cea00ca96253a080f7d7258f2386`，默认读取 `.qa/web-main`；所有截图脚本校验完整 SHA、main／detached 分支和干净工作区，包括未跟踪文件。`NIGHTCORD_WEB_SOURCE` 可指定同一提交的独立检出；同 SHA 的 dev 也不接受，不借用上游的 node_modules。首次可执行 `git -C ../nightcord-work worktree add --detach ../nightcord-desktop/.qa/web-main acaddf5` 建立本地快照；不要覆盖已有未保存的参考目录。下文有轮次标识的旧基准／结果为历史证据，当前命令以本节及文末为准。
 
 ```powershell
 npm ci --prefix scripts
@@ -122,7 +124,7 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/tools/native" go test ./internal/desktop -run Te
 python scripts/compare-screenshots.py --root .qa/tools
 ```
 
-测试通过真实 Tab／Enter 操作筛选、帮助折叠和搜索结果，检查 Escape 返回后保留草稿与输入焦点，并覆盖减少动画。宽窗口收件箱筛选同行排列，窄窗口自动换行保证可达；网页版同宽度部分筛选溢出，因此保留这项适配差异。帮助文案按 main 公共功能调整，私信为暂未开放，包含用户房，不开放独立动态页。
+测试通过真实 Tab／Enter 操作筛选、帮助折叠和搜索结果，检查 Escape 返回后保留草稿与输入焦点，并覆盖减少动画。宽窗口收件箱筛选同行排列，窄窗口自动换行保证可达；网页版同宽度部分筛选溢出，因此保留这项适配差异。帮助文案使用当前 main 的 9 主题／50 篇文章；私信按运行时模式开放，包含用户房，不开放独立动态页。
 
 分页专项使用 105 条本地消息，验证 50／100／105 条边界、加载按钮消失、筛选／房间／身份切换重置、刷新保留展开数量，以及新消息挤出焦点行后的恢复。通过 Tab 滚动到加载按钮，Enter 加载后核对新增第一条及其可视位置；搜索跳转不清除未读，收件箱跳转标为已读，返回原消息后焦点落在消息行，继续 Tab 进入该消息的操作。未读筛选移除末行会定位补入的下一条，空结果继续恢复到筛选入口。
 
@@ -228,7 +230,7 @@ Remove-Item Env:NIGHTCORD_AUDIO_PROBE
 
 ## 指定最新版复核
 
-第 23 轮 dev 对照已撤销；唯一有效基准为线上 `main@336554a`。`capture-navigation.mjs` 检查真实默认 classic，覆盖 classic/current 两种成员栏，断言大厅可见、尚未初始化私信管理器时的占位禁用、没有消息／动态页签，并将欢迎提示添加到聊天。普通应用构造器启用用户房和私信服务；运行后的 DM 模式由 `capture-dm.mjs` 对照，不能用初始 HTML 占位判断功能关闭。
+第 23 轮 dev 对照已撤销；以下第 25–29 轮记录使用当时线上 `main@336554a`，当前基准见本文开头。`capture-navigation.mjs` 检查真实默认 classic，覆盖 classic/current 两种成员栏，断言大厅可见、尚未初始化私信管理器时的占位禁用、没有消息／动态页签，并将欢迎提示添加到聊天。普通应用构造器启用用户房和私信服务；运行后的 DM 模式由 `capture-dm.mjs` 对照，不能用初始 HTML 占位判断功能关闭。
 
 ```sh
 NIGHTCORD_WEB_OUT=.qa/round25/web node scripts/capture-navigation.mjs
@@ -245,7 +247,7 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round25/native" go test ./internal/desktop -run 
 
 ## 第 26 轮私信恢复
 
-基准仍为 `main@336554a`，实际调用 `DirectMessageView.render()` 核查 on／read-only／off 模式。`dm_surface_test.go` 覆盖匿名能力、动态入口、宽窄布局、请求／隐藏／只读状态和保留用户房连接；`dm_main_flow_test.go` 使用本机 HTTP 服务验证请求拒绝与重新允许、带回复发送、已读、历史分页、拒收及隐藏／恢复，并验证后台提醒、修订去重与作用域。原有协议身份、取消、重试与 WebSocket 测试继续执行。
+第 26 轮使用当时基准 `main@336554a`，实际调用 `DirectMessageView.render()` 核查 on／read-only／off 模式。`dm_surface_test.go` 覆盖匿名能力、动态入口、宽窄布局、请求／隐藏／只读状态和保留用户房连接；`dm_main_flow_test.go` 使用本机 HTTP 服务验证请求拒绝与重新允许、带回复发送、已读、历史分页、拒收及隐藏／恢复，并验证后台提醒、修订去重与作用域。原有协议身份、取消、重试与 WebSocket 测试继续执行。
 
 ```sh
 NIGHTCORD_WEB_OUT=.qa/round26/web node scripts/capture-dm.mjs
@@ -268,7 +270,7 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round27/native" go test ./internal/desktop -run 
 python3 scripts/compare-screenshots.py --root .qa/round27
 ```
 
-所有网页参考仍严格校验 main@336554a；截图不是全像素一致的自动判定。公共 CDN 图像也被网页脚本拦截，缺图区域不参与人工图片一致性判断。
+当时网页参考严格校验 main@336554a，现有脚本统一校验本文开头的 acaddf5；截图不是全像素一致的自动判定。公共 CDN 图像也被网页脚本拦截，缺图区域不参与人工图片一致性判断。
 
 若未安装 Playwright 对应浏览器，可在命令前设置 `NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium` 使用本机已安装的 Chromium。
 
@@ -334,13 +336,13 @@ go test ./internal/desktop -run 'Test.*Spacing|Test.*Reply.*Oracle|TestMainNotic
 
 查看器和头像捕获需要先生成本机 PNG：先运行 `TestImageViewerMainLayoutAndCapture` 或 `TestProfileAvatarMainCapture` 并设置 `NIGHTCORD_CAPTURE_DIR`，再运行相应 `capture-image-viewer.mjs`／`capture-profile-avatars.mjs`；输出的网页目录必须与原生目录同级。夹具图片不包含真实用户素材。
 
-完整竞态在软件绘制大量窗口时可能超过 Go 默认 10 分钟，应设置 `-timeout=20m`。本轮完整竞态覆盖到 `b29a6c0` 的 1,048 个测试及子用例，之后私信选中、错误布局和提醒刷新使用相应专项竞态及最终全量普通测试验证；不将中途停止的旧修订运行或默认超时记为通过。Windows 主程序与测试程序为交叉编译验证，不能替代 Windows／DPI／输入法或媒体设备验收。
+第 29 轮当时完整竞态使用 `-timeout=20m`；当前两版完整竞态一律使用 `-timeout=35m`。当时完整竞态覆盖到 `b29a6c0` 的 1,048 个测试及子用例，之后私信选中、错误布局和提醒刷新使用相应专项竞态及最终全量普通测试验证；不将中途停止的旧修订运行或默认超时记为通过。Windows 主程序与测试程序为交叉编译验证，不能替代 Windows／DPI／输入法或媒体设备验收。
 
 参考校验以固定完整提交和干净源码为准；远端 `origin/main` 在 fetch 后前进不会改变基准，也不会阻止旧固定提交的复现。若要改用新基准，必须显式更新校验和核对报告，本轮没有这样做。
 
 ## 第 30 轮：最新 main、后台与本地媒体
 
-当前参考更新为 `main@b8d90c7055f7a7c58c3bb8e8db2ccec4869a0767`。上文 `336554a` 的第 29 轮命令／结果是历史记录；现有捕获与生成脚本现在验证新基准。
+第 30 轮参考更新为当时的 `main@b8d90c7055f7a7c58c3bb8e8db2ccec4869a0767`。上文 `336554a` 的第 29 轮命令／结果是历史记录；现有捕获与生成脚本现在验证新基准。
 
 ```sh
 node scripts/generate-message-policy.mjs
@@ -368,7 +370,7 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o .qa/round30/desktop.test.e
 
 ## 第 31 轮：内置官方表情与贴纸（2026-12-01）
 
-网页基准仍固定 `main@b8d90c7`。构建和发布脚本默认先离线校验已提交资源包；更新资源时显式指定 `-RefreshOfficialMedia`，或先运行下列刷新命令。刷新要求原有完整 SHA／main 分支／干净参考保护通过，不切换到 dev。发布不依赖运行时下载或用户已用过的缓存。
+第 31 轮当时的网页基准为 `main@b8d90c7`；当前资源兼容性与脚本基准为 acaddf5。构建和发布脚本默认先离线校验已提交资源包；更新资源时显式指定 `-RefreshOfficialMedia`，或先运行下列刷新命令。刷新要求原有完整 SHA／main 分支／干净参考保护通过，不切换到 dev。发布不依赖运行时下载或用户已用过的缓存。
 
 ```sh
 # 仅维护资源包时访问公开 CDN；不使用账号、Cookie 或授权头。
@@ -424,3 +426,46 @@ go test -race -json ./... -timeout=35m -count=1
 | 轻量版完整竞态 | 1114／11／0 | 826.163s | 827.444s |
 
 两版退出码均为 0，所有 run 均完成，无数据竞态；之前 SIGTERM 中断和缓存污染失败不计通过。详细中断说明、跳过原因与实机／视觉缺口见 PROGRESS 第 33 轮。
+
+
+## 第 34 轮：帮助、工具与长历史
+
+本轮继续使用 acaddf5，没有变更网页快照或官方媒体资源。最终代码为 `7a3c3af`；阶段顺序、失败定位和每组两版竞态结果见 PROGRESS 第 34 轮。新增网页捕获使用真实 main 入口及本机虚构状态，拦截外网并禁用 Service Worker：
+
+```sh
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round34/help-web node scripts/capture-help-main.mjs
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round34/tools-web node scripts/capture-tools.mjs
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round34/palettes-web node scripts/capture-tool-palettes.mjs
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round34/history-web node scripts/capture-history-main.mjs
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round34/fold-web node scripts/capture-fold-focus.mjs
+node scripts/generate-fold-groups.mjs
+```
+
+系统 Chromium 路径按环境调整。`generate-fold-groups.mjs` 在隔离的 Node VM 运行固定 main 的原始函数，生成 8 组分组 oracle，不连接聊天服务。来源保护仍拒绝 dev、错误 SHA、脏文件和未跟踪文件；现有离线导出 136 个文件哈希及 128 个真实入口资源再次核对一致。
+
+```sh
+# 两版均执行；lite 在 go test 后添加 -tags=lite。捕获路径必须为绝对路径。
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round34/native" go test ./internal/desktop -run '^TestToolPaletteFocusAndStatus|^TestHelpInlineTypographyAndSelection|^TestLatestHelpTopicsSearchLinksAndReset|^TestPublicHistoryPreservesViewportAndEditing|^TestRepeatedFoldRetainsActiveMessage|^TestManagedRepeatedFoldRetainsFocusAndResetsRoom|^TestPublicHistoryCatchUpRetryKeepsDirection$' -count=1
+go test ./internal/desktop -run '^TestMessageFrame|^TestMainInbox|^TestPublicHistory|^TestFold|^TestManagedFold' -count=1
+go test ./internal/desktop -run '^$' -bench 'BenchmarkToolHistoryFrame|BenchmarkFoldHistoryArrival' -benchmem -count=1
+```
+
+回归使用真实点击、键盘、选择复制与滚轮，验证帮助代码／表格选择、引用留白、三主题颜色及状态播报；2,000 条收件箱边界、全部已读窗口和帧缓存作用域；重复／100／1,200 条补页、连续 12 页、输入选区、底部跟随；相似消息折叠保留正在操作的内容、用户房切换清理，以及修订时间戳／系统分类后的缓存失效。`TestPublicHistoryCatchUpRetryKeepsDirection` 通过本机 WebSocket 首次失败、点击重试、成功补齐，验证错误恢复后不丢 forward 游标、不改草稿或未读；对应网页脚本也验证 syncing 清除后的可点击状态。原生两版最终各 47 张截图逐文件 SHA256 完全一致；这只证明这些夹具的两版画面一致，不能代表和网页完全一致。
+
+网页有 45 组对应场景（帮助 12、工具配色 24、补页 6、折叠 3），另有原生用户房折叠；工具既有多尺寸截图也刷新。折叠场景侧栏、日期与选择范围夹具有差别，不用整窗差分推断像素通过。原生帮助表格自然行高仍约 0.5px／行有差别，工具作者行 main 19.6px／当前 Linux MyGo 22px，四条结果累计约 8px；跨不可见消息选择、长时历史与 Windows／DPI／输入法仍未实机验收。
+
+最终四组完整验证使用 `-timeout=35m -count=1`，两版分别隔离持久缓存、保留 Go 编译缓存；独立计时进程记录真实退出码。只有完整退出、所有 run 均有 pass／skip、包 PASS、零 fail／无竞态警告的运行才记通过，完整数值见 PROGRESS；早期 stage1／stage2 中止及夹具错误日志仍保留在 `.qa/round34`，不合并进最终结果。
+
+修正前 `148b59a` 的四组完整通过记录单独保存在 `.qa/round34/before-retry/`；第八组修复补齐失败重试后，最终四组完整矩阵从 `7a3c3af` 重新运行，不混用前后结果。
+
+最终四组完整验证统一基于代码提交 `7a3c3af7894ace9d068053c11298eeca18db692e`，使用 `-timeout=35m -count=1`，竞态另加 `-race`、lite 加 `-tags=lite`。计时包含命令启动／编译开销，测试包耗时单列；部分验证并行，不用来比较两版速度。
+
+| 版本／验证 | 通过／跳过／失败 | 包耗时 | 命令总耗时 |
+| --- | --- | ---: | ---: |
+| 完整版普通全量 | 1157／11／0 | 112.283s | 122.500s |
+| 完整版完整竞态 | 1157／11／0 | 959.256s | 968.151s |
+| 轻量版普通全量 | 1157／11／0 | 113.341s | 122.524s |
+| 轻量版完整竞态 | 1157／11／0 | 934.110s | 942.334s |
+
+
+四组退出码均为 0、所有用例完成、零失败／无数据竞态；完整构建、实机边界及仓库收尾见 PROGRESS 第 34 轮。
