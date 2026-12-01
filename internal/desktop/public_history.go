@@ -125,20 +125,31 @@ func (a *desktop) acceptPublicHistory(e serverEvent) {
 		rows = append(append([]serverEvent{}, rows...), h.buffer...)
 		h.buffer = nil
 	}
+	// Ordinary 100-row pages are anchored directly by MyGo's keyed list.
+	// Capture a fallback for a batch of many pages before the next frame;
+	// MyGo bounds its nearby-key lookup, so a very large shift needs a jump.
 	anchor := readingBookmark{}
-	if !a.list.AtEnd() {
-		a.captureReading()
-		anchor = a.reading.current
+	first, _ := a.list.Visible()
+	if !a.list.AtEnd() && a.reading.pending.ID == 0 {
+		for _, m := range a.messages {
+			row, ok := a.reading.rows[m.id]
+			if ok && !m.system && row.H > 0 && row.Y+row.H > a.reading.bounds.Y && row.Y < a.reading.bounds.Y+a.reading.bounds.H {
+				anchor = readingBookmark{ID: m.id, Offset: row.Y - a.reading.bounds.Y}
+				break
+			}
+		}
 	}
 	seen := map[int]bool{}
 	for _, m := range a.messages {
 		seen[m.id] = true
 	}
+	added := false
 	for _, e := range rows {
 		if e.Timestamp <= 0 || seen[int(e.Timestamp)] || e.Name == "系统" || e.User.Name == "系统" {
 			continue
 		}
 		seen[int(e.Timestamp)] = true
+		added = true
 		user := e.User
 		if user.Name == "" {
 			user.Name = e.Name
@@ -153,9 +164,23 @@ func (a *desktop) acceptPublicHistory(e serverEvent) {
 			a.client.mu.Unlock()
 		}
 	}
+	if !added {
+		return
+	}
 	sort.SliceStable(a.messages, func(i, j int) bool { return a.messages[i].id < a.messages[j].id })
-	if validReadingBookmark(anchor) {
-		a.resumeReading(anchor)
+	// History is silent: explicit reading navigation would steal the
+	// composer's focus/selection and highlight a message on every page.
+	if validReadingBookmark(a.reading.pending) {
+		// Several buffered pages can arrive before the next layout. Resolve
+		// the pending row again after sorting rather than keeping its old index.
+		if index := a.readingIndex(a.reading.pending.ID); index >= 0 {
+			a.list.ScrollTo(index, ui.Start)
+		}
+	} else if validReadingBookmark(anchor) {
+		if index := a.readingIndex(anchor.ID); index-first > 500 {
+			a.list.ScrollTo(index, ui.Start)
+			a.reading.pending, a.reading.pendingAt = anchor, time.Time{}
+		}
 	}
 	a.persist()
 }
@@ -164,7 +189,7 @@ func (a *desktop) publicHistoryControls(c *ui.Context) {
 	if !h.available || !h.moreBefore && !h.moreAfter && !h.truncated && h.problem == "" {
 		return
 	}
-	ui.Row(c.Key("public-history")).Label("公共历史消息").FillWidth().Justify(ui.Center).AlignItems(ui.Center).Wrap().Padding(4, 12).Gap(12).Children(func() {
+	ui.Row(c.Key("public-history")).Label("公共历史消息").Busy(h.loading || h.moreAfter).FillWidth().Justify(ui.Center).AlignItems(ui.Center).Wrap().Padding(4, 12).Gap(12).Children(func() {
 		label := "加载更早消息"
 		if h.loading {
 			label = "正在加载…"
@@ -173,7 +198,7 @@ func (a *desktop) publicHistoryControls(c *ui.Context) {
 			label = "重试加载"
 		}
 		if h.moreBefore || h.problem != "" {
-			ui.Button(c, label).MinHeight(44).Background(ui.Transparent).Border(0, ui.Transparent).FontSize(13).TextColor(a.theme.TextMuted).Disabled(h.loading).OnClick(func() { a.requestPublicHistory(!h.moreAfter) })
+			ui.Button(c, label).MinHeight(44).Background(ui.Transparent).Border(0, ui.Transparent).FontSize(13).TextColor(a.theme.TextMuted).Disabled(h.loading || h.moreAfter).OnClick(func() { a.requestPublicHistory(!h.moreAfter) })
 		}
 		status := h.problem
 		if status == "" && h.moreAfter {
@@ -183,7 +208,7 @@ func (a *desktop) publicHistoryControls(c *ui.Context) {
 			status = "部分更早消息已超出服务器保留范围。"
 		}
 		if status != "" {
-			ui.Text(c, status).FontSize(12).TextColor(a.theme.TextMuted)
+			ui.Text(c, status).Role(ui.RoleStatus).FontSize(12).TextColor(a.theme.TextMuted)
 		}
 	})
 	if a.reading.scroll.Y > 160 {
