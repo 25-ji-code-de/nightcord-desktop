@@ -3,11 +3,8 @@ package desktop
 import (
 	"fmt"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/netimage"
@@ -102,14 +99,9 @@ func TestRichBlockBoundariesPreserveIntentionalBlankLines(t *testing.T) {
 }
 
 func TestQuotedEmojiDrawsAndCopiesItsSource(t *testing.T) {
-	dir := imageTestCache(t)
-	if err := os.WriteFile(filepath.Join(dir, "emoji.png"), testMediaPNG(), 0600); err != nil {
-		t.Fatal(err)
-	}
-	source := emojiNames["joy"].url
-	netimage.SetClient(&http.Client{Transport: fixtureMediaTransport{dir: dir, resources: map[string]string{source: "emoji.png"}}})
-	netimage.Forget(source)
-	defer func() { netimage.Forget(source); netimage.SetClient(mediaClient) }()
+	offline := &offlineMediaTransport{}
+	netimage.SetClient(&http.Client{Transport: offline})
+	defer netimage.SetClient(mediaClient)
 	a := newDesktop()
 	tt := ui.NewTester(func(c *ui.Context) {
 		c.SetTheme(a.theme)
@@ -121,20 +113,17 @@ func TestQuotedEmojiDrawsAndCopiesItsSource(t *testing.T) {
 		for y := 0; y < img.Bounds().Dy(); y++ {
 			for x := 0; x < img.Bounds().Dx(); x++ {
 				p := img.RGBAAt(x, y)
-				if p.B == 180 && p.A == 255 {
+				// The bundled joy face has yellow pixels; the quote background
+				// and text cannot satisfy this, so the inline object must paint.
+				if p.R > 220 && p.G > 140 && p.B < 100 && p.A == 255 {
 					n++
 				}
 			}
 		}
 		return n > 20
 	}
-	deadline := time.Now().Add(3 * time.Second)
-	for !visible() {
-		if time.Now().After(deadline) {
-			t.Fatal("quoted emoji object was not painted")
-		}
-		time.Sleep(time.Millisecond)
-		tt.Frame()
+	if !visible() || offline.calls.Load() != 0 {
+		t.Fatal("quoted bundled emoji was not painted offline")
 	}
 	tt.ClickAt(25, 24)
 	tt.Key(ui.Cmd, ui.KeyA)
