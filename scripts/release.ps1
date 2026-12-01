@@ -1,10 +1,13 @@
-param([string]$CompilerBin, [switch]$RefreshOfficialMedia)
+param([string]$CompilerBin, [switch]$RefreshOfficialMedia, [switch]$Lite)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 Push-Location $projectRoot
 try {
-    & ./scripts/build.ps1 -CompilerBin $CompilerBin -RefreshOfficialMedia:$RefreshOfficialMedia
-    & ./scripts/go.ps1 test ./...
+    & ./scripts/build.ps1 -CompilerBin $CompilerBin -RefreshOfficialMedia:$RefreshOfficialMedia -Lite:$Lite
+    $variantArgs = @()
+    $packageArgs = @()
+    if ($Lite) { $variantArgs = @('-tags=lite'); $packageArgs = @('--lite') }
+    & ./scripts/go.ps1 test @variantArgs ./... -timeout=35m -count=1
     if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
     New-Item -ItemType Directory -Path .qa -Force | Out-Null
     & ./scripts/go.ps1 mod download
@@ -17,8 +20,8 @@ try {
     [IO.File]::WriteAllText((Join-Path $projectRoot '.qa/go-version.txt'), $goVersion.Trim(), [Text.UTF8Encoding]::new($false))
     & python ./scripts/check-source.py
     if ($LASTEXITCODE -ne 0) { throw 'Source tree check failed' }
-    & python ./scripts/package.py
+    & python ./scripts/package.py @packageArgs
     if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
-    & python ./scripts/smoke-package.py
+    & python ./scripts/smoke-package.py @packageArgs
     if ($LASTEXITCODE -ne 0) { throw 'Standalone package verification failed' }
 } finally { Pop-Location }

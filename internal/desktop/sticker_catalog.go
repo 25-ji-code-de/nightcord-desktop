@@ -96,7 +96,7 @@ func (a *desktop) loadStickers() {
 	if a.stickersLoading || len(a.stickers) > 0 {
 		return
 	}
-	if raw, err := officialMediaFiles.ReadFile("assets/official/stickers.json"); err == nil {
+	if raw, err := officialStickerCatalog(); err == nil {
 		if entries, err := parseStickerCatalog(raw); err == nil {
 			a.stickers, a.stickersError = entries, ""
 			return

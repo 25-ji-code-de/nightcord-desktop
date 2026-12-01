@@ -16,6 +16,10 @@ concurrency:
 
 jobs:
   windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [embed, lite]
     runs-on: windows-latest
     timeout-minutes: 60
     defaults:
@@ -51,6 +55,8 @@ jobs:
           python -m pip install -r scripts/requirements.txt
       - name: Check source and formatting
         run: |
+          python scripts/test-package.py
+          if ($LASTEXITCODE -ne 0) { throw 'Package variant test failed' }
           python scripts/check-source.py
           if ($LASTEXITCODE -ne 0) { throw 'Source check failed' }
           $files = @(git ls-files '*.go')
@@ -65,23 +71,28 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "JavaScript syntax error: $script" }
           }
       - name: Build native application and codec
-        run: ./scripts/build.ps1
+        run: ./scripts/build.ps1 -Lite:('${{ matrix.variant }}' -eq 'lite')
       - name: Vet and test
         run: |
-          go vet ./...
+          $variantArgs = @()
+          if ('${{ matrix.variant }}' -eq 'lite') { $variantArgs = @('-tags=lite') }
+          go vet @variantArgs ./...
           if ($LASTEXITCODE -ne 0) { throw 'go vet failed' }
-          go test -race ./... -timeout=35m -count=1
+          go test @variantArgs -race ./... -timeout=35m -count=1
           if ($LASTEXITCODE -ne 0) { throw 'go test failed' }
       - name: Package and verify
         run: |
-          ./scripts/release.ps1
-          python scripts/smoke-source.py
+          $lite = '${{ matrix.variant }}' -eq 'lite'
+          ./scripts/release.ps1 -Lite:$lite
+          $sourceArgs = @()
+          if ($lite) { $sourceArgs = @('--lite') }
+          python scripts/smoke-source.py @sourceArgs
           if ($LASTEXITCODE -ne 0) { throw 'Source rebuild failed' }
       - uses: actions/upload-artifact@v4
         with:
-          name: nightcord-windows-amd64
+          name: nightcord-windows-amd64-${{ matrix.variant }}
           path: |
-            dist/nightcord-windows-amd64.zip
-            dist/nightcord-desktop-source.zip
+            dist/nightcord-windows-amd64*.zip
+            dist/nightcord-desktop-source*.zip
           if-no-files-found: error
           retention-days: 14

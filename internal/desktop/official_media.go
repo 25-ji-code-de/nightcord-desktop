@@ -3,25 +3,13 @@ package desktop
 import (
 	"archive/zip"
 	"crypto/sha256"
-	"embed"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"io"
-	"strings"
 	"sync"
 
 	"github.com/egoist/mygo/ui"
 )
-
-// The pinned catalogs and content-addressed PNG archive are produced by
-// scripts/bundle-official-media.py. No runtime JS or CDN lookup is needed.
-//
-//go:embed assets/official/manifest.json assets/official/stickers.json
-var officialMediaFiles embed.FS
-
-//go:embed assets/official/media.zip
-var officialMediaArchive string
 
 type officialResource struct {
 	SHA256 string `json:"sha256"`
@@ -36,23 +24,6 @@ type officialBundle struct {
 }
 
 var bundledMedia = readOfficialBundle()
-
-func readOfficialBundle() officialBundle {
-	var b officialBundle
-	manifest, err := officialMediaFiles.ReadFile("assets/official/manifest.json")
-	if err != nil || json.Unmarshal(manifest, &b.manifest) != nil {
-		panic("invalid official media manifest")
-	}
-	archive, err := zip.NewReader(strings.NewReader(officialMediaArchive), int64(len(officialMediaArchive)))
-	if err != nil {
-		panic(err)
-	}
-	b.files = make(map[string]*zip.File, len(archive.File))
-	for _, f := range archive.File {
-		b.files[f.Name] = f
-	}
-	return b
-}
 
 // Exact URLs only: query strings, credentials and lookalike hosts must never
 // resolve to unrelated embedded artwork. Missing entries use existing network

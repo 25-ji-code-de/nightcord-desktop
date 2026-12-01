@@ -1,4 +1,5 @@
 """Verify the distributed ZIP in an isolated directory without dev tools in PATH."""
+import argparse
 from pathlib import Path
 import ctypes
 import hashlib
@@ -10,17 +11,26 @@ import tempfile
 import zipfile
 import importlib.util
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--lite', action='store_true')
+options = parser.parse_args()
+suffix = '-lite' if options.lite else ''
+package_name = 'nightcord-windows-amd64' + suffix
+executable_name = 'nightcord-desktop' + suffix + '.exe'
+source_name = 'nightcord-desktop-source' + suffix + '.zip'
+
 root = Path(__file__).resolve().parents[1]
 icon_spec = importlib.util.spec_from_file_location('verify_icon', root / 'scripts/verify-icon.py')
 icon_check = importlib.util.module_from_spec(icon_spec)
 icon_spec.loader.exec_module(icon_check)
 with tempfile.TemporaryDirectory(prefix='nightcord-package-') as temporary:
     target = Path(temporary)
-    with zipfile.ZipFile(root / 'dist/nightcord-windows-amd64.zip') as archive:
+    with zipfile.ZipFile(root / 'dist' / (package_name + '.zip')) as archive:
         archive.extractall(target)
-    package = target / 'nightcord-windows-amd64'
-    icon_check.verify_executable(package / 'nightcord-desktop.exe', target / 'icons')
+    package = target / package_name
+    icon_check.verify_executable(package / executable_name, target / 'icons')
     manifest = json.loads((package / 'manifest.json').read_text(encoding='utf-8'))
+    if manifest['variant'] != ('lite' if options.lite else 'embed'): raise RuntimeError('Wrong package variant')
     for name, expected in manifest['sha256'].items():
         actual = hashlib.sha256((package / name).read_bytes()).hexdigest()
         if actual != expected:
@@ -28,7 +38,7 @@ with tempfile.TemporaryDirectory(prefix='nightcord-package-') as temporary:
     environment = dict(os.environ)
     environment['PATH'] = str(Path(os.environ['SystemRoot']) / 'System32')
     image_path = target / 'snapshot.png'
-    subprocess.run([str(package / 'nightcord-desktop.exe'), '-snapshot', str(image_path), '-width', '760', '-height', '540'], cwd=target, env=environment, check=True, timeout=45, creationflags=subprocess.CREATE_NO_WINDOW)
+    subprocess.run([str(package / executable_name), '-snapshot', str(image_path), '-width', '760', '-height', '540'], cwd=target, env=environment, check=True, timeout=45, creationflags=subprocess.CREATE_NO_WINDOW)
     image_data = image_path.read_bytes()
     if image_data[:8] != b'\x89PNG\r\n\x1a\n' or struct.unpack('>II', image_data[16:24]) != (760, 540):
         raise RuntimeError('Packaged native renderer did not produce the expected PNG')
