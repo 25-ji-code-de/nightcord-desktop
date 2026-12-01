@@ -31,6 +31,10 @@ func (a *desktop) toolMessages() []message {
 	if a.devFeatures || a.managedChat.auth == nil {
 		return a.messages
 	}
+	frame := a.frameMessages()
+	if frame != nil && frame.messagesReady {
+		return frame.messages
+	}
 	out := make([]message, 0, len(a.managedChat.messages))
 	for _, m := range a.managedChat.messages {
 		when := time.UnixMilli(m.Timestamp).Local()
@@ -41,6 +45,9 @@ func (a *desktop) toolMessages() []message {
 		}
 		ids, all := a.messageMentions(body)
 		out = append(out, message{id: int(m.Seq), author: memberFor(profile), body: body, date: when.Format("2006-01-02"), when: when.Format("15:04:05"), mentions: ids, everyone: all})
+	}
+	if frame != nil {
+		frame.messages, frame.messagesReady = out, true
 	}
 	return out
 }

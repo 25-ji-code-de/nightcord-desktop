@@ -34,6 +34,7 @@ type completionState struct {
 }
 
 type desktop struct {
+	messageFrame         *messageFrame
 	foldsPreparedForView bool
 	localMedia           localMediaLibrary
 	mediaNetwork         bool
@@ -447,8 +448,8 @@ func (a *desktop) isMention(m message) bool { return len(a.messageAlertReasons(m
 
 func (a *desktop) unreadCount() int {
 	n := 0
-	for _, m := range a.toolMessages() {
-		if a.isMention(m) && !a.toolReadMessages()[m.id] {
+	for _, m := range a.inboxMessages() {
+		if !a.toolReadMessages()[m.id] {
 			n++
 		}
 	}

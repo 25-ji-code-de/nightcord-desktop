@@ -175,7 +175,7 @@ func (a *desktop) inboxPanel(c *ui.Context) {
 					a.filterTab(c, "只看未读", a.unreadOnly, func() { a.unreadOnly = true }).Height(a.mobileSize(40, 44)).Label("仅看未读")
 				})
 				a.toolButton(c, "全部标为已读").Height(a.mobileSize(32, 44)).Disabled(a.unreadCount() == 0).OnClick(func() {
-					for _, m := range a.toolMessages() {
+					for _, m := range a.inboxMessages() {
 						if a.isMention(m) {
 							a.toolReadMessages()[m.id] = true
 						}
@@ -197,15 +197,10 @@ func (a *desktop) inboxPanel(c *ui.Context) {
 			})
 		})
 
-		total := 0
-		for _, m := range a.toolMessages() {
-			if a.isMention(m) {
-				total++
-			}
-		}
-		ui.Textf(c, "%d 条未读 · %d 条提醒", a.unreadCount(), total).FontSize(12).TextColor(a.theme.TextMuted).Margin(20, 0, 12, 0)
+		mentions := a.inboxMessages()
+		ui.Textf(c, "%d 条未读 · %d 条提醒", a.unreadCount(), len(mentions)).FontSize(12).TextColor(a.theme.TextMuted).Margin(20, 0, 12, 0)
 		var results []message
-		for _, m := range a.toolMessages() {
+		for _, m := range mentions {
 			if a.inboxMatches(m) {
 				results = append(results, m)
 			}
@@ -237,8 +232,9 @@ func (a *desktop) focusNextInbox(id int) {
 	a.inboxFocusID = 0
 	// Prefer the following visible row; fall back to the previous row at the end.
 	found := false
-	for i := len(a.toolMessages()) - 1; i >= 0; i-- {
-		m := a.toolMessages()[i]
+	messages := a.inboxMessages()
+	for i := len(messages) - 1; i >= 0; i-- {
+		m := messages[i]
 		if m.id == id {
 			found = true
 			continue

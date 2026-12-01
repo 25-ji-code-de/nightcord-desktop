@@ -59,6 +59,8 @@ drained:
 	if a.devFeatures {
 		a.syncActivity()
 	}
+	a.messageFrame = &messageFrame{}
+	defer func() { a.messageFrame = nil }()
 	if !a.devFeatures {
 		scope := "public:" + a.activeScope
 		if a.managedChat.auth != nil {

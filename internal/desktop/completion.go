@@ -18,9 +18,16 @@ type completionOption struct {
 }
 
 func (a *desktop) mentionOptions() []member {
+	frame := a.frameMessages()
+	if frame != nil && frame.optionsReady {
+		return frame.options
+	}
 	var options []member
 	for _, candidate := range a.mentionCandidates() {
 		options = append(options, candidate.member)
+	}
+	if frame != nil {
+		frame.options, frame.optionsReady = options, true
 	}
 	return options
 }

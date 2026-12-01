@@ -76,6 +76,20 @@ try {
     metrics.push(await page.evaluate(({width,panel})=>({width,panel,loaded:features.list.children.length,focused:document.activeElement?.textContent}),{width,panel}));
    }
   }
+  if (width===1200) {
+   const capped=await page.evaluate(()=>{
+    features.close();
+    const base=1795000000000;
+    ui.messages=Array.from({length:2010},(_,i)=>({user:'雪',profile:{id:'yuki',displayName:'雪'},text:'@K 提醒 '+(i+1),timestamp:base+i+1}));
+    ui.messages.push(ui.messages.at(-1));features.messageTools.mentionsCache=null;
+    features.inboxFilter='all';features.inboxKind='all';features.open('inbox');
+    const mentions=features.mentions();const before=features.count.textContent;
+    features.markAll.click();const read=features.read().read;
+    return {count:mentions.length,newest:mentions[0].timestamp-base,oldest:mentions.at(-1).timestamp-base,before,after:features.count.textContent,readCount:Object.keys(read).filter(k=>Number(k.split(':')[0])>base).length,oldMarked:Object.keys(read).some(k=>Number(k.split(':')[0])===base+10)};
+   });
+   if(capped.count!==2000 || capped.oldest!==11 || capped.newest!==2010 || capped.readCount!==2000 || capped.oldMarked || !capped.after.startsWith('0 条未读'))throw Error('inbox window mismatch '+JSON.stringify(capped));
+   metrics.push({width,inboxWindow:capped});
+  }
   await page.close();
  }
  await writeFile(resolve(out,'tools-metrics.json'),JSON.stringify(metrics,null,2));

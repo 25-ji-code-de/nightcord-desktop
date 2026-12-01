@@ -133,6 +133,22 @@ func (a *desktop) viewingMessages(source string) bool {
 var alertLiterals = regexp.MustCompile("(?s)```.*?(?:```|$)|`[^`\\n]*`|(?m)^\\s*>[^\\n]*")
 
 func (a *desktop) messageAlertReasons(m message) []string {
+	frame := a.frameMessages()
+	if frame != nil {
+		if entry, ok := frame.reasons[m.id]; ok && sameAlertMessage(entry.message, m) {
+			return entry.reasons
+		}
+	}
+	reasons := a.computeMessageAlertReasons(m)
+	if frame != nil {
+		if frame.reasons == nil {
+			frame.reasons = make(map[int]frameReason)
+		}
+		frame.reasons[m.id] = frameReason{message: m, reasons: reasons}
+	}
+	return reasons
+}
+func (a *desktop) computeMessageAlertReasons(m message) []string {
 	if !a.devFeatures {
 		scope := "public:" + a.activeScope
 		if a.managedChat.auth != nil {
@@ -179,11 +195,8 @@ func (a *desktop) messageAlertReasons(m message) []string {
 		if err != nil {
 			continue
 		}
-		for _, original := range a.toolMessages() {
-			if original.id == id && original.author.id == self {
-				reasons = append(reasons, "reply")
-				break
-			}
+		if a.replyAuthor(id) == self {
+			reasons = append(reasons, "reply")
 		}
 		if len(reasons) > 0 && reasons[len(reasons)-1] == "reply" {
 			break
