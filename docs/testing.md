@@ -406,3 +406,21 @@ go test -race -json ./... -timeout=35m -count=1
 | 轻量版完整竞态 | 1105／11／0 | 834.741s | 848.492s |
 
 两版完整竞态均使用 35 分钟超时，退出码 0、无数据竞态、所有启动用例均完成。Linux／Windows 主程序、Windows 测试交叉构建及两版 `go vet` 通过；lite 在整个官方资源目录不存在时仍构建和专项测试通过。Windows 主程序为完整版 95,327,744 字节、轻量版 36,342,272 字节，减少约 61.88%；详细产物、命令和未验收范围见构建版本说明与 PROGRESS。跳过项不计通过，也不把软件验证当作实机验收。
+
+
+## 第 33 轮：main@acaddf5
+
+当前参考为干净的 `acaddf56f8d8cea00ca96253a080f7d7258f2386`，之前 b8d90c7／336554a 结果为历史记录。新增 `node scripts/generate-help.mjs` 提取 9 主题／50 篇固定 main 帮助内容，`scripts/capture-help-main.mjs` 在拦截外部网络的浏览器夹具验证搜索与内部引用，并捕获 375／812／1200px 六组截图。原生 `TestLatestHelpTopicsSearchLinksAndReset` 和 `TestLatestReadingVisibilityPreservesSession` 验证新帮助交互与失焦／托盘恢复阅读；两版均执行。基准保护临时 checkout 验证正确 main 通过，dev（即使同 SHA）、旧 SHA、脏文件及未跟踪文件拒绝。
+
+官方资源图片与来源时间不变，原始 `baseline=b8d90c7` 保留，另记 `verified_reference=acaddf5`。构建验证按已核查基准检查，同时继续校验目录覆盖、SHA256 和体积，不因换 UI 基准重新联网抓图片。最终验证命令仍是两版 `go test ./...` 与 `go test -race ./... -timeout=35m -count=1`，lite 额外 `-tags=lite`；详见 PROGRESS。
+
+最终四组完整验证均基于代码提交 `1df3e7952401480c1db3ab21f1c143e18b2ab0e3`，使用 `-timeout=35m -count=1`，竞态加 `-race`、轻量版加 `-tags=lite`。以下只统计完整退出的运行：
+
+| 版本／验证 | 通过／跳过／失败 | 包耗时 | 命令总耗时 |
+| --- | --- | ---: | ---: |
+| 完整版普通全量 | 1114／11／0 | 86.849s | 88.723s |
+| 完整版完整竞态 | 1114／11／0 | 849.279s | 858.412s |
+| 轻量版普通全量 | 1114／11／0 | 84.495s | 86.195s |
+| 轻量版完整竞态 | 1114／11／0 | 826.163s | 827.444s |
+
+两版退出码均为 0，所有 run 均完成，无数据竞态；之前 SIGTERM 中断和缓存污染失败不计通过。详细中断说明、跳过原因与实机／视觉缺口见 PROGRESS 第 33 轮。
