@@ -95,6 +95,12 @@ func imageCachePolicy(h http.Header, old imageCacheMeta) (imageCacheMeta, bool) 
 // Only validated pictures are written. Keep the old toolkit cache readable so
 // existing offline images survive migration; never write its private format.
 func fetchImageBytes(ctx context.Context, client *http.Client, source, root string) ([]byte, func(), error) {
+	if err := ctx.Err(); err != nil {
+		return nil, nil, err
+	}
+	if raw, found, err := officialMediaBytes(source); found {
+		return raw, nil, err
+	}
 	name := imageCacheName(source)
 	dir := filepath.Join(root, "nightcord-desktop", "images")
 	var cached []byte

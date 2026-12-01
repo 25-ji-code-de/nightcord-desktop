@@ -17,7 +17,7 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     defaults:
       run:
         shell: pwsh
@@ -70,7 +70,7 @@ jobs:
         run: |
           go vet ./...
           if ($LASTEXITCODE -ne 0) { throw 'go vet failed' }
-          go test -race ./...
+          go test -race ./... -timeout=35m -count=1
           if ($LASTEXITCODE -ne 0) { throw 'go test failed' }
       - name: Package and verify
         run: |

@@ -13,7 +13,7 @@ import (
 )
 
 // Catalog from Nightcord's emoji-data.js and emoji-unicode-data.js (AGPL-3.0).
-// Names only; all artwork is downloaded and cached by netimage.
+// Artwork is bundled from the official CDN; unknown resources fall back to netimage.
 //
 //go:embed assets/catalog/emoji.json
 var emojiCatalog []byte

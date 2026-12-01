@@ -1,4 +1,4 @@
-// Metadata only. Emoji images are fetched from the reference CDN at runtime.
+// Update pinned metadata; run bundle-official-media.py --refresh afterwards.
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import vm from 'node:vm';
 import {pathToFileURL, fileURLToPath} from 'node:url';

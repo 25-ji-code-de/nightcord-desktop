@@ -266,6 +266,9 @@ func (l *localMediaLibrary) image(e localMediaEntry) (ui.ImageSource, error) {
 	return src, err
 }
 func (a *desktop) localOrNetworkImage(c *ui.Context, source string, side int) (ui.ImageSource, error) {
+	if image, found, err := officialImage(source, side); found {
+		return image, err
+	}
 	a.ensureLocalMedia()
 	for _, e := range a.localMedia.entries {
 		if e.URL == source {
@@ -329,7 +332,10 @@ func (a *desktop) cacheMediaOption(o completionOption) {
 		}
 	}
 	a.runLocalMediaJob(func(ctx context.Context) ([]byte, localMediaEntry, error) {
-		raw, err := fetchLocalMedia(ctx, &http.Client{Timeout: 20 * time.Second}, source)
+		raw, found, err := officialMediaBytes(source)
+		if !found {
+			raw, err = fetchLocalMedia(ctx, &http.Client{Timeout: 20 * time.Second}, source)
+		}
 		return raw, localMediaEntry{Name: name, Group: "常用", Token: strings.TrimSpace(o.insertion), URL: source}, err
 	})
 }

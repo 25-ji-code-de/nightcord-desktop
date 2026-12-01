@@ -1,6 +1,8 @@
 package desktop
 
 import (
+	"bytes"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -14,6 +16,19 @@ import (
 type mediaTransport struct{ base http.RoundTripper }
 
 func (m mediaTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	if err := request.Context().Err(); err != nil {
+		return nil, err
+	}
+	if request.Method == http.MethodGet {
+		if raw, found, err := officialMediaBytes(request.URL.String()); found {
+			if err != nil {
+				return nil, err
+			}
+			return &http.Response{StatusCode: http.StatusOK, Status: "200 OK", Request: request,
+				Header:        http.Header{"Content-Type": {"image/png"}, "Cache-Control": {"public, max-age=31536000, immutable"}},
+				ContentLength: int64(len(raw)), Body: io.NopCloser(bytes.NewReader(raw))}, nil
+		}
+	}
 	response, err := m.base.RoundTrip(request)
 	if err != nil {
 		return nil, err

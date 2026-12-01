@@ -119,7 +119,7 @@ func (a *desktop) loadImageMedia(c *ui.Context, source string, original bool) *i
 	entry := a.imageMedia[key]
 	if entry == nil {
 		for _, saved := range a.localMedia.entries {
-			if saved.URL == source {
+			if _, bundled := bundledMedia.manifest.Resources[source]; !bundled && saved.URL == source {
 				raw, err := os.ReadFile(filepath.Join(a.localMedia.root, saved.Hash))
 				if err == nil && imageCacheName(string(raw)) == saved.Hash && validateLocalMedia(raw) == nil {
 					result := decodeImageMedia(raw, original)

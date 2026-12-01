@@ -1,9 +1,9 @@
-param([string]$CompilerBin)
+param([string]$CompilerBin, [switch]$RefreshOfficialMedia)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 Push-Location $projectRoot
 try {
-    & ./scripts/build.ps1 -CompilerBin $CompilerBin
+    & ./scripts/build.ps1 -CompilerBin $CompilerBin -RefreshOfficialMedia:$RefreshOfficialMedia
     & ./scripts/go.ps1 test ./...
     if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
     New-Item -ItemType Directory -Path .qa -Force | Out-Null
