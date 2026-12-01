@@ -2,7 +2,9 @@ package desktop
 
 import (
 	"fmt"
+	"golang.org/x/net/websocket"
 	"math"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -176,5 +178,91 @@ func TestPublicHistoryKeepsWheelAndExplicitJump(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestPublicHistoryCatchUpRetryKeepsDirection(t *testing.T) {
+	requests := make(chan map[string]any, 2)
+	server := httptest.NewServer(websocket.Handler(func(ws *websocket.Conn) {
+		defer ws.Close()
+		var hello map[string]any
+		if websocket.JSON.Receive(ws, &hello) != nil {
+			return
+		}
+		if websocket.JSON.Send(ws, serverEvent{Ready: true}) != nil {
+			return
+		}
+		for attempt := 0; attempt < 2; attempt++ {
+			var request map[string]any
+			if websocket.JSON.Receive(ws, &request) != nil {
+				return
+			}
+			requests <- request
+			reply := serverEvent{Type: "room:history", RequestID: request["requestId"].(string), Direction: "after"}
+			if attempt == 0 {
+				reply.Error = "fixture unavailable"
+			} else {
+				reply.Messages = []serverEvent{{Timestamp: 200, Message: "补齐内容", User: serverUser{ID: "peer", Name: "雪"}}}
+				reply.OldestTimestamp = 100
+			}
+			if websocket.JSON.Send(ws, reply) != nil {
+				return
+			}
+		}
+		var ignored any
+		websocket.JSON.Receive(ws, &ignored)
+	}))
+	defer server.Close()
+	client, err := newChatClient(server.URL, accountOrigin, "fixture", "local", "fixture-token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.historyCursor = 100
+	client.start()
+	defer client.close()
+	awaitEvent(t, client, func(e serverEvent) bool { return e.Ready })
+	a := newDesktop()
+	defer a.shutdown()
+	a.client = client
+	a.messages = []message{{id: 100, body: "已有内容", author: member{id: "peer", name: "雪"}}}
+	a.draft = "保留草稿"
+	a.publicHistory = publicHistoryState{available: true, moreAfter: true}
+	tt := ui.NewTester(a.view, 760, 640)
+	wait := func(ready func() bool) {
+		t.Helper()
+		until := time.Now().Add(5 * time.Second)
+		for !ready() && time.Now().Before(until) {
+			tt.Frame()
+			time.Sleep(5 * time.Millisecond)
+		}
+		if !ready() {
+			t.Fatal("history retry timed out", a.publicHistory)
+		}
+	}
+	a.requestPublicHistory(false)
+	wait(func() bool { return a.publicHistory.problem != "" })
+	tt.Frame()
+	retry, ok := tt.AccessByRole(ui.RoleButton, "重试加载")
+	if !ok || retry.Disabled {
+		t.Fatal("failed forward sync cannot retry", retry)
+	}
+	capturePrivateRound(t, tt, "history-retry-failed")
+	click(t, tt, "重试加载")
+	if !a.publicHistory.loading || a.publicHistory.problem != "" {
+		t.Fatal("retry did not restart", a.publicHistory)
+	}
+	wait(func() bool { return !a.publicHistory.loading && !a.publicHistory.moreAfter })
+	if len(a.messages) != 2 || a.messages[1].id != 200 || a.reading.unread != 0 || a.highlightID != 0 || a.draft != "保留草稿" {
+		t.Fatal("retry changed silent history state", a.messages, a.reading.unread, a.draft)
+	}
+	for i := 0; i < 2; i++ {
+		select {
+		case r := <-requests:
+			if r["after"] != float64(100) || r["before"] != nil {
+				t.Fatal("retry changed cursor/direction", r)
+			}
+		default:
+			t.Fatal("missing history request")
+		}
 	}
 }

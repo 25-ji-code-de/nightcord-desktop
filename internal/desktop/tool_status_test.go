@@ -85,11 +85,14 @@ func TestHistoryControlsExposeSyncState(t *testing.T) {
 	if _, ok := tt.AccessByRole(ui.RoleStatus, "正在补齐消息…"); !ok {
 		t.Fatal("missing sync status")
 	}
-	a.publicHistory.moreAfter = false
+	// A failed catch-up retains its forward cursor/direction, but stops being busy.
 	a.publicHistory.problem = "历史消息加载失败，请重试。"
 	tt.Frame()
 	b, ok = tt.AccessByRole(ui.RoleButton, "重试加载")
 	if !ok || b.Disabled {
 		t.Fatal("retry not restored", b)
+	}
+	if node, ok := tt.Access("公共历史消息"); ok && node.Busy {
+		t.Fatal("failed catch-up still busy")
 	}
 }

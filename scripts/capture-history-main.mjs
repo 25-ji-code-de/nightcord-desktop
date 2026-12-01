@@ -55,6 +55,18 @@ try {
   metrics.push({width,count,before,after});
   await page.screenshot({path:resolve(out,`history-preserve-${width}-${count}.png`)});
  }
+ const retry=await page.evaluate(()=>{
+  let retries=0;ui.eventBus.on('room:history-retry',()=>retries++);
+  ui.eventBus.emit('room:history-state',{roomname:ui.currentRoom,available:true,moreBefore:false,syncing:true});
+  const control=ui.publicHistory.button,busyBefore=control.disabled;
+  // NightcordManager.syncHistory catches failures by clearing state.syncing;
+  // historySyncing/cursor are retained so the retry continues the forward gap.
+  ui.eventBus.emit('room:history-state',{roomname:ui.currentRoom,available:true,moreBefore:false,syncing:false,error:'历史消息加载失败，请重试。'});
+  const disabled=control.disabled,busy=ui.publicHistory.element.getAttribute('aria-busy');control.click();
+  return {busyBefore,disabled,busy,retries,label:control.textContent};
+ });
+ if(!retry.busyBefore||retry.disabled||retry.busy!=='false'||retry.retries!==1||retry.label!=='重试加载')throw Error('history retry blocked '+JSON.stringify(retry));
+ metrics[metrics.length-1].retry=retry;
  await page.close();
  }
 

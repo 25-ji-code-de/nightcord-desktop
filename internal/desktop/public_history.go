@@ -189,7 +189,10 @@ func (a *desktop) publicHistoryControls(c *ui.Context) {
 	if !h.available || !h.moreBefore && !h.moreAfter && !h.truncated && h.problem == "" {
 		return
 	}
-	ui.Row(c.Key("public-history")).Label("公共历史消息").Busy(h.loading || h.moreAfter).FillWidth().Justify(ui.Center).AlignItems(ui.Center).Wrap().Padding(4, 12).Gap(12).Children(func() {
+	// moreAfter retains the catch-up direction after failure. Like main, an
+	// error stops the busy state and leaves the retry action available.
+	syncing := h.moreAfter && h.problem == ""
+	ui.Row(c.Key("public-history")).Label("公共历史消息").Busy(h.loading || syncing).FillWidth().Justify(ui.Center).AlignItems(ui.Center).Wrap().Padding(4, 12).Gap(12).Children(func() {
 		label := "加载更早消息"
 		if h.loading {
 			label = "正在加载…"
@@ -198,7 +201,7 @@ func (a *desktop) publicHistoryControls(c *ui.Context) {
 			label = "重试加载"
 		}
 		if h.moreBefore || h.problem != "" {
-			ui.Button(c, label).MinHeight(44).Background(ui.Transparent).Border(0, ui.Transparent).FontSize(13).TextColor(a.theme.TextMuted).Disabled(h.loading || h.moreAfter).OnClick(func() { a.requestPublicHistory(!h.moreAfter) })
+			ui.Button(c, label).MinHeight(44).Background(ui.Transparent).Border(0, ui.Transparent).FontSize(13).TextColor(a.theme.TextMuted).Disabled(h.loading || syncing).OnClick(func() { a.requestPublicHistory(!h.moreAfter) })
 		}
 		status := h.problem
 		if status == "" && h.moreAfter {
