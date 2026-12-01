@@ -1,112 +1,353 @@
 package desktop
 
 import (
-	"github.com/egoist/mygo/ui"
+	_ "embed"
+	"encoding/json"
+	"fmt"
 	"strings"
+
+	"github.com/egoist/mygo/ui"
+	"golang.org/x/net/html"
 )
 
-var helpEntries = [...][2]string{
-	{"搜索聊天记录", "输入关键词搜索当前房间已加载的聊天记录，可按发送者昵称、用户 ID 或日期筛选。点击结果或用 Tab、Enter 跳转至原消息。Ctrl + K 打开搜索，Esc 或“返回聊天”保留草稿并返回输入框。尚未加载的服务器历史不在搜索范围内。"},
-	{"收件箱与回复、@ 提及", "收件箱汇总当前房间回复你、提及你或 @everyone 的消息，可按类型和未读筛选。自己发送的消息与 AI 回复不包含在内，同一条消息只收录一次。打开页面不会清除未读计数；点击消息会标为已读，也可单独调整或全部标为已读。已读状态保存在当前设备。"},
-	{"提醒、声音与关注", "设置中的“声音与免打扰”调整音量、静音和暂停；“消息提醒”设置新消息、回复、提及的卡片与提示音；“成员动态与关注”管理上线、下线提醒和关注列表。提示音可以试听，暂停不影响收件箱记录。关注按当前身份和聊天室保存；锁屏或关闭应用后暂不推送。"},
-	{"管理我的任务", "点击“开单”填写黑单任务或红单贴条，确认后交印。黑单取出上轨开始计时，送入打卡钟结束本段；取回后可再次开工或收入抽屉。红单可选择目标任务贴上，也可取下重贴。轨道支持滚轮、横向拖动和键盘操作。任务、累计工时与归档记录按房间和身份保存在当前设备。"},
-	{"发送消息、表情与附件", "Enter 发送，Shift + Enter 换行；公共消息最多 256 个字符。输入 @ 选择成员或 AI，输入 :: 选择表情。附件按钮可上传图片、音乐或文件，上传过程中可以取消。点击回复按钮引用消息，点击引用可跳回来源。图片支持放大、缩放、旋转和原尺寸，WAV／MP3 音频卡片支持播放、暂停和进度定位。"},
-	{"账号和成员资料", "点击成员头像或昵称查看资料，点击侧边栏底部的个人头像管理当前身份。访客可修改昵称，SEKAI Pass 账号可编辑资料并使用语音。访客即使昵称相同，也可能是不同身份。"},
-	{"语音聊天", "默认房间与测试房间支持语音，需要登录 SEKAI Pass。点击标题栏耳机加入，默认关闭麦克风；接通后可开关麦克风、调整收听音量或退出。说话光圈反映实际音量活动，也可能由音乐或环境噪音触发。请在 Windows 设置中允许麦克风访问。当前使用系统默认设备，摄像头图标仅显示状态。"},
-	{"外观与导航", "齿轮设置提供配色、成员列表样式与圆角，以及声音、消息提醒和成员关注分类。双箭头展开或收起成员栏，首页回到聊天底部。搜索、收件箱、任务、帮助在主区域打开；Esc 或“返回聊天”退出工具页。窄窗口通过标题栏菜单打开成员列表，控件支持 Tab 和 Enter。"},
-	{"连接或保存失败", "连接中断后会自动尝试恢复，等待重连再发送；登录会话过期时请重新登录。保存失败请检查数据目录权限和磁盘空间；未保存的任务或已读更改只在当前运行期间有效。不要直接删除数据文件来排查，以免丢失已有记录。"},
-	{"私信", "私信是否开放由服务器模式决定：可用时显示未读数，只读时可查看会话，关闭时入口禁用。登录后可从成员资料发起私信；支持接受或拒绝请求、隐藏会话和拒收消息。可连续发送多条消息，失败后在对应消息下重试；隐藏不等于封禁。"},
-	{"法律条款", "用户协议、隐私政策、版权声明和开源许可。"},
-	{"免责声明", "Nightcord 是受《Project SEKAI》启发的非官方、非商业粉丝作品，与 SEGA、Colorful Palette、Crypton Future Media 等权利方无官方关联。角色、贴纸、音乐和音效等游戏素材的版权归各自权利人所有。"},
-	{"房间大厅与用户房", "导航栏的房间大厅可浏览公开房间和官方频道；登录 SEKAI Pass 后可查看我的房间、创建或加入用户房。进入用户房会暂停官方房连接，返回官方频道时恢复。房间信息提供资料、成员与邀请管理；显示规则收紧时需先确认允许的状态再继续聊天。用户房阅读位置按当前账号和房间保存，重开可回到上次读到的位置。"},
+//go:embed assets/catalog/help.json
+var helpCatalog []byte
+
+type helpArticle struct {
+	ID, Title, HTML string
+	nodes           []*html.Node
+	text            string
+}
+type helpChapter struct {
+	ID, Title, HTML string
+	Entries         []helpArticle
+	nodes           []*html.Node
+	text            string
+}
+type helpDocument struct {
+	Reference, Title, Intro string
+	Sections                []helpChapter
 }
 
-func (a *desktop) helpPanel(c *ui.Context) {
-	a.panelFrame(c, "help", "帮助", "help", func() {
-		ui.Text(c, "关于 Nightcord，你可能想知道的事。").FontSize(13).LineHeight(1.6).TextColor(a.theme.TextMuted).Margin(0, 0, 20, 0)
-		a.toolInput(c, "help-query", "搜索帮助", "搜索帮助内容", &a.helpQuery)
-		if a.helpRenderedQuery != a.helpQuery {
-			a.helpRenderedQuery = a.helpQuery
-			for i := range a.helpExpanded {
-				a.helpExpanded[i] = strings.TrimSpace(a.helpQuery) != ""
+var helpContent = loadHelp()
+
+func helpNodes(source string) []*html.Node {
+	doc, err := html.Parse(strings.NewReader(source))
+	if err != nil {
+		panic(err)
+	}
+	var body *html.Node
+	var find func(*html.Node)
+	find = func(n *html.Node) {
+		if n.Type == html.ElementNode && n.Data == "body" {
+			body = n
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			find(c)
+		}
+	}
+	find(doc)
+	var nodes []*html.Node
+	for n := body.FirstChild; n != nil; n = n.NextSibling {
+		nodes = append(nodes, n)
+	}
+	return nodes
+}
+func helpText(nodes []*html.Node) string {
+	var b strings.Builder
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		if n.Type == html.TextNode {
+			b.WriteString(n.Data)
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	for _, n := range nodes {
+		walk(n)
+	}
+	return b.String()
+}
+func loadHelp() helpDocument {
+	var doc helpDocument
+	if err := json.Unmarshal(helpCatalog, &doc); err != nil {
+		panic(err)
+	}
+	for i := range doc.Sections {
+		ch := &doc.Sections[i]
+		ch.nodes = helpNodes(ch.HTML)
+		ch.text = strings.ToLower(ch.Title + "\n" + helpText(ch.nodes))
+		if len(ch.Entries) == 0 {
+			ch.Entries = []helpArticle{{ID: ch.ID + "-about", Title: "项目说明与法律条款", HTML: ch.HTML}}
+			ch.nodes = nil
+		}
+		for j := range ch.Entries {
+			e := &ch.Entries[j]
+			e.nodes = helpNodes(e.HTML)
+			e.text = strings.ToLower(e.Title + "\n" + helpText(e.nodes))
+		}
+	}
+	return doc
+}
+
+type helpState struct {
+	mounted, searching bool
+	active, target     string
+	open, saved        map[string]bool
+	input              ui.Handle
+	scroll             ui.ScrollState
+}
+
+func (a *desktop) initHelp() {
+	if a.help.mounted {
+		return
+	}
+	a.help = helpState{mounted: true, active: helpContent.Sections[0].ID, open: map[string]bool{}, saved: map[string]bool{}}
+}
+func (a *desktop) filterHelp() {
+	searching := strings.TrimSpace(a.helpQuery) != ""
+	if searching && !a.help.searching {
+		a.help.saved = map[string]bool{}
+		for id, open := range a.help.open {
+			a.help.saved[id] = open
+		}
+	}
+	if !searching && a.help.searching {
+		a.help.open = a.help.saved
+	}
+	a.help.searching = searching
+}
+func helpMatches(text string, words []string) bool {
+	for _, w := range words {
+		if !strings.Contains(text, w) {
+			return false
+		}
+	}
+	return true
+}
+func (a *desktop) revealHelp(id string) {
+	for _, ch := range helpContent.Sections {
+		for _, e := range ch.Entries {
+			if id != ch.ID && id != e.ID {
+				continue
+			}
+			a.helpQuery = ""
+			a.filterHelp()
+			a.help.active = ch.ID
+			if id == e.ID || len(ch.nodes) == 0 {
+				a.help.open[e.ID] = true
+				a.help.target = e.ID
+			} else {
+				a.help.target = ch.ID
+			}
+			return
+		}
+	}
+}
+func (a *desktop) helpLink(c *ui.Context, label, target string) ui.Element {
+	if strings.HasPrefix(target, "#") {
+		return a.toolFocus(ui.Text(c, label)).Role(ui.RoleLink).TabStop(true).Cursor(ui.CursorPointer).Underline().OnClick(func() { a.revealHelp(strings.TrimPrefix(target, "#")) })
+	}
+	return a.toolFocus(a.webLink(c, label, target)).Underline()
+}
+func (a *desktop) helpInline(c *ui.Context, n *html.Node) {
+	if n.Type == html.TextNode {
+		ui.Text(c, n.Data)
+		return
+	}
+	if n.Data == "a" {
+		for _, attr := range n.Attr {
+			if attr.Key == "href" {
+				a.helpLink(c, helpText([]*html.Node{n}), attr.Val)
+				return
 			}
 		}
-		ui.Column(c).Margin(24, 0, 0, 0).Children(func() {
-			found := 0
-			for i, entry := range helpEntries {
-				text := entry[0] + entry[1]
-				if entry[0] == "免责声明" {
-					text += "Disclaimer" + strings.Join(helpDisclaimer, "")
-				}
-				if !strings.Contains(strings.ToLower(text), strings.ToLower(strings.TrimSpace(a.helpQuery))) {
-					continue
-				}
-				found++
-				open := a.helpExpanded[i]
-				ui.Column(c.Key(i)).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGBA(255, 255, 255, .12)).Children(func() {
-					// Let font metrics and wrapped titles determine height. A fixed
-					// 55px box clipped the CJK line and its 18px vertical padding.
-					summary := a.toolFocus(ui.ButtonBase(c)).Label(entry[0]).MinHeight(55).Padding(18, 28, 18, 0).OnClick(func() { a.helpExpanded[i] = !a.helpExpanded[i] })
-					summary.Children(func() {
-						ui.Text(c, entry[0]).FillWidth().FontSize(14)
-						sign := "+"
-						if open {
-							sign = "−"
-						}
-						ui.Text(c, sign).Absolute().Right(4).Top(18).FontSize(18).LineHeight(20.0 / 18).TextColor(a.theme.TextMuted)
-					})
-					if open {
-						if entry[0] != "法律条款" && entry[0] != "免责声明" {
-							a.helpParagraph(c, entry[1], 13)
-						}
-						if entry[0] == "法律条款" {
-							ui.Row(c).Gap(24).Wrap().Margin(0, 0, 20, 0).Children(func() {
-								for _, link := range [][2]string{{"用户协议", "https://docs.nightcord.de5.net/legal/complete/terms-nightcord"}, {"隐私政策", "https://docs.nightcord.de5.net/legal/complete/privacy-nightcord"}, {"版权声明", "https://github.com/25-ji-code-de/nightcord/blob/main/README.md#版权声明"}, {"开源许可", "https://github.com/25-ji-code-de/nightcord/blob/main/LICENSE"}} {
-									ui.Box(c).Height(36).Justify(ui.Center).Children(func() {
-										a.toolFocus(a.webLink(c, link[0], link[1])).FontSize(12).TextColor(a.theme.TextMuted).Underline()
-									})
-								}
-							})
-						}
-						if entry[0] == "免责声明" {
-							for _, paragraph := range helpDisclaimer[:3] {
-								a.helpParagraph(c, paragraph, 13)
-							}
-							width, _ := c.MeasureText(0, ui.Span{Text: "0", Font: a.theme.Font, Size: 13})
-							ui.RichText(c).MaxWidth(width*70).FontSize(13).LineHeight(1.9).TextColor(a.theme.TextMuted).Margin(0, 0, 20, 0).Children(func() {
-								ui.Text(c, "如果您是权利人，认为站内内容侵犯了您的权益，请通过 ")
-								a.toolFocus(a.webLink(c, "GitHub Issues", "https://github.com/25-ji-code-de/nightcord/issues")).Underline().TextColor(a.theme.TextMuted)
-								ui.Text(c, " 联系维护者，并附上相关内容的位置。")
-							})
-							a.helpParagraph(c, helpDisclaimer[3], 12)
-						}
-					}
-				})
-			}
-			if found == 0 {
-				a.toolEmpty(c, "没有匹配的帮助内容。")
-			}
-		})
-		ui.Row(c).Gap(24).Wrap().Margin(24, 0, 0, 0).Children(func() {
-			ui.Box(c).Height(36).Justify(ui.Center).Children(func() {
-				a.toolFocus(a.webLink(c, "项目文档", "https://github.com/25-ji-code-de/nightcord#readme")).FontSize(12).TextColor(a.theme.TextMuted)
-			})
-			ui.Box(c).Height(36).Justify(ui.Center).Children(func() {
-				a.toolFocus(a.webLink(c, "反馈问题", "https://github.com/25-ji-code-de/nightcord/issues")).FontSize(12).TextColor(a.theme.TextMuted)
-			})
-		})
+	}
+	element := ui.RichText(c)
+	switch n.Data {
+	case "strong":
+		element.FontWeight(600)
+	case "em":
+		element.Italic()
+	case "code":
+		element.Background(a.colors.composer).Radius(3).FontSize(13.5)
+	case "small":
+		element.FontSize(13).TextColor(a.theme.TextMuted)
+	}
+	element.Children(func() {
+		for child := n.FirstChild; child != nil; child = child.NextSibling {
+			a.helpInline(c, child)
+		}
 	})
 }
-
-var helpDisclaimer = []string{
-	"Nightcord 是受《Project SEKAI》启发的非官方、非商业粉丝作品，与 SEGA、Colorful Palette、Crypton Future Media 等权利方无官方关联。",
-	"角色、贴纸、音乐和音效等游戏素材的版权归各自权利人所有。若要转载或商用这些素材，请遵守权利方的授权要求。AGPL-3.0-only 开源许可仅适用于 Nightcord 的原创代码。",
-	"本服务按现状提供。有关服务中断、数据丢失等情形的责任限制及例外，请参阅「法律条款」中的用户协议。",
-	"使用本网站即表示您已阅读并同意上述条款。",
+func (a *desktop) helpProse(c *ui.Context, nodes []*html.Node) {
+	for _, n := range nodes {
+		if n.Type == html.TextNode && strings.TrimSpace(n.Data) == "" {
+			continue
+		}
+		switch n.Data {
+		case "ul", "ol":
+			i := 1
+			for li := n.FirstChild; li != nil; li = li.NextSibling {
+				if li.Data != "li" {
+					continue
+				}
+				mark := "•"
+				if n.Data == "ol" {
+					mark = fmt.Sprintf("%d.", i)
+				}
+				i++
+				ui.Row(c).Gap(8).Margin(0, 0, 8, 16).Children(func() {
+					ui.Text(c, mark).FontSize(15).TextColor(a.theme.TextMuted)
+					ui.RichText(c).Grow(1).MinWidth(0).FontSize(15).LineHeight(1.95).Children(func() {
+						for child := li.FirstChild; child != nil; child = child.NextSibling {
+							a.helpInline(c, child)
+						}
+					})
+				})
+			}
+		case "table":
+			var rows []*html.Node
+			var visit func(*html.Node)
+			visit = func(node *html.Node) {
+				if node.Data == "tr" {
+					rows = append(rows, node)
+					return
+				}
+				for x := node.FirstChild; x != nil; x = x.NextSibling {
+					visit(x)
+				}
+			}
+			visit(n)
+			ui.Column(c).FillWidth().Margin(20, 0).Children(func() {
+				for _, row := range rows {
+					var cells []*html.Node
+					for x := row.FirstChild; x != nil; x = x.NextSibling {
+						if x.Data == "td" || x.Data == "th" {
+							cells = append(cells, x)
+						}
+					}
+					ui.Row(c).FillWidth().Children(func() {
+						for i, cell := range cells {
+							weight := float32(7) / float32(max(1, len(cells)-1))
+							if i == 0 {
+								weight = 3
+							}
+							box := ui.Column(c).Grow(weight).Basis(0).MinWidth(0).Padding(a.mobileSize(12, 10), a.mobileSize(14, 8)).BorderWidth(0, 0, 1, 0).BorderColor(alpha(a.theme.Text, .14))
+							if cell.Data == "th" {
+								box.Background(alpha(a.theme.Text, .045))
+							}
+							box.Children(func() {
+								ui.RichText(c).FillWidth().FontSize(14).LineHeight(1.8).Children(func() {
+									for child := cell.FirstChild; child != nil; child = child.NextSibling {
+										a.helpInline(c, child)
+									}
+								})
+							})
+						}
+					})
+				}
+			})
+		default:
+			ui.RichText(c).FillWidth().FontSize(15).LineHeight(1.95).Margin(0, 0, 14, 0).Children(func() { a.helpInline(c, n) })
+		}
+	}
 }
-
-func (a *desktop) helpParagraph(c *ui.Context, text string, size float32) {
-	// CSS max-width:70ch, measured using the active font's zero glyph.
-	width, _ := c.MeasureText(0, ui.Span{Text: "0", Font: a.theme.Font, Size: size})
-	ui.Text(c, text).MaxWidth(width*70).FontSize(size).LineHeight(1.9).TextColor(a.theme.TextMuted).Margin(0, 0, 20, 0)
+func (a *desktop) helpPanel(c *ui.Context) {
+	a.initHelp()
+	a.filterHelp()
+	renderQuery := a.helpQuery
+	words := strings.Fields(strings.ToLower(renderQuery))
+	searching := len(words) > 0
+	a.panelFrame(c, "help", "帮助", "help", func() {
+		ui.Text(c, "关于 Nightcord，你可能想知道的事。").FontSize(15).LineHeight(1.9).TextColor(a.theme.TextMuted).Margin(0, 0, 24, 0)
+		ui.Row(c).Gap(8).Children(func() {
+			a.toolInput(c, "help-query", "搜索帮助", "搜索帮助内容", &a.helpQuery).Bind(&a.help.input).Grow(1).MinWidth(0).Height(44).Padding(10, 14).Radius(a.radius(6)).Border(1, alpha(a.theme.Text, .12)).AutoFocus()
+			if a.helpQuery != "" {
+				a.toolButton(c, "清除搜索").MinHeight(44).OnClick(func() { a.helpQuery = ""; a.filterHelp(); a.help.input.Focus(c) })
+			}
+		})
+		ui.Row(c).Label("帮助主题").Wrap().Gap(a.mobileSize(8, 6)).Margin(a.mobileSize(24, 20), 0, a.mobileSize(28, 24), 0).Children(func() {
+			for _, ch := range helpContent.Sections {
+				selected := !searching && a.help.active == ch.ID
+				b := a.toolButton(c, ch.Title).Label("帮助主题 "+ch.Title).MinHeight(44).Padding(9, a.mobileSize(14, 11)).Radius(a.radius(6)).FontSize(13).Background(alpha(a.theme.Text, .045)).AccessSelected(selected).OnClick(func() { a.help.active = ch.ID; a.helpQuery = ""; a.filterHelp(); a.help.scroll.Y = 0 })
+				if selected {
+					b.Background(a.colors.composer).Border(1, alpha(a.theme.Accent, .6)).TextColor(a.theme.Text)
+				}
+			}
+		})
+		count := 0
+		for _, ch := range helpContent.Sections {
+			for _, e := range ch.Entries {
+				if helpMatches(ch.text, words) || helpMatches(e.text, words) {
+					count++
+				}
+			}
+		}
+		if searching {
+			ui.Textf(c, "找到 %d 项相关内容", count).Role(ui.RoleStatus).FontSize(13).TextColor(a.theme.TextMuted).Margin(0, 0, 16, 0)
+		}
+		if count == 0 {
+			a.toolEmpty(c, "没有找到相关内容，试试其他关键词。")
+		}
+		for _, ch := range helpContent.Sections {
+			shown := []helpArticle{}
+			for _, e := range ch.Entries {
+				if !searching || helpMatches(ch.text, words) || helpMatches(e.text, words) {
+					shown = append(shown, e)
+				}
+			}
+			if len(shown) == 0 || !searching && a.help.active != ch.ID {
+				continue
+			}
+			ui.Column(c.Key(ch.ID)).Margin(4, 0, 28, 0).Children(func() {
+				h := ui.Text(c, ch.Title).FontSize(17).FontWeight(600).LineHeight(1.6).Margin(0, 0, 8, 0).TabStop(false)
+				if a.help.target == ch.ID {
+					h.Focus().ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollStart, Animation: &ui.Smooth})
+					a.help.target = ""
+				}
+				if !searching {
+					ui.Column(c).TextColor(a.theme.TextMuted).Margin(0, 0, 6, 0).Children(func() { a.helpProse(c, ch.nodes) })
+				}
+				for _, e := range shown {
+					ui.Column(c.Key(e.ID)).BorderWidth(0, 0, 1, 0).BorderColor(alpha(a.theme.Text, .14)).Children(func() {
+						open := a.help.open[e.ID]
+						if searching && a.helpRenderedQuery != a.helpQuery {
+							open = true
+							a.help.open[e.ID] = true
+						}
+						b := a.toolFocus(ui.ButtonBase(c)).Label(e.Title).MinHeight(56).Padding(14, 40, 14, a.mobileSize(12, 4)).Radius(a.radius(4)).OnClick(func() { a.help.open[e.ID] = !a.help.open[e.ID] })
+						if a.help.target == e.ID {
+							b.Focus().ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollStart, Animation: &ui.Smooth})
+							a.help.target = ""
+						}
+						if b.Hovered() {
+							b.Background(alpha(a.theme.Text, .045))
+						}
+						b.Children(func() {
+							text := ui.Text(c, e.Title).FontSize(15).LineHeight(1.6).Wrap().FillWidth()
+							if open {
+								text.FontWeight(600)
+							}
+							icon := ui.Icon(c, icons["chevron-down"]).Size(12, 12).Absolute().Right(16).Top(22).TextColor(a.theme.TextMuted)
+							if open {
+								icon.Rotate(180)
+							}
+						})
+						if open {
+							ui.Column(c).Padding(4, a.mobileSize(12, 4), 22, a.mobileSize(12, 4)).Children(func() { a.helpProse(c, e.nodes) })
+						}
+					})
+				}
+			})
+		}
+		ui.Row(c).Wrap().Gap(24).Children(func() {
+			for _, link := range [][2]string{{"反馈问题", "#help-反馈问题"}, {"关于 Nightcord", "#help-关于-nightcord"}} {
+				a.helpLink(c, link[0], link[1]).MinHeight(44).FontSize(13).TextColor(a.theme.TextMuted)
+			}
+		})
+		ui.Text(c, "桌面版说明：帮助正文沿用网页版；本地数据保存在本机。桌面退出后不接收推送，后台托盘运行时仍可提醒。官方媒体的离线能力取决于 embed／lite 版本。").FontSize(12).LineHeight(1.6).Wrap().TextColor(a.theme.TextMuted).Margin(16, 0, 0, 0)
+	})
+	a.helpRenderedQuery = renderQuery
 }

@@ -19,7 +19,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / 'internal/desktop/assets/official'
 EMOJI = ROOT / 'internal/desktop/assets/catalog/emoji.json'
-BASELINE = 'b8d90c7055f7a7c58c3bb8e8db2ccec4869a0767'
+BASELINE = 'acaddf56f8d8cea00ca96253a080f7d7258f2386'
 CATALOG = 'https://sticker.nightcord.de5.net/autocomplete.json'
 MAX_ITEM = 8 << 20
 MAX_TOTAL = 128 << 20
@@ -57,7 +57,7 @@ def fetch(url):
 def verify(root=DEST):
     manifest = json.loads((root / 'manifest.json').read_text())
     raw = (root / 'stickers.json').read_bytes()
-    assert manifest['baseline'] == BASELINE, 'Wrong web baseline'
+    assert manifest.get('verified_reference', manifest['baseline']) == BASELINE, 'Wrong web baseline'
     assert manifest['emoji_catalog_sha256'] == digest(EMOJI.read_bytes()), 'Emoji catalog changed; refresh bundle'
     assert manifest['sticker_catalog_sha256'] == digest(raw), 'Sticker catalog hash mismatch'
     expected = urls(json.loads(EMOJI.read_bytes()), json.loads(raw))

@@ -18,7 +18,7 @@ func TestReplyPreviewAgainstMainOracle(t *testing.T) {
 	if err = json.Unmarshal(data, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Reference != "main@b8d90c7" || len(fixture.Cases) < 100 {
+	if fixture.Reference != "main@acaddf5" || len(fixture.Cases) < 100 {
 		t.Fatal("wrong reply reference")
 	}
 	for _, tc := range fixture.Cases {

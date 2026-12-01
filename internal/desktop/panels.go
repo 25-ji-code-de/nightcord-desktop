@@ -30,6 +30,8 @@ func (a *desktop) panelFrame(c *ui.Context, key, title, icon string, body func()
 		scroll := ui.Scroll(c.Key(key + "-body")).Grow(1).MinHeight(0)
 		if key == "search" || key == "inbox" {
 			scroll.TrackScroll(&a.toolResults.scroll)
+		} else if key == "help" {
+			scroll.TrackScroll(&a.help.scroll)
 		} else if strings.HasPrefix(key, "tasks:") {
 			scroll.TrackScroll(&a.taskPanelScroll)
 		}
@@ -37,7 +39,11 @@ func (a *desktop) panelFrame(c *ui.Context, key, title, icon string, body func()
 			if a.storageError != "" {
 				ui.Text(c, "本地存储不可用或数据无法读取，改动仅在当前窗口保留。").Label("工具存储提示").Role(ui.RoleStatus).FontSize(13).LineHeight(1.6).TextColor(a.theme.Text).Margin(16, a.mobileSize(28, 20), 0, a.mobileSize(28, 20)).Padding(10, 12).BorderWidth(0, 0, 0, 2).BorderColor(a.theme.Accent).Background(alpha(a.theme.Accent, .08)).Wrap()
 			}
-			ui.Column(c).FillWidth().MaxWidth(1040).Padding(a.mobileSize(24, 20), a.mobileSize(28, 20), a.mobileSize(40, 24), a.mobileSize(28, 20)).Children(body)
+			content := ui.Column(c).FillWidth().MaxWidth(1040).Padding(a.mobileSize(24, 20), a.mobileSize(28, 20), a.mobileSize(40, 24), a.mobileSize(28, 20))
+			if key == "help" {
+				content.MaxWidth(900).AlignSelf(ui.Center).Padding(a.mobileSize(28, 24), a.mobileSize(36, 20), 40, a.mobileSize(36, 20))
+			}
+			content.Children(body)
 		})
 	})
 }

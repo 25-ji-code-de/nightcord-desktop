@@ -108,16 +108,8 @@ func Run() {
 		if a.live && mygo.NotificationsSupported() {
 			a.systemNotices.backend = showSystemNotice
 		}
-		window.OnFocus(func() { a.post(func() { a.windowAway = false }) })
-		window.OnBlur(func() {
-			a.post(func() {
-				a.captureReading()
-				a.flushManagedReading()
-				a.persist()
-				a.flushDMReads()
-				a.windowAway = true
-			})
-		})
+		window.OnFocus(func() { a.post(func() { a.setWindowAway(false) }) })
+		window.OnBlur(func() { a.post(func() { a.setWindowAway(true) }) })
 		if err := window.SetIcon(applicationIcon); err != nil {
 			log.Printf("set application icon: %v", err)
 		}

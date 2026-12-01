@@ -22,19 +22,20 @@ func TestOfficialBundleIntegrityAndCoverage(t *testing.T) {
 		t.Fatal(err)
 	}
 	var manifest struct {
-		Baseline     string `json:"baseline"`
-		EmojiHash    string `json:"emoji_catalog_sha256"`
-		StickerHash  string `json:"sticker_catalog_sha256"`
-		EmojiCount   int    `json:"emoji_count"`
-		StickerCount int    `json:"sticker_count"`
-		UniqueCount  int    `json:"unique_images"`
-		UniqueBytes  int64  `json:"unique_bytes"`
+		Baseline          string `json:"baseline"`
+		VerifiedReference string `json:"verified_reference"`
+		EmojiHash         string `json:"emoji_catalog_sha256"`
+		StickerHash       string `json:"sticker_catalog_sha256"`
+		EmojiCount        int    `json:"emoji_count"`
+		StickerCount      int    `json:"sticker_count"`
+		UniqueCount       int    `json:"unique_images"`
+		UniqueBytes       int64  `json:"unique_bytes"`
 	}
 	if err := json.Unmarshal(raw, &manifest); err != nil {
 		t.Fatal(err)
 	}
 	hash := func(raw []byte) string { sum := sha256.Sum256(raw); return hex.EncodeToString(sum[:]) }
-	if manifest.Baseline != "b8d90c7055f7a7c58c3bb8e8db2ccec4869a0767" || manifest.EmojiHash != hash(emojiCatalog) || manifest.EmojiCount != len(emojis) {
+	if manifest.Baseline != "b8d90c7055f7a7c58c3bb8e8db2ccec4869a0767" || manifest.VerifiedReference != "acaddf56f8d8cea00ca96253a080f7d7258f2386" || manifest.EmojiHash != hash(emojiCatalog) || manifest.EmojiCount != len(emojis) {
 		t.Fatal("wrong reference/catalog")
 	}
 	stickersRaw, err := officialMediaFiles.ReadFile("assets/official/stickers.json")

@@ -60,18 +60,27 @@ func (a *desktop) backgroundTick() {
 	}
 	a.updateTray()
 }
+
+// Visibility changes checkpoint the current reading session without opening
+// the room anew. Preserve unread, pending anchors and bottom-follow state.
+func (a *desktop) setWindowAway(away bool) {
+	if away && !a.windowAway {
+		a.captureReading()
+		a.flushManagedReading()
+		a.persist()
+		a.flushDMReads()
+	}
+	a.windowAway = away
+}
+
 func (a *desktop) hideToBackground() bool {
 	b := &a.background
 	w, ok := a.window.(interface{ Hide() })
 	if b.tray == nil || !ok || b.quitting {
 		return false
 	}
-	a.captureReading()
-	a.flushManagedReading()
-	a.flushDMReads()
-	a.persist()
+	a.setWindowAway(true)
 	b.hidden = true
-	a.windowAway = true
 	// Keep chat/DM/voice and transfers; stop visual media and animation decoders.
 	a.clearImageAnimation()
 	a.clearImageMedia()
@@ -182,7 +191,7 @@ func (a *desktop) setupBackground(window *mygo.Window) {
 			e.PreventDefault()
 		}
 	})
-	window.OnShow(func() { a.background.hidden = false; a.windowAway = false })
+	window.OnShow(func() { a.background.hidden = false; a.setWindowAway(false) })
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { a.background.quitting = true })
 	mygo.App.OnQuitCanceled(func() { a.background.quitting = false })
 	go func() {

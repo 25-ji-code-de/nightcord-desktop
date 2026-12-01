@@ -41,20 +41,19 @@ func TestHelpSearchCanCollapseAndReset(t *testing.T) {
 	a := newDesktop()
 	a.panel = "help"
 	tt := ui.NewTester(a.view, 1200, 780)
+	click(t, tt, "Nightcord 是什么")
 	click(t, tt, "搜索帮助")
-	tt.Type("Disclaimer")
-	if !tt.HasText(helpDisclaimer[2]) {
-		t.Fatal("full disclaimer must be searchable")
+	tt.Type("隐私政策")
+	if !tt.HasText("使用本网站即表示您已阅读并同意上述条款。") {
+		t.Fatal("legal content missing")
 	}
-	click(t, tt, "免责声明")
-	if tt.HasText(helpDisclaimer[2]) {
-		t.Fatal("search results cannot be collapsed")
+	click(t, tt, "项目说明与法律条款")
+	if tt.HasText("使用本网站即表示您已阅读并同意上述条款。") {
+		t.Fatal("search article cannot collapse")
 	}
-	click(t, tt, "搜索帮助")
-	tt.Key(ui.Cmd, ui.KeyA)
-	tt.Key(0, ui.KeyBackspace)
-	if a.helpExpanded[len(helpEntries)-1] || !tt.HasText("搜索聊天记录") {
-		t.Fatal("clearing help must restore collapsed topics")
+	click(t, tt, "清除搜索")
+	if !a.help.open[helpContent.Sections[0].Entries[0].ID] || !tt.Focused("搜索帮助") {
+		t.Fatal("clear lost pre-search state or focus")
 	}
 }
 

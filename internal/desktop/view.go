@@ -14,6 +14,11 @@ const (
 )
 
 func (a *desktop) view(c *ui.Context) {
+	if a.panel != "help" && a.help.mounted {
+		a.help = helpState{}
+		a.helpQuery = ""
+		a.helpRenderedQuery = ""
+	}
 	a.servicesMu.Lock()
 	a.services = c.Services()
 	a.servicesMu.Unlock()

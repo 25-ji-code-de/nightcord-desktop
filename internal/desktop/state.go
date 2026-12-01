@@ -212,7 +212,7 @@ type desktop struct {
 	deletedIndex                                                int
 	helpQuery                                                   string
 	helpRenderedQuery                                           string
-	helpExpanded                                                [len(helpEntries)]bool
+	help                                                        helpState
 	searchCalendar                                              string
 	searchCalendarDay                                           time.Time
 	storagePath, storageError                                   string
