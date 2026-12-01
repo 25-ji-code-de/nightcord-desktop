@@ -36,6 +36,16 @@ try {
  if(await page.evaluate(()=>document.activeElement.textContent)!=='哪些内容可以跨设备同步')throw Error('cross-reference focus');
  await page.screenshot({path:resolve(out,`latest-help-answer-${width}.png`)});
  const geometry=await page.evaluate(()=>{const rect=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {x:r.x,y:r.y,w:r.width,h:r.height,font:s.fontFamily,size:s.fontSize,line:s.lineHeight,padding:s.padding,weight:s.fontWeight}};return {target:rect(document.activeElement),table:rect(document.querySelector('.help-article[open] table')),rows:[...document.querySelectorAll('.help-article[open] tr')].map(r=>[...r.children].map(rect))}});
+ for(const scenario of ['code','list']) {
+  const result=await page.evaluate(scenario=>{
+   const chapter=NightcordHelpContent.sections.find(ch=>scenario==='code'?ch.entries.some(e=>e.html.includes('<code>')):ch.entries.length===0);
+   const article=scenario==='code'?chapter.entries.find(e=>e.html.includes('<code>')):{id:chapter.id+'-about'};
+   const help=features.helpView;help.active=chapter.id;help.search.value='';help.filter();help.targets.get(article.id).detail.open=true;
+   help.targets.get(article.id).node.focus({preventScroll:true});features.body.scrollTop=features.body.scrollTop+help.targets.get(article.id).node.getBoundingClientRect().top-features.body.getBoundingClientRect().top-24;
+   return [...help.targets.get(article.id).detail.querySelectorAll('p,code,ul,li,a')].map(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {tag:e.tagName,text:e.textContent,x:r.x,y:r.y,w:r.width,h:r.height,font:s.fontFamily,size:s.fontSize,line:s.lineHeight,underline:s.textUnderlineOffset,padding:s.padding}});
+  },scenario);
+  metrics.push({width,scenario,result});await page.screenshot({path:resolve(out,`help-${scenario}-${width}.png`)});
+ }
  metrics.push({width,topics:9,articles:50,search:1,crossReference:true,...geometry});await page.close();
  }
 

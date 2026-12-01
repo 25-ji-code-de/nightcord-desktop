@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/egoist/mygo/ui"
 	"math"
+	"strings"
 	"testing"
 	"time"
 )
@@ -146,5 +147,45 @@ func TestLatestReadingVisibilityPreservesSession(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestHelpInlineTypographyAndSelection(t *testing.T) {
+	for _, size := range [][2]int{{375, 812}, {812, 375}, {1200, 780}} {
+		t.Run(fmt.Sprint(size), func(t *testing.T) {
+			a := newDesktop()
+			a.panel = "help"
+			tt := ui.NewTester(a.view, size[0], size[1])
+			tt.SetPreferences(ui.Preferences{ReduceMotion: true})
+			var codeArticle string
+			for _, ch := range helpContent.Sections {
+				for _, e := range ch.Entries {
+					if codeArticle == "" && strings.Contains(e.HTML, "<code>") {
+						codeArticle = e.ID
+					}
+				}
+			}
+			a.revealHelp(codeArticle)
+			tt.Frame()
+			tt.Frame()
+			capturePrivateRound(t, tt, fmt.Sprintf("help-code-%d", size[0]))
+			a.revealHelp("help-关于-nightcord")
+			tt.Frame()
+			tt.Frame()
+			capturePrivateRound(t, tt, fmt.Sprintf("help-list-%d", size[0]))
+		})
+	}
+	// The padding must take space in the paragraph, without changing copy text.
+	a := newDesktop()
+	nodes := helpNodes("<p>输入 <code>:joy:</code> 继续</p>")
+	tt := ui.NewTester(func(c *ui.Context) {
+		c.SetTheme(a.theme)
+		ui.RichText(c).Label("帮助代码段").FontSize(15).Selectable().FillWidth().Children(func() { a.helpInline(c, nodes[0]) })
+	}, 360, 100)
+	tt.ClickAt(10, 8)
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Key(ui.Cmd, ui.KeyC)
+	if tt.Clipboard() != "输入 :joy: 继续" {
+		t.Fatal("code copy changed", tt.Clipboard())
 	}
 }

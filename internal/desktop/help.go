@@ -146,11 +146,19 @@ func (a *desktop) revealHelp(id string) {
 	}
 }
 func (a *desktop) helpLink(c *ui.Context, label, target string) ui.Element {
+	var link ui.Element
 	if strings.HasPrefix(target, "#") {
-		return a.toolFocus(ui.Text(c, label)).Role(ui.RoleLink).TabStop(true).Cursor(ui.CursorPointer).Underline().OnClick(func() { a.revealHelp(strings.TrimPrefix(target, "#")) })
+		link = a.toolFocus(ui.Text(c, label)).Role(ui.RoleLink).TabStop(true).Cursor(ui.CursorPointer).OnClick(func() { a.revealHelp(strings.TrimPrefix(target, "#")) })
+	} else {
+		link = a.toolFocus(a.webLink(c, label, target))
 	}
-	return a.toolFocus(a.webLink(c, label, target)).Underline()
+	link.Underline().UnderlineOffset(3.6).DecorationColor(alpha(a.theme.Text, .45))
+	if link.Hovered() {
+		link.TextColor(a.theme.AccentHover).DecorationColor(a.theme.AccentHover)
+	}
+	return link
 }
+
 func (a *desktop) helpInline(c *ui.Context, n *html.Node) {
 	if n.Type == html.TextNode {
 		ui.Text(c, n.Data)
@@ -164,14 +172,16 @@ func (a *desktop) helpInline(c *ui.Context, n *html.Node) {
 			}
 		}
 	}
+	if n.Data == "code" {
+		ui.RichText(c, ui.Span{Text: helpText([]*html.Node{n}), Font: "monospace", Size: 13.5, Background: a.colors.composer, Radius: 3, PaddingX: 5, PaddingY: 2})
+		return
+	}
 	element := ui.RichText(c)
 	switch n.Data {
 	case "strong":
 		element.FontWeight(600)
 	case "em":
 		element.Italic()
-	case "code":
-		element.Background(a.colors.composer).Radius(3).FontSize(13.5)
 	case "small":
 		element.FontSize(13).TextColor(a.theme.TextMuted)
 	}
@@ -216,7 +226,7 @@ func (a *desktop) helpProse(c *ui.Context, nodes []*html.Node) {
 					number++
 					ui.Row(c).AlignItems(ui.Start).Gap(5).Children(func() {
 						ui.Text(c, mark).Width(19.75).TextAlign(ui.End).FontSize(15).LineHeight(1.95).TextColor(a.theme.TextMuted)
-						ui.RichText(c).Grow(1).MinWidth(0).FontSize(15).LineHeight(1.95).Children(func() {
+						ui.RichText(c).Selectable().Grow(1).MinWidth(0).FontSize(15).LineHeight(1.95).Children(func() {
 							for child := li.FirstChild; child != nil; child = child.NextSibling {
 								a.helpInline(c, child)
 							}
@@ -260,7 +270,7 @@ func (a *desktop) helpProse(c *ui.Context, nodes []*html.Node) {
 								box.Role(ui.RoleColumnHeader).Background(alpha(a.theme.Text, .045)).FontWeight(500)
 							}
 							box.Children(func() {
-								ui.RichText(c).FillWidth().FontSize(14).LineHeight(1.8).Children(func() {
+								ui.RichText(c).Selectable().FillWidth().FontSize(14).LineHeight(1.8).Children(func() {
 									for child := cell.FirstChild; child != nil; child = child.NextSibling {
 										a.helpInline(c, child)
 									}
@@ -271,7 +281,7 @@ func (a *desktop) helpProse(c *ui.Context, nodes []*html.Node) {
 				}
 			})
 		default:
-			ui.RichText(c).FillWidth().FontSize(15).LineHeight(1.95).Margin(0, 0, bottom, 0).Children(func() { a.helpInline(c, n) })
+			ui.RichText(c).Selectable().FillWidth().FontSize(15).LineHeight(1.95).Margin(0, 0, bottom, 0).Children(func() { a.helpInline(c, n) })
 		}
 	}
 }
