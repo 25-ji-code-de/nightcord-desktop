@@ -42,7 +42,7 @@ Remove-Item Env:NIGHTCORD_AUTH_BROWSER_PROBE
 
 ## 网页对照
 
-需要 Node.js、独立安装的 Playwright，以及完整上游网页检出。当前统一基准为线上 `main@acaddf56f8d8cea00ca96253a080f7d7258f2386`，默认读取 `.qa/web-main`；所有截图脚本校验完整 SHA、main／detached 分支和干净工作区，包括未跟踪文件。`NIGHTCORD_WEB_SOURCE` 可指定同一提交的独立检出；同 SHA 的 dev 也不接受，不借用上游的 node_modules。首次可执行 `git -C ../nightcord-work worktree add --detach ../nightcord-desktop/.qa/web-main acaddf5` 建立本地快照；不要覆盖已有未保存的参考目录。下文有轮次标识的旧基准／结果为历史证据，当前命令以本节及文末为准。
+需要 Node.js、独立安装的 Playwright，以及完整上游网页检出。当前统一基准为线上 `main@7883ba7640452e166f7f71ddbeb5aa08421f9fb7`，默认读取 `.qa/web-main`；所有截图脚本校验完整 SHA、main／detached 分支和干净工作区，包括未跟踪文件。`NIGHTCORD_WEB_SOURCE` 可指定同一提交的独立检出；同 SHA 的 dev 也不接受，不借用上游的 node_modules。首次可执行 `git -C ../nightcord-work worktree add --detach ../nightcord-desktop/.qa/web-main 7883ba7` 建立本地快照；不要覆盖已有未保存的参考目录。下文有轮次标识的旧基准／结果为历史证据，当前命令以本节及文末为准。
 
 ```powershell
 npm ci --prefix scripts
@@ -270,7 +270,7 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round27/native" go test ./internal/desktop -run 
 python3 scripts/compare-screenshots.py --root .qa/round27
 ```
 
-当时网页参考严格校验 main@336554a，现有脚本统一校验本文开头的 acaddf5；截图不是全像素一致的自动判定。公共 CDN 图像也被网页脚本拦截，缺图区域不参与人工图片一致性判断。
+当时网页参考严格校验 main@336554a，现有脚本统一校验本文开头的 7883ba7；截图不是全像素一致的自动判定。公共 CDN 图像也被网页脚本拦截，缺图区域不参与人工图片一致性判断。
 
 若未安装 Playwright 对应浏览器，可在命令前设置 `NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium` 使用本机已安装的 Chromium。
 
@@ -370,7 +370,7 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o .qa/round30/desktop.test.e
 
 ## 第 31 轮：内置官方表情与贴纸（2026-12-01）
 
-第 31 轮当时的网页基准为 `main@b8d90c7`；当前资源兼容性与脚本基准为 acaddf5。构建和发布脚本默认先离线校验已提交资源包；更新资源时显式指定 `-RefreshOfficialMedia`，或先运行下列刷新命令。刷新要求原有完整 SHA／main 分支／干净参考保护通过，不切换到 dev。发布不依赖运行时下载或用户已用过的缓存。
+第 31 轮当时的网页基准为 `main@b8d90c7`；当前资源兼容性与脚本基准为 7883ba7。构建和发布脚本默认先离线校验已提交资源包；更新资源时显式指定 `-RefreshOfficialMedia`，或先运行下列刷新命令。刷新要求原有完整 SHA／main 分支／干净参考保护通过，不切换到 dev。发布不依赖运行时下载或用户已用过的缓存。
 
 ```sh
 # 仅维护资源包时访问公开 CDN；不使用账号、Cookie 或授权头。
@@ -412,7 +412,7 @@ go test -race -json ./... -timeout=35m -count=1
 
 ## 第 33 轮：main@acaddf5
 
-当前参考为干净的 `acaddf56f8d8cea00ca96253a080f7d7258f2386`，之前 b8d90c7／336554a 结果为历史记录。新增 `node scripts/generate-help.mjs` 提取 9 主题／50 篇固定 main 帮助内容，`scripts/capture-help-main.mjs` 在拦截外部网络的浏览器夹具验证搜索与内部引用，并捕获 375／812／1200px 六组截图。原生 `TestLatestHelpTopicsSearchLinksAndReset` 和 `TestLatestReadingVisibilityPreservesSession` 验证新帮助交互与失焦／托盘恢复阅读；两版均执行。基准保护临时 checkout 验证正确 main 通过，dev（即使同 SHA）、旧 SHA、脏文件及未跟踪文件拒绝。
+当时参考为干净的 `acaddf56f8d8cea00ca96253a080f7d7258f2386`，之前 b8d90c7／336554a 结果为历史记录。新增 `node scripts/generate-help.mjs` 提取 9 主题／50 篇固定 main 帮助内容，`scripts/capture-help-main.mjs` 在拦截外部网络的浏览器夹具验证搜索与内部引用，并捕获 375／812／1200px 六组截图。原生 `TestLatestHelpTopicsSearchLinksAndReset` 和 `TestLatestReadingVisibilityPreservesSession` 验证新帮助交互与失焦／托盘恢复阅读；两版均执行。基准保护临时 checkout 验证正确 main 通过，dev（即使同 SHA）、旧 SHA、脏文件及未跟踪文件拒绝。
 
 官方资源图片与来源时间不变，原始 `baseline=b8d90c7` 保留，另记 `verified_reference=acaddf5`。构建验证按已核查基准检查，同时继续校验目录覆盖、SHA256 和体积，不因换 UI 基准重新联网抓图片。最终验证命令仍是两版 `go test ./...` 与 `go test -race ./... -timeout=35m -count=1`，lite 额外 `-tags=lite`；详见 PROGRESS。
 
@@ -469,3 +469,9 @@ go test ./internal/desktop -run '^$' -bench 'BenchmarkToolHistoryFrame|Benchmark
 
 
 四组退出码均为 0、所有用例完成、零失败／无数据竞态；完整构建、实机边界及仓库收尾见 PROGRESS 第 34 轮。
+
+## 第 35 轮：main@7883ba7 原图行为
+
+`node scripts/generate-media-urls.mjs`、`generate-resource-urls.mjs`、`generate-image-download-names.mjs` 分别执行固定 main 的 URL、资源解析和文件名实现，生成 Go 对照夹具。`scripts/capture-image-originals.mjs` 通过真实 index 加载新版媒体组件，拦截一切外部请求，以本机 SVG 和不可解码 HEIC 字节捕获五宽度／四状态；原生 `TestImageOriginalLayoutAndCapture` 使用同一尺寸与图片。
+
+`TestImageOriginal*`／`TestImageDownload*` 验证预览规格、解码完成后切换、失败与取消、私有清理、键盘／焦点、原文件单次 GET、响应文件名、HTTP 错误、重复请求、原子写入和交错修订。`TestResource*` 覆盖旧 UUID 身份和离线本地原图，不连接生产。真实保存窗口、HEIC 平台解码能力、Windows 设备与浏览器／原生自然字体差异没有因此视为通过；最终两版全量结果见 PROGRESS 本轮结尾。

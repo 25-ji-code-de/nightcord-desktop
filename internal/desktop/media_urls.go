@@ -125,3 +125,12 @@ func mediaURL(source, base string, width int, original bool) string {
 	u.Host = host
 	return u.String()
 }
+
+// Imported/cached originals can also satisfy their local preview variants.
+// Unrelated or signed sources still require the same original URL semantics.
+func sameImageResource(stored, requested string) bool {
+	if stored == requested {
+		return true
+	}
+	return mediaURL(stored, "", 0, true) == mediaURL(requested, "", 0, true)
+}

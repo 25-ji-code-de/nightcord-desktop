@@ -1,0 +1,1165 @@
+{
+  "reference": "7883ba7640452e166f7f71ddbeb5aa08421f9fb7",
+  "cases": [
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\t56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\t56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\t56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\t56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\t56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\t56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\t56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\t56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\n56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\n56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\n56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\n56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\n56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\n56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\n56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\n56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\r56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\r56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\r56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\r56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\r56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\r56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\r56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\r56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\u000b56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\u000b56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\u000b56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\u000b56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\u000b56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\u000b56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\u000b56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\u000b56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\f56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\f56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\f56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\f56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\f56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\f56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\f56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-\f56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f- 56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-　56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-　56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-　56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-　56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-　56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-　56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-　56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-　56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-﻿56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-﻿56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-﻿56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-﻿56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-﻿56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-﻿56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-﻿56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-﻿56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-%2056977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-%2056977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-%2056977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-%2056977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-%2056977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-%2056977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-%2056977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-%2056977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79CF470E-6329-4332-B58F-56977F4979D3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79CF470E-6329-4332-B58F-56977F4979D3"
+    },
+    {
+      "source": "79CF470E-6329-4332-B58F-56977F4979D3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79CF470E-6329-4332-B58F-56977F4979D3"
+    },
+    {
+      "source": "79CF470E-6329-4332-B58F-56977F4979D3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79CF470E-6329-4332-B58F-56977F4979D3"
+    },
+    {
+      "source": "79CF470E-6329-4332-B58F-56977F4979D3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79CF470E-6329-4332-B58F-56977F4979D3"
+    },
+    {
+      "source": "79CF470E-6329-4332-B58F-56977F4979D3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79CF470E-6329-4332-B58F-56977F4979D3"
+    },
+    {
+      "source": "79CF470E-6329-4332-B58F-56977F4979D3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79CF470E-6329-4332-B58F-56977F4979D3"
+    },
+    {
+      "source": "79CF470E-6329-4332-B58F-56977F4979D3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79CF470E-6329-4332-B58F-56977F4979D3"
+    },
+    {
+      "source": "79CF470E-6329-4332-B58F-56977F4979D3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79CF470E-6329-4332-B58F-56977F4979D3"
+    },
+    {
+      "source": "/79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "/79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "/79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "/79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "/79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "/79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "/79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "/79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "  79cf470e-6329-4332-b58f-56977f4979d3  ",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "  79cf470e-6329-4332-b58f-56977f4979d3  ",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "  79cf470e-6329-4332-b58f-56977f4979d3  ",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "  79cf470e-6329-4332-b58f-56977f4979d3  ",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "  79cf470e-6329-4332-b58f-56977f4979d3  ",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/stickers/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "  79cf470e-6329-4332-b58f-56977f4979d3  ",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "  79cf470e-6329-4332-b58f-56977f4979d3  ",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/files/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "  79cf470e-6329-4332-b58f-56977f4979d3  ",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/images/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "old/my photo.png",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/old/my photo.png"
+    },
+    {
+      "source": "old/my photo.png",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/old/my photo.png"
+    },
+    {
+      "source": "old/my photo.png",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/old/my photo.png"
+    },
+    {
+      "source": "old/my photo.png",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/old/my photo.png"
+    },
+    {
+      "source": "old/my photo.png",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/old/my photo.png"
+    },
+    {
+      "source": "old/my photo.png",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/old/my photo.png"
+    },
+    {
+      "source": "old/my photo.png",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/old/my photo.png"
+    },
+    {
+      "source": "old/my photo.png",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/old/my photo.png"
+    },
+    {
+      "source": "old/my%20photo.png",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/old/my%20photo.png"
+    },
+    {
+      "source": "old/my%20photo.png",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/old/my%20photo.png"
+    },
+    {
+      "source": "old/my%20photo.png",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/old/my%20photo.png"
+    },
+    {
+      "source": "old/my%20photo.png",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/old/my%20photo.png"
+    },
+    {
+      "source": "old/my%20photo.png",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/old/my%20photo.png"
+    },
+    {
+      "source": "old/my%20photo.png",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/old/my%20photo.png"
+    },
+    {
+      "source": "old/my%20photo.png",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/old/my%20photo.png"
+    },
+    {
+      "source": "old/my%20photo.png",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/old/my%20photo.png"
+    },
+    {
+      "source": "my photo.png",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/my photo.png"
+    },
+    {
+      "source": "my photo.png",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/my photo.png"
+    },
+    {
+      "source": "my photo.png",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/my photo.png"
+    },
+    {
+      "source": "my photo.png",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/my photo.png"
+    },
+    {
+      "source": "my photo.png",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/my photo.png"
+    },
+    {
+      "source": "my photo.png",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/my photo.png"
+    },
+    {
+      "source": "my photo.png",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/my photo.png"
+    },
+    {
+      "source": "my photo.png",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/my photo.png"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-5 977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-5 977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-5 977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-5 977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-5 977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-5 977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-5 977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-5 977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-5 977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-5 977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-5 977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-5 977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-5 977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-5 977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-5 977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-5 977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3 extra",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-56977f4979d3 extra"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3 extra",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-56977f4979d3 extra"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3 extra",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-56977f4979d3 extra"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3 extra",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-56977f4979d3 extra"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3 extra",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-56977f4979d3 extra"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3 extra",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-56977f4979d3 extra"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3 extra",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-56977f4979d3 extra"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3 extra",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-56977f4979d3 extra"
+    },
+    {
+      "source": "https://external.example/79cf470e-6329-4332-b58f-56977f4979d3?signature=keep%20this",
+      "kind": "image",
+      "expected": "https://external.example/79cf470e-6329-4332-b58f-56977f4979d3?signature=keep%20this"
+    },
+    {
+      "source": "https://external.example/79cf470e-6329-4332-b58f-56977f4979d3?signature=keep%20this",
+      "kind": "images",
+      "expected": "https://external.example/79cf470e-6329-4332-b58f-56977f4979d3?signature=keep%20this"
+    },
+    {
+      "source": "https://external.example/79cf470e-6329-4332-b58f-56977f4979d3?signature=keep%20this",
+      "kind": "stamp",
+      "expected": "https://external.example/79cf470e-6329-4332-b58f-56977f4979d3?signature=keep%20this"
+    },
+    {
+      "source": "https://external.example/79cf470e-6329-4332-b58f-56977f4979d3?signature=keep%20this",
+      "kind": "sticker",
+      "expected": "https://external.example/79cf470e-6329-4332-b58f-56977f4979d3?signature=keep%20this"
+    },
+    {
+      "source": "https://external.example/79cf470e-6329-4332-b58f-56977f4979d3?signature=keep%20this",
+      "kind": "stickers",
+      "expected": "https://external.example/79cf470e-6329-4332-b58f-56977f4979d3?signature=keep%20this"
+    },
+    {
+      "source": "https://external.example/79cf470e-6329-4332-b58f-56977f4979d3?signature=keep%20this",
+      "kind": "files",
+      "expected": "https://external.example/79cf470e-6329-4332-b58f-56977f4979d3?signature=keep%20this"
+    },
+    {
+      "source": "https://external.example/79cf470e-6329-4332-b58f-56977f4979d3?signature=keep%20this",
+      "kind": "file",
+      "expected": "https://external.example/79cf470e-6329-4332-b58f-56977f4979d3?signature=keep%20this"
+    },
+    {
+      "source": "https://external.example/79cf470e-6329-4332-b58f-56977f4979d3?signature=keep%20this",
+      "kind": "IMAGE",
+      "expected": "https://external.example/79cf470e-6329-4332-b58f-56977f4979d3?signature=keep%20this"
+    },
+    {
+      "source": "https://r2.nightcord.de5.net/old/a.png?token=keep",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/old/a.png?token=keep"
+    },
+    {
+      "source": "https://r2.nightcord.de5.net/old/a.png?token=keep",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/old/a.png?token=keep"
+    },
+    {
+      "source": "https://r2.nightcord.de5.net/old/a.png?token=keep",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/old/a.png?token=keep"
+    },
+    {
+      "source": "https://r2.nightcord.de5.net/old/a.png?token=keep",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/old/a.png?token=keep"
+    },
+    {
+      "source": "https://r2.nightcord.de5.net/old/a.png?token=keep",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/old/a.png?token=keep"
+    },
+    {
+      "source": "https://r2.nightcord.de5.net/old/a.png?token=keep",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/old/a.png?token=keep"
+    },
+    {
+      "source": "https://r2.nightcord.de5.net/old/a.png?token=keep",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/old/a.png?token=keep"
+    },
+    {
+      "source": "https://r2.nightcord.de5.net/old/a.png?token=keep",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/old/a.png?token=keep"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "image",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "images",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "stamp",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "sticker",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "stickers",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "files",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "file",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-56977f4979d3"
+    },
+    {
+      "source": "79cf470e-6329-4332-b58f-56977f4979d3",
+      "kind": "IMAGE",
+      "expected": "https://r2.nightcord.de5.net/79cf470e-6329-4332-b58f-56977f4979d3"
+    }
+  ]
+}
