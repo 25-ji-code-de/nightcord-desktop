@@ -25,7 +25,8 @@ func (a *desktop) clearInlineAnimation() {
 
 func (a *desktop) imageMessage(c *ui.Context, source string, p sekaiPart) {
 	scope := a.messageScope
-	entry := a.loadImageMedia(c, source, false)
+	preview := mediaURL(source, "", 960, false)
+	entry := a.loadImageMedia(c, preview, false)
 	w, h := imageBox(p.desc)
 	if entry.poster != nil {
 		iw, ih := ui.ImageSize(entry.poster)
@@ -38,7 +39,18 @@ func (a *desktop) imageMessage(c *ui.Context, source string, p sekaiPart) {
 	ui.Column(c).Width(columnWidth).MaxWidthPercent(100).Gap(4).Children(func() {
 		picture := ui.ButtonBase(c).Label("预览图片").Tooltip("打开图片查看器").Width(w).MaxWidthPercent(100).AspectRatio(w / h).Radius(a.radius(8)).Clip().Background(a.colors.sidebar)
 		trigger := ui.Local(picture, "viewer-focus", func() ui.Handle { return ui.Handle{} })
-		picture.Bind(trigger).OnClick(func() { a.openMessageImage(scope, source, *trigger) })
+		picture.Bind(trigger).OnClick(func() {
+			a.openMessageImage(scope, source, *trigger)
+			if scope.valid(a) {
+				name := p.desc["alt"]
+				if name == "" {
+					name = p.desc["name"]
+				}
+				if name != "" {
+					a.imageView.media.filename = name
+				}
+			}
+		})
 		id := picture.ID()
 		picture.OnUnmount(func() {
 			if a.inlineAnimation != nil && a.inlineAnimation.id == id {

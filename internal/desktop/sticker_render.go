@@ -33,7 +33,11 @@ func stickerSize(src ui.ImageSource, single, library bool) (w, h float32) {
 
 func (a *desktop) stickerInline(c *ui.Context, p sekaiPart) renderedMessage {
 	source := stampResource(p)
-	src, err := a.localOrNetworkImage(c, source, 2048)
+	preview := source
+	if descBool(p, "custom") {
+		preview = mediaURL(source, "", 480, false)
+	}
+	src, err := a.localOrNetworkImage(c, preview, 2048)
 	if source == "" || err != nil {
 		return a.renderMessageSized(p.raw, messageFontSize(c), c)
 	}
@@ -51,7 +55,11 @@ func (a *desktop) stickerInline(c *ui.Context, p sekaiPart) renderedMessage {
 func (a *desktop) stickerBlock(c *ui.Context, p sekaiPart) {
 	scope := a.messageScope
 	source := stampResource(p)
-	src, err := a.localOrNetworkImage(c, source, 2048)
+	preview := source
+	if descBool(p, "custom") {
+		preview = mediaURL(source, "", 480, false)
+	}
+	src, err := a.localOrNetworkImage(c, preview, 2048)
 	if source == "" || err != nil {
 		ui.Text(c, p.raw).FontSize(15).TextColor(a.theme.TextMuted).Italic().Selectable()
 		return
@@ -60,7 +68,15 @@ func (a *desktop) stickerBlock(c *ui.Context, p sekaiPart) {
 	box := ui.ButtonBase(c).Label(p.raw).Tooltip("查看贴纸 · "+p.text).Size(w, h).AlignSelf(ui.Start).Margin(0, 0, 4, 0).Radius(a.radius(4)).
 		Transition(ui.ElementTransition{Duration: 200 * time.Millisecond})
 	trigger := ui.Local(box, "viewer-focus", func() ui.Handle { return ui.Handle{} })
-	box.Bind(trigger).OnClick(func() { a.openMessageImage(scope, source, *trigger) })
+	if descBool(p, "custom") {
+		box.Label("预览自定义表情").Tooltip("Custom Sticker")
+	}
+	box.Bind(trigger).OnClick(func() {
+		a.openMessageImage(scope, source, *trigger)
+		if descBool(p, "custom") && scope.valid(a) {
+			a.imageView.media.filename = "自定义表情"
+		}
+	})
 	if box.Hovered() {
 		box.Scale(1.02, 1.02)
 	}
@@ -80,6 +96,9 @@ func (a *desktop) mediaParagraph(c *ui.Context, body string, parts []sekaiPart) 
 	sticker := false
 	for _, p := range parts {
 		if p.kind == "stamp" {
+			if descBool(p, "custom") {
+				return false
+			}
 			sticker = true
 			continue
 		}
@@ -114,4 +133,23 @@ func (a *desktop) mediaParagraph(c *ui.Context, body string, parts []sekaiPart) 
 		ui.RichText(c, r.spans...).Label(body).FontSize(messageFontSize(c)).LineHeight(1.6).DrawObjects(r.draw)
 	})
 	return true
+}
+
+// Inline custom stamps participate in the same selectable text run while
+// exposing a real keyboard action, rather than a separately laid-out button.
+func (a *desktop) inlineStamp(c *ui.Context, p sekaiPart) {
+	r := a.stickerInline(c, p)
+	a.collectInline(r)
+	element := ui.RichText(c, r.spans...).Label(p.raw).Tooltip(p.text).DrawObjects(r.draw)
+	if !descBool(p, "custom") || len(r.objects) == 0 {
+		return
+	}
+	scope, source := a.messageScope, stampResource(p)
+	trigger := ui.Local(element, "viewer-focus", func() ui.Handle { return ui.Handle{} })
+	element.Bind(trigger).Label("预览自定义表情").Tooltip("Custom Sticker").Role(ui.RoleButton).TabStop(true).Cursor(ui.CursorPointer).OnClick(func() {
+		a.openMessageImage(scope, source, *trigger)
+		if scope.valid(a) {
+			a.imageView.media.filename = "自定义表情"
+		}
+	})
 }

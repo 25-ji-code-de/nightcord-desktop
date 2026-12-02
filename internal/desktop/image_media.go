@@ -148,6 +148,7 @@ func (a *desktop) loadImageMedia(c *ui.Context, source string, original bool) *i
 			// Account-bound attachments must not populate the public disk cache.
 			root = ""
 		}
+		client := mediaClient
 		go func() {
 			defer cancel()
 			select {
@@ -157,7 +158,7 @@ func (a *desktop) loadImageMedia(c *ui.Context, source string, original bool) *i
 				pending <- imageMediaResult{err: ctx.Err()}
 				return
 			}
-			pending <- fetchImageMedia(ctx, mediaClient, source, original, root)
+			pending <- fetchImageMedia(ctx, client, source, original, root)
 		}()
 	}
 	entry.seen = a.mediaFrame

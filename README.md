@@ -13,7 +13,7 @@
 
 Native Windows client for Nightcord, built with Go and MyGo.
 
-**当前为开发预览，尚未达到完整 1:1。** 当前以线上 `main@acaddf5` 为界面基准，提供公共聊天、房间大厅与用户房、任务、表情／贴纸、SEKAI Pass 登录和基础语音；动态媒体、部分动效、语音质量及生产功能验证仍在推进，见[路线图](docs/roadmap.md)与[本轮进度](PROGRESS.md)。
+**当前为开发预览，尚未达到完整 1:1。** 当前以线上 `main@7883ba7` 为界面基准，提供公共聊天、房间大厅与用户房、任务、表情／贴纸、SEKAI Pass 登录和基础语音；动态媒体、部分动效、语音质量及生产功能验证仍在推进，见[路线图](docs/roadmap.md)与[本轮进度](PROGRESS.md)。
 
 提供默认**完整版**与 **lite 轻量版**：完整版内置官方图片和贴纸目录，首次离线可用；轻量版使用联网／缓存路径，体积更小，两版 UI 与发送协议相同。轻量构建使用 `go build -tags=lite` 或 `./scripts/build.ps1 -Lite`，产物带 `-lite` 后缀。适用场景、打包命令和验证范围见[构建版本说明](docs/build-variants.md)。
 

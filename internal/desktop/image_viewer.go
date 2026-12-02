@@ -8,6 +8,7 @@ import (
 )
 
 type imageViewState struct {
+	media                       viewerMediaState
 	returnTo                    ui.Handle
 	returnScope                 string
 	returnAuth                  *passSession
@@ -43,11 +44,10 @@ func (a *desktop) resetImageView() {
 func (a *desktop) openImage(url string, private bool, trigger ...ui.Handle) {
 	a.clearImageAnimation()
 	a.clearInlineAnimation()
-	if a.imageView.source != "" {
-		a.forgetImageMedia(a.imageURL)
-	}
-	a.imageURL, a.imageOpen = url, true
-	a.imageView = imageViewState{zoom: 1, returnScope: a.currentAlertScope(), returnAuth: a.pass}
+	a.releaseViewerMedia()
+	preview := mediaURL(url, "", 1600, false)
+	a.imageURL, a.imageOpen = preview, true
+	a.imageView = imageViewState{zoom: 1, returnScope: a.currentAlertScope(), returnAuth: a.pass, media: viewerMediaState{previewURL: preview, originalURL: mediaURL(url, "", 0, true), filename: viewerFilename(url)}}
 	if len(trigger) > 0 {
 		a.imageView.returnTo = trigger[0]
 	}
@@ -64,7 +64,7 @@ func (a *desktop) openImage(url string, private bool, trigger ...ui.Handle) {
 
 func (a *desktop) closePrivateImage(source string) {
 	if a.imageView.source == source {
-		a.forgetImageMedia(a.imageURL)
+		a.releaseViewerMedia()
 		a.clearImageAnimation()
 		a.imageOpen, a.imageURL = false, ""
 		a.imageView = imageViewState{}
@@ -109,9 +109,7 @@ func (a *desktop) imageDialog(c *ui.Context) {
 			}
 			v.mounted = false
 		}
-		if a.imageView.source != "" {
-			a.forgetImageMedia(a.imageURL)
-		}
+		a.releaseViewerMedia()
 		a.clearImageAnimation()
 		a.imageView.poster = nil
 	}
@@ -213,7 +211,7 @@ func (a *desktop) imageDialog(c *ui.Context) {
 				if !a.imageOpen {
 					return
 				}
-				entry := a.loadImageMedia(c, a.imageURL, v.original)
+				entry := a.loadViewerImage(c)
 				src, err := entry.poster, entry.err
 				if v.poster != nil {
 					src, err = v.poster, nil
@@ -224,7 +222,7 @@ func (a *desktop) imageDialog(c *ui.Context) {
 				if err != nil {
 					ui.Column(c).Gap(12).AlignItems(ui.Center).Children(func() {
 						ui.Text(c, "图片加载失败").FontSize(14)
-						ui.Button(c, "重试加载图片").OnClick(func() { a.forgetImageMedia(a.imageURL); forgetImageDisk(a.imageURL, imageCacheRoot()) })
+						ui.Button(c, "重试加载图片").OnClick(a.retryViewerImage)
 					})
 					return
 				}
@@ -284,6 +282,10 @@ func (a *desktop) imageDialog(c *ui.Context) {
 				})
 				pictureFrame.OnShortcut(0, ui.KeySpace, a.resetImageView)
 			})
+			viewport.Busy(v.media.loading)
+			if v.media.pendingURL != "" {
+				ui.Box(c.Key("original-loading-overlay")).Absolute().Fill().Center().Children(func() { a.viewerLoading(c) })
+			}
 			a.imageViewerChrome(c, panel)
 		})
 	})

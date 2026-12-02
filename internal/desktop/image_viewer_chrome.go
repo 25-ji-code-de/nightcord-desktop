@@ -51,10 +51,11 @@ func (a *desktop) imageViewerChrome(c *ui.Context, panel ui.Element) {
 		v.keyboard = false
 	}
 	pinned := v.keyboard && v.controlFocused
-	hidden := now.Sub(v.lastActive) >= 3*time.Second && !pinned && !v.dragging && !v.more
+	busy := v.media.loading || v.media.failed
+	hidden := now.Sub(v.lastActive) >= 3*time.Second && !pinned && !v.dragging && !v.more && !busy
 	v.hidden = hidden
 	v.controlFocused = false
-	if !hidden && !pinned && !v.dragging && !v.more {
+	if !hidden && !pinned && !v.dragging && !v.more && !busy {
 		c.After(max(time.Millisecond, 3*time.Second-now.Sub(v.lastActive)))
 	}
 	opacity := float32(1)
@@ -65,11 +66,22 @@ func (a *desktop) imageViewerChrome(c *ui.Context, panel ui.Element) {
 	if w <= 600 {
 		top, padX, padY, infoFont = 15, 16, 8, 12
 	}
-	ui.Row(c.Key("image-info-row")).Absolute().Top(top).Left(64).Right(64).Justify(ui.Center).Children(func() {
-		box := ui.Box(c.Key("image-info")).Label("图片文件信息").MaxWidth(min(float32(540), w-128)).Padding(padY, padX).Height(map[bool]float32{true: 34, false: 40}[w <= 600]).Center().Radius(a.radius(20)).Background(ui.RGBA(30, 25, 40, .8))
+	infoInset := float32(76)
+	if w <= 600 {
+		infoInset = 72
+	}
+	ui.Row(c.Key("image-info-row")).Absolute().Top(top).Left(infoInset).Right(infoInset).Justify(ui.Center).Children(func() {
+		box := ui.Column(c.Key("image-info")).Label("图片文件信息").MaxWidth(min(w-2*infoInset, w/2)).MinWidth(0).Padding(padY, padX).Gap(6).AlignItems(ui.Center).Radius(a.radius(20)).Background(ui.RGBA(30, 25, 40, .8))
 		visible := box.AnimateWith("visible", opacity, 300*time.Millisecond, ui.CubicBezier(.25, .1, .25, 1))
 		box.Opacity(visible).Translate(0, -20*(1-visible)).Children(func() {
-			ui.Text(c, viewerFilename(a.imageURL)).FontSize(infoFont).LineHeight(0).TextColor(ui.Hex("#FFFFFF")).SingleLine().MinWidth(0)
+			filename := v.media.filename
+			if filename == "" {
+				filename = viewerFilename(a.imageURL)
+			}
+			ui.Text(c, filename).FontSize(infoFont).LineHeight(0).TextColor(ui.Hex("#FFFFFF")).SingleLine().MaxWidthPercent(100).MinWidth(0)
+			if v.media.status != "" {
+				ui.Text(c, v.media.status).Role(ui.RoleStatus).FontSize(13).LineHeight(1.5).TextColor(ui.Hex("#FFFFFF")).TextAlign(ui.Center).Wrap().MaxWidthPercent(100)
+			}
 		})
 	})
 	closeRight := float32(20)
@@ -91,14 +103,39 @@ func (a *desktop) imageViewerChrome(c *ui.Context, panel ui.Element) {
 	a.viewerOptions(c)
 	size, glyph, gap, bottom, padding, scaleWidth, scaleFont := float32(40), float32(20), float32(8), float32(30), float32(20), float32(66), float32(14)
 	if w <= 600 {
-		size, glyph, gap, bottom, padding, scaleWidth, scaleFont = 36, 18, 6, 20, 16, 61, 12
+		size, glyph, gap, bottom, padding, scaleWidth, scaleFont = 44, 18, 4, 20, 8, 48, 12
 	}
-	if w < 360 {
-		size, gap, padding, scaleWidth = 32, 4, 10, 49
+	originalVisible := v.media.originalURL != "" && v.media.previewURL != v.media.originalURL
+	if originalVisible {
+		left, originalBottom := float32(20), bottom+10
+		if w <= 800 {
+			originalBottom = bottom
+			bottom += 56
+		}
+		if w <= 600 {
+			left = 16
+		}
+		original := ui.ButtonBase(c.Key("view-original")).Label("查看原图").Tooltip("查看原图").ZIndex(1).Absolute().Left(left).Bottom(originalBottom).MinHeight(44).Padding(10, 4).Radius(a.radius(4)).Background(ui.Transparent).FocusRingColor(ui.Hex("#FFFFFF")).FocusRingOffset(3).Disabled(v.media.pendingURL != "" || v.media.loadedOriginal).OnClick(a.showOriginalImage)
+		if original.Focused() {
+			v.controlFocused = true
+		}
+		if hidden {
+			original.HitTest(func(float32, float32, ui.Rect) bool { return false })
+		}
+		alpha := opacity
+		if v.media.pendingURL != "" || v.media.loadedOriginal {
+			alpha *= .65
+		}
+		original.Opacity(original.Animate("visible", alpha, 300*time.Millisecond)).Children(func() {
+			label := ui.Text(c, "查看原图").FontSize(14).LineHeight(24.0 / 14).TextColor(ui.RGBA(255, 255, 255, .9))
+			if original.Hovered() && v.media.pendingURL == "" && !v.media.loadedOriginal {
+				label.Underline().TextColor(ui.Hex("#FFFFFF"))
+			}
+		})
 	}
-	barW := 6*size + 6*gap + scaleWidth + 2*padding
+	barW := min(w, 6*size+6*gap+scaleWidth+2*padding)
 	ui.Row(c.Key("viewer-toolbar-row")).Absolute().Left(0).Right(0).Bottom(bottom).Justify(ui.Center).Children(func() {
-		bar := ui.Row(c.Key("viewer-toolbar")).Label("图片工具栏").Width(barW).Padding(map[bool]float32{true: 10, false: 12}[w <= 600], padding).Gap(gap).AlignItems(ui.Center).Radius(a.radius(50)).Background(ui.RGBA(30, 25, 40, .9)).Shadow(0, 10, 40, 0, ui.RGBA(0, 0, 0, .5))
+		bar := ui.Row(c.Key("viewer-toolbar")).Label("图片工具栏").Width(barW).Padding(map[bool]float32{true: 8, false: 12}[w <= 600], padding).Gap(gap).Wrap().Justify(ui.Center).AlignItems(ui.Center).Radius(a.radius(50)).Background(ui.RGBA(30, 25, 40, .9)).Shadow(0, 10, 40, 0, ui.RGBA(0, 0, 0, .5))
 		visible := bar.AnimateWith("visible", opacity, 300*time.Millisecond, ui.CubicBezier(.25, .1, .25, 1))
 		bar.Opacity(visible).Translate(0, 20*(1-visible)).Children(func() {
 			a.viewerButton(c, "缩小图片", "zoom-out", size, glyph, hidden).OnClick(func() { a.setImageZoom(v.zoom - .2) })
@@ -106,7 +143,7 @@ func (a *desktop) imageViewerChrome(c *ui.Context, panel ui.Element) {
 			a.viewerButton(c, "放大图片", "zoom-in", size, glyph, hidden).OnClick(func() { a.setImageZoom(v.zoom + .2) })
 			a.viewerButton(c, "旋转图片", "rotate", size, glyph, hidden).OnClick(func() { a.rotateImage(1) })
 			a.viewerButton(c, "重置图片", "reset", size, glyph, hidden).OnClick(a.resetImageView)
-			a.viewerButton(c, "下载图片", "download", size, glyph, hidden).Bind(&v.downloadButton).OnClick(func() { a.saveViewerImage(c) })
+			a.viewerButton(c, "下载原图", "download", size, glyph, hidden).Bind(&v.downloadButton).OnClick(func() { a.saveViewerImage(c) })
 			a.viewerButton(c, "关闭预览", "close", size, glyph, hidden).OnClick(func() { a.imageOpen = false })
 		})
 	})
@@ -116,7 +153,7 @@ func (a *desktop) imageViewerChrome(c *ui.Context, panel ui.Element) {
 	}
 }
 func (a *desktop) viewerButton(c *ui.Context, label, icon string, size, glyph float32, hidden bool) ui.Element {
-	b := ui.ButtonBase(c.Key(label)).Label(label).Tooltip(label).Size(size, size).Shrink(0).Radius(a.radius(size / 2)).Background(ui.RGBA(255, 255, 255, .05)).FocusRingColor(ui.Hex("#A78BFA")).FocusRingOffset(3).Center().Transition(hoverMotion(200))
+	b := ui.ButtonBase(c.Key(label)).Label(label).Tooltip(label).Size(size, size).Shrink(0).Radius(a.radius(size / 2)).Background(ui.RGBA(255, 255, 255, .05)).FocusRingColor(ui.Hex("#FFFFFF")).FocusRingOffset(3).Center().Transition(hoverMotion(200))
 	if b.Focused() {
 		a.imageView.controlFocused = true
 	}
@@ -157,7 +194,7 @@ func (a *desktop) viewerOptions(c *ui.Context) {
 				}
 				ui.Button(c, "适应窗口").FillWidth().Selected(!v.original).OnClick(func() { v.original = false; a.setImageZoom(1) })
 				ui.Button(c, "原尺寸").Label("图片原尺寸").FillWidth().Selected(v.original).OnClick(func() { v.original = true; a.setImageZoom(1) })
-				a.webLink(c, "打开原图", a.imageURL)
+				a.webLink(c, "打开原图", a.viewerOriginalURL())
 				ui.Column(c).FillWidth().Gap(6).Children(func() { a.imagePlaybackControls(c) })
 				ui.Text(c, "拖动／方向键移动 · 滚轮／捏合缩放\nR 旋转 · 1 原尺寸 · 0 复位 · D 保存").FontSize(11).LineHeight(1.6).Wrap().TextColor(a.theme.TextMuted)
 			})

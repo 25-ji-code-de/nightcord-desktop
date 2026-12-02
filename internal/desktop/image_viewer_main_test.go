@@ -94,7 +94,7 @@ func TestImageViewerMainLayoutAndCapture(t *testing.T) {
 				if math.Abs(float64(picture.W-expectedW)) > 1 || math.Abs(float64(picture.H-expectedH)) > 1 {
 					t.Fatal("image does not use main unrotated fit", picture, expectedW, expectedH)
 				}
-				for _, label := range []string{"关闭图片", "图片选项", "缩小图片", "放大图片", "旋转图片", "重置图片", "下载图片", "关闭预览"} {
+				for _, label := range []string{"关闭图片", "图片选项", "缩小图片", "放大图片", "旋转图片", "重置图片", "下载原图", "关闭预览"} {
 					r, ok := tt.Find(label)
 					if !ok || r.X < 0 || r.Y < 0 || r.X+r.W > float32(width)+1 || r.Y+r.H > 640 {
 						t.Fatal("viewer control outside window", label, r)
@@ -103,10 +103,10 @@ func TestImageViewerMainLayoutAndCapture(t *testing.T) {
 				bar, _ := tt.Find("图片工具栏")
 				expectedHeight, expectedBottom := float32(64), float32(30)
 				if width <= 600 {
-					expectedHeight, expectedBottom = 56, 20
+					expectedHeight, expectedBottom = 60, 20
 				}
-				if width < 360 {
-					expectedHeight = 52
+				if width < 352 {
+					expectedHeight = 108
 				}
 				if bar.H != expectedHeight || 640-bar.Y-bar.H != expectedBottom {
 					t.Fatal("toolbar metrics", bar)

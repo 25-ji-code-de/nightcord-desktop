@@ -166,9 +166,7 @@ func (a *desktop) inlinePart(c *ui.Context, p sekaiPart, key string, depth int) 
 	case "reply":
 		a.messageReply(c, p)
 	case "stamp":
-		r := a.stickerInline(c, p)
-		a.collectInline(r)
-		ui.RichText(c, r.spans...).Label(p.raw).Tooltip(p.text).DrawObjects(r.draw)
+		a.inlineStamp(c, p)
 	case "mention":
 		a.inlineMention(c, p)
 	case "format":

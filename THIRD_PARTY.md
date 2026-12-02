@@ -55,3 +55,5 @@
 - 第 31 轮 `assets/official/media.zip` 保存上述公开 CDN 的原始 PNG，按 SHA256 去重，不改写图片；每项原始 URL、哈希、体积和抓取时间见同目录 `manifest.json`，贴纸原始目录见 `stickers.json`。这些图像并非本项目原创，不能因随 AGPL 程序分发而视为重新授权；游戏图像权利按网页版说明归 SEGA、Colorful Palette、Crypton Future Media 等原权利方，其他平台表情归相应权利方。来源目录未逐图提供许可证信息，此处仅记录来源，不声称取得额外图像授权。抓取与校验方法见测试说明。
 
 - 第 33 轮帮助正文、主题结构和样式规则来自 Nightcord main@acaddf5 的 `js/sidebar/help-content.js`、`help.js`、`css/help.css`，AGPL-3.0-only；Go 原生控件呈现静态内容，无浏览器／JS 运行时。官方媒体原始抓取来源保留 b8d90c7，新增字段只说明已核对兼容 acaddf5，不改变素材权利归属。
+
+- 第 35 轮图片预览 URL、原图加载状态和布局对照 Nightcord main@7883ba7 的 `js/services/media-urls.js`、`js/ui/image-viewer-media.js`、`js/renderer/images.js` 与 `css/image-viewer.css`，AGPL-3.0-only；oracle 在生成期执行真实 main，应用运行时为 Go／MyGo 原生实现，未新增浏览器或图片资源依赖。
