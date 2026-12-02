@@ -34,7 +34,13 @@ func (a *desktop) saveViewerImage(c *ui.Context) {
 		return
 	}
 	scope, dmID := a.viewerDownloadScope()
-	a.chooseScopedFileDownload(c, a.imageURL, viewerFilename(a.imageURL), scope, dmID, a.imageView.downloadButton)
+	name := a.imageView.media.filename
+	if name == "" {
+		name = viewerFilename(a.imageURL)
+	}
+	a.chooseScopedDownload(c, a.viewerOriginalURL(), name, scope, dmID, true, a.imageView.downloadButton)
+	a.imageView.media.downloadKey = a.scopedFileDownloadKey(a.viewerOriginalURL(), scope, dmID)
+	a.imageView.media.downloadRevision = a.imageView.media.revision
 }
 func (a *desktop) imageViewerChrome(c *ui.Context, panel ui.Element) {
 	v := &a.imageView
@@ -51,7 +57,16 @@ func (a *desktop) imageViewerChrome(c *ui.Context, panel ui.Element) {
 		v.keyboard = false
 	}
 	pinned := v.keyboard && v.controlFocused
-	busy := v.media.loading || v.media.failed
+	download, downloadStatus := a.viewerDownloadState()
+	downloading := download != nil && (download.busy || download.choosing)
+	if v.media.downloading && !downloading {
+		v.lastActive = now
+		if download != nil && download.saved && v.media.downloadRevision == v.media.revision {
+			v.media.failed = false
+		}
+	}
+	v.media.downloading = downloading
+	busy := v.media.loading || v.media.failed || download != nil && (download.busy || download.choosing || downloadStatus == "原图下载失败，请重试。")
 	hidden := now.Sub(v.lastActive) >= 3*time.Second && !pinned && !v.dragging && !v.more && !busy
 	v.hidden = hidden
 	v.controlFocused = false
@@ -79,8 +94,12 @@ func (a *desktop) imageViewerChrome(c *ui.Context, panel ui.Element) {
 				filename = viewerFilename(a.imageURL)
 			}
 			ui.Text(c, filename).FontSize(infoFont).LineHeight(0).TextColor(ui.Hex("#FFFFFF")).SingleLine().MaxWidthPercent(100).MinWidth(0)
-			if v.media.status != "" {
-				ui.Text(c, v.media.status).Role(ui.RoleStatus).FontSize(13).LineHeight(1.5).TextColor(ui.Hex("#FFFFFF")).TextAlign(ui.Center).Wrap().MaxWidthPercent(100)
+			status := v.media.status
+			if downloadStatus != "" {
+				status = downloadStatus
+			}
+			if status != "" {
+				ui.Text(c, status).Role(ui.RoleStatus).FontSize(13).LineHeight(1.5).TextColor(ui.Hex("#FFFFFF")).TextAlign(ui.Center).Wrap().MaxWidthPercent(100)
 			}
 		})
 	})
@@ -143,13 +162,17 @@ func (a *desktop) imageViewerChrome(c *ui.Context, panel ui.Element) {
 			a.viewerButton(c, "放大图片", "zoom-in", size, glyph, hidden).OnClick(func() { a.setImageZoom(v.zoom + .2) })
 			a.viewerButton(c, "旋转图片", "rotate", size, glyph, hidden).OnClick(func() { a.rotateImage(1) })
 			a.viewerButton(c, "重置图片", "reset", size, glyph, hidden).OnClick(a.resetImageView)
-			a.viewerButton(c, "下载原图", "download", size, glyph, hidden).Bind(&v.downloadButton).OnClick(func() { a.saveViewerImage(c) })
+			saving := download != nil && (download.busy || download.choosing)
+			downloadButton := a.viewerButton(c, "下载原图", "download", size, glyph, hidden).Bind(&v.downloadButton).Disabled(saving).OnClick(func() { a.saveViewerImage(c) })
+			if saving {
+				downloadButton.Opacity(.65)
+			}
 			a.viewerButton(c, "关闭预览", "close", size, glyph, hidden).OnClick(func() { a.imageOpen = false })
 		})
 	})
 	scope, dmID := a.viewerDownloadScope()
-	if a.fileSaves.items[a.scopedFileDownloadKey(a.imageURL, scope, dmID)] != nil {
-		ui.Column(c.Key("image-download-status")).Absolute().Left(12).Right(12).Bottom(bottom + size + 32).MaxHeight(max(float32(80), h/3)).AlignItems(ui.Center).Children(func() { a.scopedFileDownloadStatus(c, a.imageURL, scope, dmID) })
+	if a.fileSaves.items[a.scopedFileDownloadKey(a.viewerOriginalURL(), scope, dmID)] != nil {
+		ui.Column(c.Key("image-download-status")).Absolute().Left(12).Right(12).Bottom(bottom + size + 32).MaxHeight(max(float32(80), h/3)).AlignItems(ui.Center).Children(func() { a.scopedFileDownloadStatus(c, a.viewerOriginalURL(), scope, dmID) })
 	}
 }
 func (a *desktop) viewerButton(c *ui.Context, label, icon string, size, glyph float32, hidden bool) ui.Element {

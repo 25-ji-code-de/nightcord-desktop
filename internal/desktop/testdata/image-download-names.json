@@ -1,0 +1,389 @@
+{
+  "reference": "7883ba7640452e166f7f71ddbeb5aa08421f9fb7",
+  "cases": [
+    {
+      "display": "照片",
+      "type": "image/jpeg",
+      "disposition": "",
+      "expected": "照片.jpg"
+    },
+    {
+      "display": "预览.JPEG",
+      "type": "image/jpeg",
+      "disposition": "",
+      "expected": "预览.jpg"
+    },
+    {
+      "display": "image.webp",
+      "type": "image/jpeg",
+      "disposition": "",
+      "expected": "image.jpg"
+    },
+    {
+      "display": "archive.zip",
+      "type": "image/jpeg",
+      "disposition": "",
+      "expected": "archive.zip.jpg"
+    },
+    {
+      "display": "照片",
+      "type": "image/png",
+      "disposition": "",
+      "expected": "照片.png"
+    },
+    {
+      "display": "预览.JPEG",
+      "type": "image/png",
+      "disposition": "",
+      "expected": "预览.png"
+    },
+    {
+      "display": "image.webp",
+      "type": "image/png",
+      "disposition": "",
+      "expected": "image.png"
+    },
+    {
+      "display": "archive.zip",
+      "type": "image/png",
+      "disposition": "",
+      "expected": "archive.zip.png"
+    },
+    {
+      "display": "照片",
+      "type": "image/webp",
+      "disposition": "",
+      "expected": "照片.webp"
+    },
+    {
+      "display": "预览.JPEG",
+      "type": "image/webp",
+      "disposition": "",
+      "expected": "预览.webp"
+    },
+    {
+      "display": "image.webp",
+      "type": "image/webp",
+      "disposition": "",
+      "expected": "image.webp"
+    },
+    {
+      "display": "archive.zip",
+      "type": "image/webp",
+      "disposition": "",
+      "expected": "archive.zip.webp"
+    },
+    {
+      "display": "照片",
+      "type": "image/gif",
+      "disposition": "",
+      "expected": "照片.gif"
+    },
+    {
+      "display": "预览.JPEG",
+      "type": "image/gif",
+      "disposition": "",
+      "expected": "预览.gif"
+    },
+    {
+      "display": "image.webp",
+      "type": "image/gif",
+      "disposition": "",
+      "expected": "image.gif"
+    },
+    {
+      "display": "archive.zip",
+      "type": "image/gif",
+      "disposition": "",
+      "expected": "archive.zip.gif"
+    },
+    {
+      "display": "照片",
+      "type": "image/heic",
+      "disposition": "",
+      "expected": "照片.heic"
+    },
+    {
+      "display": "预览.JPEG",
+      "type": "image/heic",
+      "disposition": "",
+      "expected": "预览.heic"
+    },
+    {
+      "display": "image.webp",
+      "type": "image/heic",
+      "disposition": "",
+      "expected": "image.heic"
+    },
+    {
+      "display": "archive.zip",
+      "type": "image/heic",
+      "disposition": "",
+      "expected": "archive.zip.heic"
+    },
+    {
+      "display": "照片",
+      "type": "image/heif",
+      "disposition": "",
+      "expected": "照片.heif"
+    },
+    {
+      "display": "预览.JPEG",
+      "type": "image/heif",
+      "disposition": "",
+      "expected": "预览.heif"
+    },
+    {
+      "display": "image.webp",
+      "type": "image/heif",
+      "disposition": "",
+      "expected": "image.heif"
+    },
+    {
+      "display": "archive.zip",
+      "type": "image/heif",
+      "disposition": "",
+      "expected": "archive.zip.heif"
+    },
+    {
+      "display": "照片",
+      "type": "image/avif",
+      "disposition": "",
+      "expected": "照片.avif"
+    },
+    {
+      "display": "预览.JPEG",
+      "type": "image/avif",
+      "disposition": "",
+      "expected": "预览.avif"
+    },
+    {
+      "display": "image.webp",
+      "type": "image/avif",
+      "disposition": "",
+      "expected": "image.avif"
+    },
+    {
+      "display": "archive.zip",
+      "type": "image/avif",
+      "disposition": "",
+      "expected": "archive.zip.avif"
+    },
+    {
+      "display": "照片",
+      "type": "image/svg+xml",
+      "disposition": "",
+      "expected": "照片.svg"
+    },
+    {
+      "display": "预览.JPEG",
+      "type": "image/svg+xml",
+      "disposition": "",
+      "expected": "预览.svg"
+    },
+    {
+      "display": "image.webp",
+      "type": "image/svg+xml",
+      "disposition": "",
+      "expected": "image.svg"
+    },
+    {
+      "display": "archive.zip",
+      "type": "image/svg+xml",
+      "disposition": "",
+      "expected": "archive.zip.svg"
+    },
+    {
+      "display": "照片",
+      "type": "image/bmp",
+      "disposition": "",
+      "expected": "照片.bmp"
+    },
+    {
+      "display": "预览.JPEG",
+      "type": "image/bmp",
+      "disposition": "",
+      "expected": "预览.bmp"
+    },
+    {
+      "display": "image.webp",
+      "type": "image/bmp",
+      "disposition": "",
+      "expected": "image.bmp"
+    },
+    {
+      "display": "archive.zip",
+      "type": "image/bmp",
+      "disposition": "",
+      "expected": "archive.zip.bmp"
+    },
+    {
+      "display": "照片",
+      "type": "image/tiff",
+      "disposition": "",
+      "expected": "照片.tif"
+    },
+    {
+      "display": "预览.JPEG",
+      "type": "image/tiff",
+      "disposition": "",
+      "expected": "预览.tif"
+    },
+    {
+      "display": "image.webp",
+      "type": "image/tiff",
+      "disposition": "",
+      "expected": "image.tif"
+    },
+    {
+      "display": "archive.zip",
+      "type": "image/tiff",
+      "disposition": "",
+      "expected": "archive.zip.tif"
+    },
+    {
+      "display": "照片",
+      "type": "image/HEIC; charset=binary",
+      "disposition": "",
+      "expected": "照片.heic"
+    },
+    {
+      "display": "预览.JPEG",
+      "type": "image/HEIC; charset=binary",
+      "disposition": "",
+      "expected": "预览.heic"
+    },
+    {
+      "display": "image.webp",
+      "type": "image/HEIC; charset=binary",
+      "disposition": "",
+      "expected": "image.heic"
+    },
+    {
+      "display": "archive.zip",
+      "type": "image/HEIC; charset=binary",
+      "disposition": "",
+      "expected": "archive.zip.heic"
+    },
+    {
+      "display": "照片",
+      "type": "application/octet-stream",
+      "disposition": "",
+      "expected": "照片"
+    },
+    {
+      "display": "预览.JPEG",
+      "type": "application/octet-stream",
+      "disposition": "",
+      "expected": "预览.JPEG"
+    },
+    {
+      "display": "image.webp",
+      "type": "application/octet-stream",
+      "disposition": "",
+      "expected": "image.webp"
+    },
+    {
+      "display": "archive.zip",
+      "type": "application/octet-stream",
+      "disposition": "",
+      "expected": "archive.zip"
+    },
+    {
+      "display": "照片",
+      "type": "",
+      "disposition": "",
+      "expected": "照片"
+    },
+    {
+      "display": "预览.JPEG",
+      "type": "",
+      "disposition": "",
+      "expected": "预览.JPEG"
+    },
+    {
+      "display": "image.webp",
+      "type": "",
+      "disposition": "",
+      "expected": "image.webp"
+    },
+    {
+      "display": "archive.zip",
+      "type": "",
+      "disposition": "",
+      "expected": "archive.zip"
+    },
+    {
+      "display": "预览.png",
+      "type": "image/heic",
+      "disposition": "inline; filename=\"original.heic\"",
+      "expected": "original.heic"
+    },
+    {
+      "display": "预览.png",
+      "type": "image/heic",
+      "disposition": "attachment; filename*=UTF-8''%E5%8E%9F%E5%9B%BE.heic; filename=preview.png",
+      "expected": "原图.heic"
+    },
+    {
+      "display": "预览.png",
+      "type": "image/heic",
+      "disposition": "attachment; filename= plain.png ; other=1",
+      "expected": "plain.png"
+    },
+    {
+      "display": "预览.png",
+      "type": "image/heic",
+      "disposition": "attachment; filename*=UTF-8''bad%ZZ; filename=plain.png",
+      "expected": "预览.png"
+    },
+    {
+      "display": "预览.png",
+      "type": "image/heic",
+      "disposition": "attachment; filename*=UTF-8''bad%FF; filename=plain.png",
+      "expected": "预览.png"
+    },
+    {
+      "display": "预览.png",
+      "type": "image/heic",
+      "disposition": "inline; filename=\"a/b\\c.png\"",
+      "expected": "a_b_c.png"
+    },
+    {
+      "display": "预览.png",
+      "type": "image/heic",
+      "disposition": "inline; filename=\"CON\"",
+      "expected": "CON"
+    },
+    {
+      "display": "预览.png",
+      "type": "image/heic",
+      "disposition": "inline; filename=\"one:two?.png\"",
+      "expected": "one:two?.png"
+    },
+    {
+      "display": "预览.png",
+      "type": "image/heic",
+      "disposition": "inline; filename=\"\"",
+      "expected": "\"\""
+    },
+    {
+      "display": "预览.png",
+      "type": "image/heic",
+      "disposition": "inline; filename=   ",
+      "expected": ""
+    },
+    {
+      "display": "预览.png",
+      "type": "image/heic",
+      "disposition": "inline; filename*=UTF-8''a+b.heic",
+      "expected": "a+b.heic"
+    },
+    {
+      "display": "预览.png",
+      "type": "image/heic",
+      "disposition": "inline; FILENAME=\"case.TIFF\"",
+      "expected": "case.TIFF"
+    }
+  ]
+}

@@ -34,20 +34,38 @@ func fileDownloadClient(configured *http.Client) *http.Client {
 // Keep the chosen destination untouched until the complete transfer has been
 // checked and the UI has revalidated its account/room. No credentials are sent.
 func downloadFileStage(ctx context.Context, client *http.Client, source, target string, progress func(int64, int64)) (staged string, err error) {
-	if _, err = browserURL(source); err != nil {
-		return "", errors.New("文件地址无效")
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, source, nil)
+	res, err := openFileDownload(ctx, client, source)
 	if err != nil {
 		return "", err
 	}
+	defer res.Body.Close()
+	return downloadResponseStage(ctx, res, target, progress)
+}
+
+func openFileDownload(ctx context.Context, client *http.Client, source string) (*http.Response, error) {
+	if _, err := browserURL(source); err != nil {
+		return nil, errors.New("文件地址无效")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, source, nil)
+	if err != nil {
+		return nil, err
+	}
 	res, err := client.Do(req)
 	if err != nil {
-		return "", errors.New("下载连接失败，请重试。")
+		return nil, errors.New("下载连接失败，请重试。")
 	}
-	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("下载失败（%d），请重试。", res.StatusCode)
+		res.Body.Close()
+		return nil, fmt.Errorf("下载失败（%d），请重试。", res.StatusCode)
+	}
+	return res, nil
+}
+
+// A viewer may inspect the same response's headers before asking for a target.
+// Reuse its body: no HEAD assumptions, second GET, or bitmap re-encoding.
+func downloadResponseStage(ctx context.Context, res *http.Response, target string, progress func(int64, int64)) (staged string, err error) {
+	if err = ctx.Err(); err != nil {
+		return "", err
 	}
 	f, err := os.CreateTemp(filepath.Dir(target), ".nightcord-download-*.tmp")
 	if err != nil {

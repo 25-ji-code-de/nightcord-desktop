@@ -7,6 +7,9 @@ import "github.com/egoist/mygo/ui"
 type viewerMediaState struct {
 	previewURL, originalURL, filename string
 	pendingURL, status                string
+	downloadKey                       string
+	revision, downloadRevision        uint64
+	downloading                       bool
 	loadedOriginal, failed, loading   bool
 }
 
@@ -23,6 +26,7 @@ func (a *desktop) showOriginalImage() {
 	if !a.imageOpen || !a.validPrivateImage() || m.originalURL == "" || m.pendingURL != "" || m.loadedOriginal || m.previewURL == m.originalURL {
 		return
 	}
+	m.revision++
 	// Failed bytes are never cached, but clear an earlier failed decode entry.
 	a.forgetImageMedia(m.originalURL)
 	m.pendingURL, m.status, m.failed, m.loading = m.originalURL, "正在加载原图…", false, true
@@ -73,6 +77,7 @@ func (a *desktop) retryViewerImage() {
 	a.forgetImageMedia(a.imageURL)
 	forgetImageDisk(a.imageURL, imageCacheRoot())
 	a.imageView.media.failed = false
+	a.imageView.media.revision++
 }
 
 // Cancel before dropping view state. Private previews and originals both belong
@@ -88,4 +93,25 @@ func (a *desktop) releaseViewerMedia() {
 		}
 	}
 	v.media.pendingURL, v.media.loading = "", false
+}
+
+// Existing scoped transfer state also drives the main viewer's status line.
+func (a *desktop) viewerDownloadState() (*fileDownload, string) {
+	d := a.fileSaves.items[a.imageView.media.downloadKey]
+	if d == nil {
+		return nil, ""
+	}
+	if a.imageView.media.downloadRevision != a.imageView.media.revision {
+		return d, ""
+	}
+	if d.choosing || d.busy {
+		return d, "正在下载原图…"
+	}
+	if d.problem != "" {
+		return d, "原图下载失败，请重试。"
+	}
+	if d.saved {
+		return d, "原图已下载"
+	}
+	return d, ""
 }

@@ -36,6 +36,9 @@ type fileDownload struct {
 	received, total                         int64
 	staged                                  string
 	err                                     error
+	inferName, preparing                    bool
+	response                                *http.Response // guarded by mu until consumed by the worker
+	responseContext                         context.Context
 }
 
 func (d *fileDownload) valid(a *desktop) bool {
@@ -58,7 +61,12 @@ func (d *fileDownload) discard() {
 	d.mu.Lock()
 	staged := d.staged
 	d.staged = ""
+	response := d.response
+	d.response = nil
 	d.mu.Unlock()
+	if response != nil {
+		response.Body.Close()
+	}
 	if staged != "" {
 		_ = os.Remove(staged)
 	}
@@ -128,6 +136,10 @@ func (a *desktop) scopedFileDownloadKey(source string, scope *messageRenderScope
 	return a.fileDownloadKey(source, scope)
 }
 func (a *desktop) chooseScopedFileDownload(c *ui.Context, source, name string, scope *messageRenderScope, dmID string, trigger ...ui.Handle) {
+	a.chooseScopedDownload(c, source, name, scope, dmID, false, trigger...)
+}
+
+func (a *desktop) chooseScopedDownload(c *ui.Context, source, name string, scope *messageRenderScope, dmID string, inferName bool, trigger ...ui.Handle) {
 	if dmID != "" {
 		cv := a.dmSelected()
 		if a.pass == nil || a.dm.auth != a.pass || cv == nil || cv.Hidden || cv.ID != dmID {
@@ -179,7 +191,7 @@ func (a *desktop) chooseScopedFileDownload(c *ui.Context, source, name string, s
 	if old := a.fileSaves.items[key]; old != nil {
 		old.discard()
 	}
-	d := &fileDownload{dmID: dmID, key: key, source: source, name: name, auth: a.pass, server: a.serverURL, scope: scope, room: a.roomName, public: a.activeScope, choosing: true}
+	d := &fileDownload{inferName: inferName, dmID: dmID, key: key, source: source, name: name, auth: a.pass, server: a.serverURL, scope: scope, room: a.roomName, public: a.activeScope, choosing: true}
 	if scope != nil {
 		d.room = scope.room
 	}
@@ -187,19 +199,31 @@ func (a *desktop) chooseScopedFileDownload(c *ui.Context, source, name string, s
 		d.trigger = trigger[0]
 	}
 	a.fileSaves.items[key] = d
+	if inferName {
+		a.prepareImageDownload(d, picker)
+	} else {
+		a.pickDownloadTarget(d, picker)
+	}
+}
+
+func (a *desktop) pickDownloadTarget(d *fileDownload, picker func(string) (string, error)) {
+	name := d.name
 	go func() {
 		target, err := picker(fileSaveName(name))
 		a.post(func() {
-			if a.fileSaves.items[key] != d || !d.valid(a) {
+			if a.fileSaves.items[d.key] != d || !d.valid(a) {
+				d.discard()
 				return
 			}
 			d.choosing = false
 			if err != nil {
+				d.discard()
 				d.problem = "无法选择保存位置，请重试。"
 				return
 			}
 			if target == "" {
-				delete(a.fileSaves.items, key)
+				d.discard()
+				delete(a.fileSaves.items, d.key)
 				d.trigger.Focus()
 				return
 			}
@@ -208,6 +232,43 @@ func (a *desktop) chooseScopedFileDownload(c *ui.Context, source, name string, s
 		})
 	}()
 }
+
+// Fetch headers only once, then let the existing scoped download machinery
+// stream the unchanged original bytes into its atomic destination staging file.
+func (a *desktop) prepareImageDownload(d *fileDownload, picker func(string) (string, error)) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	d.cancel, d.responseContext, d.preparing = cancel, ctx, true
+	client, source, name := imageDownloadClient(a.fileSaves.client), d.source, d.name
+	go func() {
+		res, err := openFileDownload(ctx, client, source)
+		if err == nil {
+			name = originalDownloadName(name, res.Header.Get("Content-Disposition"), res.Header.Get("Content-Type"))
+			d.mu.Lock()
+			if ctx.Err() != nil {
+				res.Body.Close()
+				err = ctx.Err()
+			} else {
+				d.response = res
+			}
+			d.mu.Unlock()
+		}
+		a.post(func() {
+			if a.fileSaves.items[d.key] != d || !d.valid(a) {
+				d.discard()
+				return
+			}
+			d.preparing = false
+			if err != nil {
+				d.discard()
+				d.choosing, d.problem = false, err.Error()
+				return
+			}
+			d.name = name
+			a.pickDownloadTarget(d, picker)
+		})
+	}()
+}
+
 func (a *desktop) startFileDownload(d *fileDownload) {
 	if a.fileSaves.items[d.key] != d || !d.valid(a) || d.target == "" {
 		return
@@ -218,25 +279,46 @@ func (a *desktop) startFileDownload(d *fileDownload) {
 		if other != d && (other.busy || other.choosing) {
 			busy++
 			if other.target != "" && filepath.Clean(other.target) == filepath.Clean(d.target) {
+				d.discard()
 				d.problem = "已有下载正在写入此位置，请选择其它文件名。"
 				return
 			}
 		}
 	}
 	if busy >= 4 {
+		d.discard()
 		d.problem = "已有 4 个文件正在保存，请稍后重试。"
 		return
 	}
-	d.discard()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	d.mu.Lock()
+	response := d.response
+	d.response = nil
+	d.mu.Unlock()
+	ctx, cancel := d.responseContext, d.cancel
+	if response == nil {
+		d.discard()
+		ctx, cancel = context.WithTimeout(context.Background(), 30*time.Minute)
+	}
+	d.responseContext = nil
 	d.cancel, d.done, d.busy, d.saved, d.problem = cancel, make(chan struct{}), true, false, ""
 	d.mu.Lock()
 	d.received, d.total, d.err = 0, -1, nil
 	d.mu.Unlock()
 	client := fileDownloadClient(a.fileSaves.client)
+	if d.inferName {
+		client = imageDownloadClient(a.fileSaves.client)
+	}
 	go func() {
 		defer close(d.done)
-		staged, err := downloadFileStage(ctx, client, d.source, d.target, func(received, total int64) { d.mu.Lock(); d.received, d.total = received, total; d.mu.Unlock() })
+		progress := func(received, total int64) { d.mu.Lock(); d.received, d.total = received, total; d.mu.Unlock() }
+		var staged string
+		var err error
+		if response != nil {
+			defer response.Body.Close()
+			staged, err = downloadResponseStage(ctx, response, d.target, progress)
+		} else {
+			staged, err = downloadFileStage(ctx, client, d.source, d.target, progress)
+		}
 		d.mu.Lock()
 		// Cancel and publication share this lock. Neither a queued result nor a
 		// late network response can orphan a temporary file after leaving the room.
@@ -305,6 +387,9 @@ func (a *desktop) scopedFileDownloadStatus(c *ui.Context, source string, scope *
 	}
 	ui.Column(c.Key("download-state")).Label("文件保存状态 "+d.name).FillWidth().MaxWidth(476).MinWidth(0).Gap(6).Padding(8, 10).Margin(0, 0, 6, 0).Radius(a.radius(6)).Background(a.settingsPanelColor()).Children(func() {
 		label := "等待选择保存位置…"
+		if d.preparing {
+			label = "正在获取原文件信息…"
+		}
 		d.mu.Lock()
 		received, total := d.received, d.total
 		d.mu.Unlock()
@@ -336,7 +421,7 @@ func (a *desktop) scopedFileDownloadStatus(c *ui.Context, source string, scope *
 					if d.target != "" {
 						ui.Button(c, "重试").Label("重试下载 " + d.name).Height(28).OnClick(func() { a.startFileDownload(d) })
 					}
-					ui.Button(c, "重新选择位置").Label("重新选择保存位置 " + d.name).Height(28).OnClick(func() { a.chooseScopedFileDownload(c, source, d.name, scope, d.dmID, d.trigger) })
+					ui.Button(c, "重新选择位置").Label("重新选择保存位置 " + d.name).Height(28).OnClick(func() { a.chooseScopedDownload(c, source, d.name, scope, d.dmID, d.inferName, d.trigger) })
 				}
 				if d.saved {
 					ui.Button(c, "在文件夹中显示").Label("显示已保存文件 " + d.name).Height(28).OnClick(func() {
