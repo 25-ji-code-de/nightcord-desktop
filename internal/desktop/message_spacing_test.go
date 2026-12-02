@@ -25,7 +25,7 @@ func TestMessageSpacingMainOracle(t *testing.T) {
 	if err = json.Unmarshal(data, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Reference != "main@acaddf5" || fixture.Pangu != "7.2.0" {
+	if fixture.Reference != "main@7883ba7" || fixture.Pangu != "7.2.0" {
 		t.Fatal("wrong reference")
 	}
 	failures := 0

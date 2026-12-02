@@ -41,7 +41,7 @@ func TestOfficialBundleIntegrityAndCoverage(t *testing.T) {
 		// keeps its original provenance and records the compatibility audit.
 		reference = manifest.Baseline
 	}
-	if reference != "acaddf56f8d8cea00ca96253a080f7d7258f2386" || manifest.EmojiHash != hash(emojiCatalog) || manifest.EmojiCount != len(emojis) {
+	if reference != "7883ba7640452e166f7f71ddbeb5aa08421f9fb7" || manifest.EmojiHash != hash(emojiCatalog) || manifest.EmojiCount != len(emojis) {
 		t.Fatal("wrong reference/catalog")
 	}
 	stickersRaw, err := officialMediaFiles.ReadFile("assets/official/stickers.json")
