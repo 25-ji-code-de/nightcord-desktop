@@ -191,15 +191,24 @@ func (a *desktop) clearImageAnimation() {
 
 func (a *desktop) startImageAnimation() {
 	a.clearImageAnimation()
-	a.imageView.animation = a.newImageAnimation(a.imageURL)
+	a.imageView.animation = a.newImageAnimation(a.viewerOriginalURL(), a.imageView.source != "")
 }
 
-func (a *desktop) newImageAnimation(source string) *imageAnimation {
+func (a *desktop) newImageAnimation(source string, private ...bool) *imageAnimation {
+	source = mediaURL(source, "", 0, true)
+	root := imageCacheRoot()
+	if len(private) > 0 && private[0] {
+		root = ""
+	}
+	client := mediaClient
 	ctx, cancel := context.WithCancel(context.Background())
 	anim := &imageAnimation{cancel: cancel, pending: make(chan imageAnimationResult, 1)}
 	var data []byte
-	if entry := a.imageMedia[imageMediaKey{source, false}]; entry != nil {
-		data = entry.data
+	for _, original := range []bool{false, true} {
+		if entry := a.imageMedia[imageMediaKey{source, original}]; entry != nil && entry.data != nil {
+			data = entry.data
+			break
+		}
 	}
 	go func() {
 		defer close(anim.pending)
@@ -209,7 +218,7 @@ func (a *desktop) newImageAnimation(source string) *imageAnimation {
 		if data != nil {
 			player, err = decodeImageAnimation(ctx, data, &poster)
 		} else {
-			player, err = loadImageAnimation(ctx, mediaClient, source, &poster)
+			player, err = loadCachedImageAnimation(ctx, client, source, root, &poster)
 		}
 		select {
 		case anim.pending <- imageAnimationResult{player: player, poster: poster, err: err}:
@@ -220,6 +229,19 @@ func (a *desktop) newImageAnimation(source string) *imageAnimation {
 		}
 	}()
 	return anim
+}
+
+// Playback is an explicit original-file operation, independent of the displayed preview.
+func loadCachedImageAnimation(ctx context.Context, client *http.Client, source, root string, posters ...*ui.ImageSource) (*ui.VideoPlayer, error) {
+	data, store, err := fetchImageBytes(ctx, client, source, root)
+	if err != nil {
+		return nil, errors.New("动图加载失败，请重试。")
+	}
+	player, err := decodeImageAnimation(ctx, data, posters...)
+	if err == nil && store != nil {
+		store()
+	}
+	return player, err
 }
 
 func loadImageAnimation(ctx context.Context, client *http.Client, source string, posters ...*ui.ImageSource) (*ui.VideoPlayer, error) {

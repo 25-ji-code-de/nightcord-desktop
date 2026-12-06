@@ -112,19 +112,24 @@ func (a *desktop) profileCardDialog(c *ui.Context) {
 		}
 	}
 	a.dialog(c, "profile-card-dialog", &p.open, func(backdrop, panel ui.Element) {
+		backdrop.Background(ui.RGBA(20, 20, 25, .92))
 		width, height := c.Size()
-		panel.Label("我的个人资料卡").Width(min(float32(480), width-20)).MaxHeight(height - 24).Background(a.settingsPanelColor()).Radius(16).Children(func() {
+		inset := float32(24)
+		if width <= 480 {
+			inset = 16
+		}
+		panel.Label("我的个人资料卡").Width(min(float32(480), width-20)).MaxHeight(height-24).Background(a.settingsPanelColor()).Radius(24).Border(1, a.settingsDividerColor()).Children(func() {
 			ui.Scroll(c).FillWidth().MaxHeight(height - 26).Children(func() {
-				ui.Column(c).FillWidth().Padding(16).Gap(12).Children(func() {
+				ui.Column(c).FillWidth().Padding(inset).Gap(12).Children(func() {
 					ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
 						ui.Text(c, "我的个人资料卡").FontSize(22).Bold().Grow(1)
-						ui.Button(c, "×").Label("关闭个人资料卡").Size(44, 44).OnClick(func() { p.open = false })
+						ui.ButtonBase(c).Label("关闭个人资料卡").Size(44, 44).Radius(12).Center().OnClick(func() { p.open = false }).Children(func() { ui.Text(c, "×").FontSize(28).TextColor(a.theme.TextMuted) })
 					})
 					if p.image != nil {
 						ui.Image(c, p.image).Label("个人资料卡图片").FillWidth().AspectRatio(960.0 / 1170).Fit(ui.Contain).Radius(12)
 					}
 					ui.Row(c).FillWidth().Wrap().Gap(8).Children(func() {
-						ui.Button(c, "复制链接").MinHeight(44).Disabled(!a.friends.registered).OnClick(func() {
+						a.socialButton(c, "复制链接", true).Grow(1).Basis(0).Disabled(!a.friends.registered).OnClick(func() {
 							link := profileCardLink(p.profile)
 							c.WriteClipboardThen(link, func(err error) {
 								if !p.open || p.auth != a.pass {
@@ -137,7 +142,7 @@ func (a *desktop) profileCardDialog(c *ui.Context) {
 								}
 							})
 						})
-						ui.Button(c, "保存图片").MinHeight(44).Disabled(p.image == nil || p.choosing).OnClick(func() { a.saveProfileCard(c) })
+						a.socialButton(c, "保存图片", false).Grow(1).Basis(0).Disabled(p.image == nil || p.choosing).OnClick(func() { a.saveProfileCard(c) })
 						if p.share != nil {
 							ui.Button(c, "分享个人资料卡").MinHeight(44).Disabled(!a.friends.registered).OnClick(func() {
 								if err := p.share(p.profile.DisplayName+" 的 Nightcord 个人资料卡", profileCardLink(p.profile)); err != nil {
@@ -156,11 +161,11 @@ func (a *desktop) profileCardDialog(c *ui.Context) {
 							ui.Button(c, "重试同步资料").OnClick(func() { a.friendsDo("register", friendPerson{}, "") })
 						}
 					}
-					ui.Text(c, status).Label("资料卡状态").Role(ui.RoleStatus).FontSize(14).TextColor(a.theme.TextMuted).Wrap()
+					ui.Text(c, status).Label("资料卡状态").Role(ui.RoleStatus).FontSize(14).LineHeight(1.6).TextColor(a.theme.TextMuted).Wrap()
 					link := profileCardLink(p.profile)
 					ui.Text(c, "个人资料卡链接").FontSize(14)
-					ui.TextInput(c, &link).Label("个人资料卡链接").ReadOnly(true).FillWidth().MinWidth(0)
-					ui.Text(c, "个人资料卡包含您的头像、昵称、用户名、个性签名及 SEKAI ID。他人可通过链接查看您的个人资料并发送好友请求。").FontSize(14).TextColor(a.theme.TextMuted).Wrap()
+					ui.TextInput(c, &link).Label("个人资料卡链接").ReadOnly(true).FillWidth().MinWidth(0).MinHeight(44).Padding(10, 12).FontSize(16).Radius(12).Background(a.settingsInputColor())
+					ui.Text(c, "个人资料卡包含您的头像、昵称、用户名、个性签名及 SEKAI ID。他人可通过链接查看您的个人资料并发送好友请求。").FontSize(14).LineHeight(1.6).TextColor(a.theme.TextMuted).Wrap()
 				})
 			})
 		})

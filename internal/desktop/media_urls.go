@@ -134,3 +134,20 @@ func sameImageResource(stored, requested string) bool {
 	}
 	return mediaURL(stored, "", 0, true) == mediaURL(requested, "", 0, true)
 }
+
+// Resource identity does not imply interchangeable bytes. A saved preview may
+// only satisfy that exact representation; a saved original can also be scaled.
+func reusableImageRepresentation(stored, requested string) bool {
+	if stored == requested {
+		return true
+	}
+	if !sameImageResource(stored, requested) {
+		return false
+	}
+	u, err := url.Parse(stored)
+	if err != nil {
+		return false
+	}
+	q := u.Query()
+	return q.Get("download") == "1" || !q.Has("preview") && !q.Has("w") && !q.Has("format")
+}

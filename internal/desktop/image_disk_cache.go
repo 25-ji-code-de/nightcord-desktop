@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -32,6 +33,38 @@ func imageCacheRoot() string {
 	}
 	return dir
 }
+
+// Only original representations may satisfy a compressed preview or a later
+// explicit original request. Never promote preview bytes to an original file.
+func originalCacheSources(source string) []string {
+	original := mediaURL(source, "", 0, true)
+	if original == source {
+		u, err := url.Parse(source)
+		if err != nil || u.Hostname() != "r2.nightcord.de5.net" || !storageImagePath.MatchString(u.EscapedPath()) {
+			return nil
+		}
+	}
+	u, err := url.Parse(original)
+	if err != nil {
+		return nil
+	}
+	var query []string
+	for _, part := range strings.Split(u.RawQuery, "&") {
+		key, _, _ := strings.Cut(part, "=")
+		decoded, _ := url.QueryUnescape(key)
+		if decoded != "download" && part != "" {
+			query = append(query, part)
+		}
+	}
+	u.RawQuery = strings.Join(query, "&")
+	u.ForceQuery = false
+	raw := u.String()
+	if raw == source {
+		return []string{original}
+	}
+	return []string{original, raw}
+}
+
 func imageCacheName(source string) string {
 	sum := sha256.Sum256([]byte(source))
 	return hex.EncodeToString(sum[:])
@@ -49,7 +82,7 @@ func readImageCache(dir, name string) ([]byte, imageCacheMeta) {
 	}
 	raw, err := os.ReadFile(filepath.Join(dir, name+".json"))
 	if err != nil || json.Unmarshal(raw, &meta) != nil {
-		return nil, imageCacheMeta{}
+		return data, imageCacheMeta{}
 	}
 	return data, meta
 }
@@ -110,6 +143,20 @@ func fetchImageBytes(ctx context.Context, client *http.Client, source, root stri
 		cached, meta = readImageCache(dir, name)
 		if cached == nil {
 			cached, meta = readImageCache(filepath.Join(root, "mygo-netimage"), name)
+		}
+		if cached == nil {
+			for _, candidate := range originalCacheSources(source) {
+				if candidate == source {
+					continue
+				}
+				for _, cacheDir := range []string{dir, filepath.Join(root, "mygo-netimage")} {
+					data, _ := readImageCache(cacheDir, imageCacheName(candidate))
+					if data != nil {
+						imageDiskMu.Unlock()
+						return data, nil, nil
+					}
+				}
+			}
 		}
 		imageDiskMu.Unlock()
 	}

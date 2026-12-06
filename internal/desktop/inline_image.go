@@ -33,7 +33,7 @@ func (a *desktop) imageMessage(c *ui.Context, source string, p sekaiPart) {
 		w, h = boundedImageBox(float64(iw), float64(ih))
 	}
 	columnWidth := w
-	if entry.format != "" {
+	if entry.format != "" || preview != source {
 		columnWidth = max(w, 180)
 	}
 	ui.Column(c).Width(columnWidth).MaxWidthPercent(100).Gap(4).Children(func() {
@@ -90,13 +90,17 @@ func (a *desktop) imageMessage(c *ui.Context, source string, p sekaiPart) {
 				entry.picture(c).Label("消息中的图片").Fill()
 			}
 		})
-		if entry.format == "" {
+		if entry.format == "" && preview == source {
 			return
 		}
 		// Keep playback controls outside the preview button so keyboard users
 		// can pause without opening the viewer. Only one list image plays at once.
 		ui.Row(c).FillWidth().Wrap().Gap(4).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, strings.ToUpper(entry.format)).FontSize(10).FontWeight(600).TextColor(a.theme.TextMuted)
+			label := strings.ToUpper(entry.format)
+			if label == "" {
+				label = "原文件动图"
+			}
+			ui.Text(c, label).FontSize(10).FontWeight(600).TextColor(a.theme.TextMuted)
 			reduced := c.Preferences().ReduceMotion
 			if !active {
 				ui.Button(c, "播放").Label("播放列表动图").Tooltip("在消息中播放动图").Disabled(reduced).FontSize(12).MinHeight(26).Padding(3, 8).OnClick(func() {
@@ -104,7 +108,7 @@ func (a *desktop) imageMessage(c *ui.Context, source string, p sekaiPart) {
 						return
 					}
 					a.clearInlineAnimation()
-					a.inlineAnimation = &inlineImageAnimation{scope: scope, id: id, source: source, seen: a.mediaFrame, animation: a.newImageAnimation(source)}
+					a.inlineAnimation = &inlineImageAnimation{scope: scope, id: id, source: source, seen: a.mediaFrame, animation: a.newImageAnimation(source, scope != nil)}
 				})
 			} else {
 				anim := current.animation
