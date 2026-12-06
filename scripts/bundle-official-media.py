@@ -19,7 +19,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / 'internal/desktop/assets/official'
 EMOJI = ROOT / 'internal/desktop/assets/catalog/emoji.json'
-BASELINE = '7883ba7640452e166f7f71ddbeb5aa08421f9fb7'
+BASELINE = '21b13ec14292c7ada34e30b6c53932bc8dbbd69d'
 CATALOG = 'https://sticker.nightcord.de5.net/autocomplete.json'
 MAX_ITEM = 8 << 20
 MAX_TOTAL = 128 << 20

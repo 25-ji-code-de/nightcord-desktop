@@ -42,7 +42,7 @@ Remove-Item Env:NIGHTCORD_AUTH_BROWSER_PROBE
 
 ## 网页对照
 
-需要 Node.js、独立安装的 Playwright，以及完整上游网页检出。当前统一基准为线上 `main@7883ba7640452e166f7f71ddbeb5aa08421f9fb7`，默认读取 `.qa/web-main`；所有截图脚本校验完整 SHA、main／detached 分支和干净工作区，包括未跟踪文件。`NIGHTCORD_WEB_SOURCE` 可指定同一提交的独立检出；同 SHA 的 dev 也不接受，不借用上游的 node_modules。首次可执行 `git -C ../nightcord-work worktree add --detach ../nightcord-desktop/.qa/web-main 7883ba7` 建立本地快照；不要覆盖已有未保存的参考目录。下文有轮次标识的旧基准／结果为历史证据，当前命令以本节及文末为准。
+需要 Node.js、独立安装的 Playwright，以及完整上游网页检出。当前统一基准为线上 `main@21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，默认读取 `.qa/web-main`；所有截图脚本校验完整 SHA、main／detached 分支和干净工作区，包括未跟踪文件。`NIGHTCORD_WEB_SOURCE` 可指定同一提交的独立检出；同 SHA 的 dev 也不接受，不借用上游的 node_modules。首次可执行 `git -C ../nightcord-work worktree add --detach ../nightcord-desktop/.qa/web-main 21b13ec` 建立本地快照；不要覆盖已有未保存的参考目录。下文有轮次标识的旧基准／结果为历史证据，当前命令以本节及文末为准。
 
 ```powershell
 npm ci --prefix scripts
@@ -270,7 +270,7 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round27/native" go test ./internal/desktop -run 
 python3 scripts/compare-screenshots.py --root .qa/round27
 ```
 
-当时网页参考严格校验 main@336554a，现有脚本统一校验本文开头的 7883ba7；截图不是全像素一致的自动判定。公共 CDN 图像也被网页脚本拦截，缺图区域不参与人工图片一致性判断。
+当时网页参考严格校验 main@336554a，现有脚本统一校验本文开头的 21b13ec；截图不是全像素一致的自动判定。公共 CDN 图像也被网页脚本拦截，缺图区域不参与人工图片一致性判断。
 
 若未安装 Playwright 对应浏览器，可在命令前设置 `NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium` 使用本机已安装的 Chromium。
 
@@ -370,7 +370,7 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o .qa/round30/desktop.test.e
 
 ## 第 31 轮：内置官方表情与贴纸（2026-12-01）
 
-第 31 轮当时的网页基准为 `main@b8d90c7`；当前资源兼容性与脚本基准为 7883ba7。构建和发布脚本默认先离线校验已提交资源包；更新资源时显式指定 `-RefreshOfficialMedia`，或先运行下列刷新命令。刷新要求原有完整 SHA／main 分支／干净参考保护通过，不切换到 dev。发布不依赖运行时下载或用户已用过的缓存。
+第 31 轮当时的网页基准为 `main@b8d90c7`；当前资源兼容性与脚本基准为 21b13ec。构建和发布脚本默认先离线校验已提交资源包；更新资源时显式指定 `-RefreshOfficialMedia`，或先运行下列刷新命令。刷新要求原有完整 SHA／main 分支／干净参考保护通过，不切换到 dev。发布不依赖运行时下载或用户已用过的缓存。
 
 ```sh
 # 仅维护资源包时访问公开 CDN；不使用账号、Cookie 或授权头。

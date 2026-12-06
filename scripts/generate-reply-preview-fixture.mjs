@@ -15,4 +15,4 @@ for(const token of ['<$SEKAI:Format:color=112233:格式>','<$SEKAI:Format:enc=ba
  for(const wrap of ['%s','前文 %s 后文','**%s**','`%s`','> %s','%s\n后一行'])cases.add(wrap.replace('%s',token));
 }
 const rows=[...cases].map(input=>{ui.messageMeta.set(1,{user:'雪',text:input});return {input,plain:replies.extractPlainTextForReply(input),preview:replies.lookupReplyMeta(1).preview}});
-await writeFile(resolve(project,'internal/desktop/testdata/reply-preview.json'),JSON.stringify({reference:'main@7883ba7',cases:rows},null,2)+'\n');console.log(rows.length+' reply preview cases');
+await writeFile(resolve(project,'internal/desktop/testdata/reply-preview.json'),JSON.stringify({reference:'main@21b13ec',cases:rows},null,2)+'\n');console.log(rows.length+' reply preview cases');

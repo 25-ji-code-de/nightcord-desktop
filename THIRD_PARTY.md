@@ -57,3 +57,5 @@
 - 第 33 轮帮助正文、主题结构和样式规则来自 Nightcord main@acaddf5 的 `js/sidebar/help-content.js`、`help.js`、`css/help.css`，AGPL-3.0-only；Go 原生控件呈现静态内容，无浏览器／JS 运行时。官方媒体原始抓取来源保留 b8d90c7，新增字段只说明已核对兼容 acaddf5，不改变素材权利归属。
 
 - 第 35 轮图片预览 URL、原图加载状态和布局对照 Nightcord main@7883ba7 的 `js/services/media-urls.js`、`js/ui/image-viewer-media.js`、`js/renderer/images.js` 与 `css/image-viewer.css`，AGPL-3.0-only；oracle 在生成期执行真实 main，应用运行时为 Go／MyGo 原生实现，未新增浏览器或图片资源依赖。
+
+- 第 36 轮好友协议、页面与可分享资料卡参考 Nightcord main@21b13ec14292c7ada34e30b6c53932bc8dbbd69d 的 `js/services/friends.js`、`js/ui/friends.js`、`js/ui/profile-card.js`、`css/friends.css`、`backend/src/social.ts`（AGPL-3.0-only）。好友导航 SVG 来自该 main 的 index.html。原生 Go／MyGo 实现，无 HTML／JS 运行时；原官方资源来源与许可证记录保留，仅更新 verified_reference。

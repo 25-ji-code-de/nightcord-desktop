@@ -26,7 +26,7 @@ func TestImageDownloadMainFilenameOracle(t *testing.T) {
 	if err = json.Unmarshal(raw, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Reference != "7883ba7640452e166f7f71ddbeb5aa08421f9fb7" || len(fixture.Cases) < 60 {
+	if fixture.Reference != "21b13ec14292c7ada34e30b6c53932bc8dbbd69d" || len(fixture.Cases) < 60 {
 		t.Fatal("wrong main filename reference")
 	}
 	for _, sample := range fixture.Cases {

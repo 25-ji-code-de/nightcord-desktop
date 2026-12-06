@@ -2,7 +2,7 @@
 import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
 
-export const webReferenceCommit = '7883ba7640452e166f7f71ddbeb5aa08421f9fb7';
+export const webReferenceCommit = '21b13ec14292c7ada34e30b6c53932bc8dbbd69d';
 export function webReference(project) {
   const root = resolve(process.env.NIGHTCORD_WEB_SOURCE || resolve(project, '.qa/web-main'));
   const git = (...args) => execFileSync('git', ['-C', root, ...args], {encoding:'utf8'}).trim();

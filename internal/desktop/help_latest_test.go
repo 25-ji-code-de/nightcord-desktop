@@ -10,7 +10,7 @@ import (
 )
 
 func TestLatestHelpTopicsSearchLinksAndReset(t *testing.T) {
-	if helpContent.Reference != "7883ba7640452e166f7f71ddbeb5aa08421f9fb7" || len(helpContent.Sections) != 9 {
+	if helpContent.Reference != "21b13ec14292c7ada34e30b6c53932bc8dbbd69d" || len(helpContent.Sections) != 9 {
 		t.Fatal("wrong help reference")
 	}
 	total := 0

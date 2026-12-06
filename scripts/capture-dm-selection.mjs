@@ -65,5 +65,5 @@ try {
   await page.close();
  }
  await writeFile(resolve(out,'dm-selection-metrics.json'),JSON.stringify(metrics,null,2));
- console.log(`DM reference captured from main@7883ba7: ${out}`);
+ console.log(`DM reference captured from main@21b13ec: ${out}`);
 } finally {await browser?.close();server.close();}
