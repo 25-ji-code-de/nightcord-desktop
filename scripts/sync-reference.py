@@ -72,7 +72,7 @@ class SVGExtractor(HTMLParser):
         if tag == 'svg' and self.active is None:
             parents = {a.get('id'): a for _, a in self.stack if a.get('id')}
             selectors = {'mentionBtn':'composer-at','formatBtn':'format','stickerBtn':'emoji',
-                         'attachmentBtn':'attachment','navigation-profile-info':'info'}
+                         'attachmentBtn':'attachment','navigation-profile-info':'info','navigation-friends':'friends'}
             self.active = next((name for key, name in selectors.items() if key in parents), None)
             if props.get('class') == 'server-chevron': self.active = 'chevron-down'
         if self.active: self.parts.append(self.get_starttag_text())

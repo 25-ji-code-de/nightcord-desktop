@@ -34,6 +34,8 @@ type completionState struct {
 }
 
 type desktop struct {
+	friends              friendsState
+	profileCard          profileCardState
 	messageFrame         *messageFrame
 	foldsPreparedForView bool
 	localMedia           localMediaLibrary

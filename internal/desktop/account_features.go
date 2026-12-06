@@ -48,7 +48,14 @@ func (a *desktop) bindAccountFeatures(user serverUser) {
 		return
 	}
 	if a.pass != nil && a.pass.oauth == a.oauth && a.pass.server == server && a.pass.profile.ID == user.ID {
+		changed := a.accountProfile != user
+		if changed {
+			a.friends.registered = false
+		}
 		a.accountProfile = user
+		if !a.devFeatures && changed {
+			a.friendsDo("register", friendPerson{}, "")
+		}
 		return
 	}
 	var destination *roomDestination
@@ -60,9 +67,13 @@ func (a *desktop) bindAccountFeatures(user serverUser) {
 	a.accountProfile = user
 	a.pass = &passSession{server: server, oauth: a.oauth, profile: roomProfile{ID: user.ID, DisplayName: user.Name, Username: user.Username, AvatarURL: user.AvatarURL, Bio: user.Bio, Authenticated: true}}
 	a.ensureDM()
+	if !a.devFeatures {
+		a.friendsDo("register", friendPerson{}, "")
+	}
 }
 
 func (a *desktop) closeAccountFeatures() {
+	a.closeFriends()
 	a.accountProfile = serverUser{}
 	a.clearFileDownloads()
 	a.logoutSystemNotices()

@@ -48,6 +48,9 @@ func (a *desktop) ownProfile(m member) bool {
 	return len(a.members) > 0 && m.id == a.members[0].id
 }
 func (a *desktop) showProfile(snapshot member, fromMessage bool) {
+	a.ensureFriends()
+	a.friends.profile = nil
+	a.friends.resolved = false
 	resolved, current, known := snapshot, false, false
 	if a.managedChat.auth != nil {
 		for _, m := range a.managedChat.members {
@@ -90,6 +93,14 @@ func (a *desktop) showProfile(snapshot member, fromMessage bool) {
 		a.profileView.snapshot = "发送时昵称：" + snapshot.name
 	}
 	a.profile, a.profileOpen, a.voiceOpen = resolved, true, false
+	if socialID(resolved.id) && !a.ownProfile(resolved) {
+		p := resolved.profile
+		person := friendPerson{Profile: roomProfile{ID: p.ID, DisplayName: p.Name, Username: p.Username, AvatarURL: p.AvatarURL, Bio: p.Bio, Authenticated: p.Authenticated}, State: "none"}
+		a.friends.profile = &person
+		if a.pass != nil {
+			a.friendsDo("relationship", person, "")
+		}
+	}
 }
 func (a *desktop) profileAvatar(c *ui.Context, m member, size float32) {
 	ui.ButtonBase(c).Label("查看资料 "+m.name).Tooltip("查看 "+m.name+" 的资料").Size(size, size).Shrink(0).Radius(a.radius(size / 2)).OnClick(func() { a.showProfile(m, false) }).Children(func() { a.avatar(c, m, size) })
@@ -152,6 +163,8 @@ func (a *desktop) profileDialog(c *ui.Context) {
 					if own || m.profile.Authenticated && a.pass != nil && a.dmAvailable() {
 						ui.Column(c.Key("profile-actions")).FillWidth().Padding(0, inset, 20, inset).Gap(8).Children(func() {
 							if own && m.profile.Authenticated {
+								a.profileAction(c, "分享我的个人资料卡", "card", true, false).OnClick(a.openProfileCard)
+								a.profileAction(c, "我的好友 · 添加好友", "friends", false, false).OnClick(func() { a.profileOpen = false; a.openFriends() })
 								a.profileAction(c, "编辑 SEKAI Pass 资料", "edit", true, false).OnClick(func() { a.openLink(c, passBase+"/settings") })
 								ui.Row(c).FillWidth().Gap(8).Children(func() {
 									a.profileAction(c, "同步资料", "refresh", false, false).Grow(1).Basis(0).Disabled(!a.canRefreshProfile()).OnClick(func() { a.profileOpen = false; a.refreshProfile() })
@@ -160,8 +173,18 @@ func (a *desktop) profileDialog(c *ui.Context) {
 							} else if own {
 								a.profileAction(c, "使用 SEKAI Pass 登录", "login", true, false).Disabled(a.authBusy).OnClick(func() { a.profileOpen = false; a.loginOpen = true; a.startOAuth(c) })
 								a.profileAction(c, "修改访客昵称", "edit", false, true).Disabled(a.connecting).OnClick(func() { a.openGuestName() })
-							} else {
+							} else if !a.friends.resolved {
 								a.profileAction(c, "发私信", "message", true, false).OnClick(func() { a.profileOpen = false; a.createDM(m) })
+							}
+						})
+					}
+					if !own && m.profile.Authenticated && socialID(m.id) {
+						ui.Column(c).FillWidth().Padding(0, inset, 20, inset).Gap(8).Children(func() {
+							if a.friends.profile != nil && a.friends.profile.Profile.ID == m.id {
+								a.friendControls(c, *a.friends.profile)
+							}
+							if a.friends.status != "" {
+								ui.Text(c, a.friends.status).FontSize(14).Wrap()
 							}
 						})
 					}
@@ -172,7 +195,7 @@ func (a *desktop) profileDialog(c *ui.Context) {
 						ui.Box(c).FillWidth().Height(1).Background(a.settingsDividerColor())
 						label, idLabel := "访客身份", "访客 ID"
 						if m.profile.Authenticated {
-							label, idLabel = "账号信息", "唯一账号 ID"
+							label, idLabel = "账号信息", "SEKAI ID"
 						}
 						b := ui.ButtonBase(c.Key("profile-identity")).Label(label).Expanded(a.profileView.identity).FillWidth().MinHeight(44).FocusRingColor(a.theme.Accent).FocusRingOffset(4).Radius(a.radius(4)).OnClick(func() { a.profileView.identity = !a.profileView.identity })
 						ink := a.theme.TextMuted
@@ -334,7 +357,7 @@ func (a *desktop) profilePreferences(c *ui.Context, m member, inset float32) {
 }
 
 var profileIcons = func() map[string]*ui.SVG {
-	paths := map[string]string{"close": "M18 6 6 18M6 6l12 12", "edit": "m16 3 5 5M3 21l5-1L20 8a3.54 3.54 0 0 0-5-5L3 15v6Z", "refresh": "M3 12a9 9 0 0 1 15.36-6.36L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.36 6.36L3 16M8 16H3v5", "logout": "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9", "login": "M15 5h4v14h-4M8 8l4 4-4 4M3 12h9", "message": "M21 15a3 3 0 0 1-3 3H7l-4 3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9Z", "chevron": "m8 10 4 4 4-4"}
+	paths := map[string]string{"card": "M3 5h18v14H3zM7 9h3v3H7zM14 9h3M14 13h3M7 16h10", "friends": "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M17 11h6", "close": "M18 6 6 18M6 6l12 12", "edit": "m16 3 5 5M3 21l5-1L20 8a3.54 3.54 0 0 0-5-5L3 15v6Z", "refresh": "M3 12a9 9 0 0 1 15.36-6.36L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.36 6.36L3 16M8 16H3v5", "logout": "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9", "login": "M15 5h4v14h-4M8 8l4 4-4 4M3 12h9", "message": "M21 15a3 3 0 0 1-3 3H7l-4 3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9Z", "chevron": "m8 10 4 4 4-4"}
 	icons := map[string]*ui.SVG{}
 	for key, path := range paths {
 		icons[key] = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="` + path + `"/></svg>`))

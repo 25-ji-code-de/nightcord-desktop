@@ -53,6 +53,7 @@ func (a *desktop) backgroundTick() {
 	if a.background.hidden || a.windowAway {
 		a.pollDMConfig(nil)
 		a.pollDM(nil)
+		a.pollFriends(nil)
 		a.pollRooms(nil)
 		a.pollManagedChat(nil)
 		a.pollSystemNoticesAt(time.Now())
@@ -69,6 +70,9 @@ func (a *desktop) setWindowAway(away bool) {
 		a.flushManagedReading()
 		a.persist()
 		a.flushDMReads()
+	}
+	if !away && a.windowAway && a.panel == "friends" && a.pass != nil && a.friends.tab != "search" && a.friends.job == nil {
+		a.friendsDo("list", friendPerson{}, "")
 	}
 	a.windowAway = away
 }
