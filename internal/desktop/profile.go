@@ -95,7 +95,7 @@ func (a *desktop) showProfile(snapshot member, fromMessage bool) {
 	a.profile, a.profileOpen, a.voiceOpen = resolved, true, false
 	if socialID(resolved.id) && !a.ownProfile(resolved) {
 		p := resolved.profile
-		person := friendPerson{Profile: roomProfile{ID: p.ID, DisplayName: p.Name, Username: p.Username, AvatarURL: p.AvatarURL, Bio: p.Bio, Authenticated: p.Authenticated}, State: "none"}
+		person := friendPerson{Profile: roomProfile{ID: p.ID, DisplayName: p.Name, Username: p.Username, AvatarURL: p.AvatarURL, Bio: p.Bio, Authenticated: p.Authenticated}}
 		a.friends.profile = &person
 		if a.pass != nil {
 			a.friendsDo("relationship", person, "")

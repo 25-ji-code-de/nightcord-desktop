@@ -193,6 +193,59 @@ func TestFriendsStaleJobsAndAccountIsolation(t *testing.T) {
 		t.Fatal("stale query applied")
 	}
 }
+
+func TestFriendProfileRelationshipFailureAndRetry(t *testing.T) {
+	for _, malformed := range []bool{false, true} {
+		t.Run(fmt.Sprintf("malformed=%v", malformed), func(t *testing.T) {
+			var calls atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/api/social/relationship" {
+					t.Errorf("unexpected request: %s", r.URL.Path)
+				}
+				if calls.Add(1) == 1 {
+					if !malformed {
+						w.WriteHeader(http.StatusServiceUnavailable)
+					}
+					json.NewEncoder(w).Encode(friendsResponse{State: "unknown"})
+					return
+				}
+				json.NewEncoder(w).Encode(friendsResponse{State: "incoming", RequestID: "request-retry"})
+			}))
+			defer server.Close()
+			a := friendsFixture("friends")
+			defer a.closeAccountFeatures()
+			a.serverURL = server.URL
+			a.pass = dmTestSession(server.URL, "sekai:alice")
+			a.ensureFriends()
+			a.friends.registered = true
+			a.showSocialProfile(socialPeer())
+			if validFriendState(a.friends.profile.State) {
+				t.Fatal("unconfirmed relationship presented as known")
+			}
+			waitFriends(t, a)
+			tt := ui.NewTesterWith(a.view, 760, 1600, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+			if a.friends.status == "" {
+				t.Fatal("relationship failure was hidden")
+			}
+			// Render just the profile actions to distinguish the page's search tab
+			// (also named 添加好友) from a command that would send a friend request.
+			actions := ui.NewTester(func(c *ui.Context) { a.friendControls(c, *a.friends.profile) }, 600, 400)
+			if _, ok := actions.Find("添加好友"); ok {
+				t.Fatal("failed relationship lookup enabled a friend request")
+			}
+			click(t, tt, "重试获取好友状态")
+			waitFriends(t, a)
+			tt.Frame()
+			if calls.Load() != 2 || a.friends.profile.State != "incoming" || a.friends.profile.RequestID != "request-retry" || a.friends.status != "" {
+				t.Fatal("retry did not restore the confirmed relationship", calls.Load())
+			}
+			if _, ok := tt.Find("接受"); !ok {
+				t.Fatal("confirmed incoming request has no accept action")
+			}
+		})
+	}
+}
+
 func friendsFixture(state string) *desktop {
 	a := navigationFixture()
 	a.panel = "friends"

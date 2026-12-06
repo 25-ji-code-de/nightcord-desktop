@@ -263,10 +263,9 @@ func (a *desktop) showSocialProfile(p roomProfile) {
 	a.profileView.known = ""
 	a.profileView.snapshot = ""
 	a.friends.resolved = true
-	a.friends.profile = &friendPerson{Profile: p, State: "none"}
-	if a.pass != nil && p.ID != a.pass.profile.ID {
-		a.friendsDo("relationship", *a.friends.profile, "")
-	}
+	// showProfile already started the relationship lookup. Keep the relationship
+	// unknown until it succeeds, including when the request fails or is canceled.
+	a.friends.profile = &friendPerson{Profile: p}
 }
 func (a *desktop) friendControls(c *ui.Context, p friendPerson) {
 	busy := a.friends.job != nil
@@ -275,6 +274,14 @@ func (a *desktop) friendControls(c *ui.Context, p friendPerson) {
 	}
 	if a.pass == nil {
 		a.socialButton(c, "登录后即可添加好友", true).OnClick(func() { a.profileOpen = false; a.loginOpen = true; a.startOAuth(c) })
+		return
+	}
+	if !validFriendState(p.State) {
+		if busy {
+			ui.Text(c, "正在获取好友状态……").FontSize(14).TextColor(a.theme.TextMuted).Wrap()
+		} else {
+			a.socialButton(c, "重试获取好友状态", false).OnClick(func() { a.friendsDo("relationship", p, "") })
+		}
 		return
 	}
 	switch p.State {
