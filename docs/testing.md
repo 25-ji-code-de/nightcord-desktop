@@ -530,3 +530,15 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round41/native" go test ./internal/desktop -run 
 原生覆盖 GIF／APNG／WebP 的真实换帧、暂停／继续／停止、关闭查看器后恢复、离屏／卸载／切换页面释放、失焦时无需下一帧即可取消、四播放器上限、等待解码时取消、预览不冒充原图、用户房权限撤销与私有缓存。两版专项竞态与普通全量、构建结果见 PROGRESS 第 41 轮。本轮没有重新执行完整全量竞态，前轮结果不当作本轮结果。
 
 截图仅证明软件渲染行为；原生图片仍保留额外播放控制条，行内富文本／私信贴纸仍静态，四播放器上限和后台／减少动画策略是桌面资源管理差异。Windows GPU、真实托盘／通知／IME／DPI 与生产附件没有新增实机验收。
+
+
+## 第 42 轮：私信与图库整块贴纸
+
+```sh
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round42/web node scripts/capture-image-autoplay.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round42/native-final" go test ./internal/desktop -run 'TestStickerAutoplay|TestAutoplay|TestImageViewer|TestImageOriginal' -count=1
+```
+
+lite 版加 `-tags=lite`。网页脚本加载实际 main 入口，拦截 CDN 为本机动态夹具，分别裁图验证图片、自定义贴纸、普通整块贴纸与私信独立贴纸自动换帧。原生使用 loopback HTTP 验证 GIF／APNG／WebP、120px 宽与 180px 高度限制、503 后实际按钮重试、查看器返回、后台／减少动画、隐藏／切换／退出及待加载取消；公共房转私信相同 URL 单独覆盖，私有文件不进入公共缓存。测试发现并修复关闭查看器后反复清理贴纸缓存的问题。
+
+原生样本覆盖 360／760／1200px，软件截图的字体、时间区、头像和窗口控制差异不视为像素一致。官方包中目前全部为静态原图，动画夹具不加入发布资源；行内动态贴纸、真实 Windows GPU／托盘／通知／IME／DPI 继续待验证。完整普通测试、专项竞态与产物以 PROGRESS 本轮结果为准。

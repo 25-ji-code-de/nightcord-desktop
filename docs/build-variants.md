@@ -125,3 +125,13 @@ UI 基准已更新至 `main@21b13ec`；官方图片仍保持原抓取来源，ma
 | Windows amd64 | 95,973,376 字节 | 36,985,344 字节 |
 
 产物保存在 `build/`，哈希清单为 `SHA256SUMS-round41.txt`；默认官方媒体 ZIP 原字节未改，Windows lite 减少约 61.46%。两版普通全量各 1,392 pass／11 skip／0 fail；媒体／后台专项竞态、两版 vet 和 Windows 测试程序交叉构建通过，本轮未重新运行完整全量竞态。不是包含 Opus DLL 的 Windows 便携 ZIP，也没有新增 Windows 实机验收。
+
+
+第 42 轮最终产品代码 `375013b` 使用同一工具链构建（随后 `33fc149` 仅修正异步失败测试，产品代码未变）：
+
+| 目标 | embed | lite |
+| --- | ---: | ---: |
+| Linux amd64 | 94,640,773 字节 | 35,650,258 字节 |
+| Windows amd64 | 95,969,792 字节 | 36,982,784 字节 |
+
+四个主程序保存在 `build/`，附 `SHA256SUMS-round42.txt`。两版 Windows 测试程序交叉编译和 go vet 通过，官方媒体包保持原字节；没有生成带 Opus DLL 的便携 ZIP。验证最终结果见 PROGRESS 第 42 轮。
