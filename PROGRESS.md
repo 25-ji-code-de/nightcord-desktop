@@ -1,6 +1,6 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 第 51 轮（验证与构建中）
+## 当前状态 · 第 51 轮（已验证并推送）
 
 已重新 fetch 并对齐桌面 main `9812c5d` 与网页 main；独立网页参考 HEAD／FETCH_HEAD 为干净的 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`。本轮优化密集长消息折叠的相似度比较与临时分配，保持真实 main 的阈值、UTF-16 语义和分组顺序；默认 embed／lite 共用原生实现，官方媒体原字节保留。最终验证与产物见文末第 51 轮。
 
@@ -1959,3 +1959,29 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 ### 验证记录
 
 两版首轮全量日志各 1,810 pass／11 skip／0 fail、包 PASS，但外层返回 143，没有可靠命令退出记录；不计最终通过。已改用独立进程完整重跑。两版专项竞态各 286 pass／0 fail，真实退出码 0；不是完整全量竞态。两版 vet、模块校验、561 文件源码检查、包布局检查、脚本语法与官方 3,244 URL／3,240 图片完整哈希验证通过。最终全量、产物及推送记录在下方补充。
+
+
+### 第 51 轮最终验证与产物
+
+产品提交 `8c6e3f7` 已成功推送到 GitHub main（`9812c5d..8c6e3f7 main -> main`）。两版 Linux 包 build.json 均为该提交、dirty=false；Windows 两版从同一干净源码交叉构建。最终独立运行器的完整退出结果：
+
+| 验证 | embed | lite |
+| --- | --- | --- |
+| 普通全量 | 1,810 pass／11 skip／0 fail，80.853s | 1,810 pass／11 skip／0 fail，78.722s |
+| 折叠／历史／焦点／长度专项竞态 | 286 pass／0 fail，23.625s | 286 pass／0 fail，11.431s |
+| vet／Windows 主程序交叉构建 | 通过 | 通过 |
+| deb／AppImage 构建及实际入口 smoke | 通过 | 通过 |
+
+以上耗时为桌面包报告，普通全量总命令耗时 82.529／80.235s；四组命令真实退出码均为 0，每个 run 均有终态，竞态日志无数据竞态。首轮外层 143 不计通过。全量使用 `go test [-tags=lite] -json ./... -count=1 -timeout=35m`；本轮未重跑完整全量竞态、未运行远程 CI 或 Windows 实机。
+
+两版 Linux deb／AppImage 实际运行普通和 320×320 登录入口、核对 WM_CLASS／最小窗口尺寸并点击原生关闭按钮；离线截图、AppImage 免 FUSE 入口和特殊字符路径菜单安装／移除通过。lite 源码 ZIP 在独立临时目录无 Git 元数据、无官方 media.zip 构建并渲染通过。官方资源哈希与所有发布 SHA256 已核对。本轮没有重跑完整 Wayland／portal 会话矩阵，延续前轮记录的设备边界。
+
+| 产物 | embed | lite |
+| --- | ---: | ---: |
+| Linux 主程序 | 89,338,119 B | 30,359,815 B |
+| Windows 主程序 | 96,814,080 B | 37,824,000 B |
+| deb | 128,394,984 B | 12,256,128 B |
+| AppImage | 131,803,640 B | 15,489,528 B |
+| 对应源码 ZIP | 60,186,592 B | 2,134,456 B |
+
+产物在 build／dist；`build/SHA256SUMS-round51.txt`、`dist/SHA256SUMS-linux{,-lite}.txt` 为校验和，`.qa/round51/verified-results.json` 与 `build-results.json` 记录逐条终态、完整退出码和包内来源。收尾重新 fetch 网页，HEAD／FETCH_HEAD 仍为干净 `21b13ec`。此后仅补验证文档，不改变已验证产品代码；没有发布 GitHub Release。字体自然行高、长 URL、真实 Windows／GNOME／KDE／GPU／IME／音频和生产账号、退出后远程推送仍未完成，不宣称全面 1:1。

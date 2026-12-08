@@ -182,3 +182,6 @@ SHA256 在 `build/SHA256SUMS-round45.txt`，详细构建命令与源提交在 `.
 
 
 第 50 轮从干净 `94cfd1c` 构建两版 Linux deb／AppImage，均包含原生 AppImage 菜单／自启路径与统一 portal 身份。普通入口、320×320 登录入口、特殊字符 AppImage 路径、免 FUSE 渲染通过；lite 源码 ZIP 无官方图片包独立重建通过。两版普通全量各 1,609 pass／11 skip，Linux 桌面专项竞态各 66 pass，均零失败。完整体积、校验和位置和实机边界见 PROGRESS 第 50 轮。
+
+
+第 51 轮 `8c6e3f7` 的两版 Windows 主程序和 Linux deb／AppImage 已重新构建，包内 source 对应此提交、dirty=false；两版安装入口 smoke 和 lite 独立源码重建通过。默认版继续保留 3,244 URL／3,240 张官方原图，lite 编译时排除原图 ZIP。体积、SHA256 与完整验证范围见 PROGRESS 第 51 轮；未发布 GitHub Release。
