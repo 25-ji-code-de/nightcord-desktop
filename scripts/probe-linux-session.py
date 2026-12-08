@@ -2,6 +2,7 @@
 Run with /usr/bin/python3 inside dbus-run-session and Xvfb or Weston.
 """
 import argparse
+import importlib.util
 import os
 from pathlib import Path
 import subprocess
@@ -35,8 +36,11 @@ class Notifications(dbus.service.Object):
     def CloseNotification(self, ident): received.append('closed')
 
 class Watcher(dbus.service.Object):
+    present = True
     @dbus.service.method('net.de5.nightcord.Probe', in_signature='', out_signature='')
     def LoseHost(self): bus.release_name('org.kde.StatusNotifierWatcher')
+    @dbus.service.method('net.de5.nightcord.Probe', in_signature='b', out_signature='')
+    def SetHost(self, present): self.present = bool(present)
     @dbus.service.method('org.kde.StatusNotifierWatcher', in_signature='s', out_signature='', sender_keyword='sender')
     def RegisterStatusNotifierItem(self, service, sender=None):
         received.append('tray')
@@ -58,19 +62,29 @@ class Watcher(dbus.service.Object):
     def RegisterStatusNotifierHost(self, host): pass
     @dbus.service.method('org.freedesktop.DBus.Properties', in_signature='ss', out_signature='v')
     def Get(self, interface, prop):
-        return {'IsStatusNotifierHostRegistered':True, 'ProtocolVersion':0, 'RegisteredStatusNotifierItems':dbus.Array([],signature='s')}[prop]
+        return {'IsStatusNotifierHostRegistered':self.present, 'ProtocolVersion':0, 'RegisteredStatusNotifierItems':dbus.Array([],signature='s')}[prop]
 
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('binary')
 parser.add_argument('--no-panel', action='store_true')
+parser.add_argument('--watcher-only', action='store_true', default=os.getenv('NIGHTCORD_PROBE_MODE') == 'watcher-only')
 args=parser.parse_args()
+args.no_panel = args.no_panel or os.getenv('NIGHTCORD_PROBE_MODE') == 'no-panel'
 notify_name=dbus.service.BusName('org.freedesktop.Notifications',bus)
 notifications=Notifications(bus,'/org/freedesktop/Notifications')
+portal_enabled = os.getenv('NIGHTCORD_PROBE_PORTAL') == '1'
+if portal_enabled:
+    spec = importlib.util.spec_from_file_location('probe_portal', Path(__file__).with_name('probe-linux-portal.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    portal_name = dbus.service.BusName('org.freedesktop.portal.Desktop', bus)
+    portal = module.Portal(bus, received, errors)
 if not args.no_panel:
     watcher_name=dbus.service.BusName('org.kde.StatusNotifierWatcher',bus)
     watcher=Watcher(bus,'/StatusNotifierWatcher')
+    watcher.present = not args.watcher_only
 with tempfile.TemporaryDirectory(prefix='nightcord-probe-') as tmp:
-    env=dict(os.environ, XDG_CONFIG_HOME=tmp, NIGHTCORD_LINUX_PROBE='1', NIGHTCORD_PROBE_PANEL='0' if args.no_panel else '1')
+    env=dict(os.environ, XDG_CONFIG_HOME=tmp, NIGHTCORD_LINUX_PROBE='1', NIGHTCORD_PROBE_PANEL='0' if args.no_panel or args.watcher_only else '1')
     child=subprocess.Popen([str(Path(args.binary).resolve())], env=env)
     def poll():
         if child.poll() is not None: loop.quit(); return False
@@ -78,12 +92,15 @@ with tempfile.TemporaryDirectory(prefix='nightcord-probe-') as tmp:
     def timeout():
         errors.append('probe timed out'); child.kill(); loop.quit(); return False
     GLib.timeout_add(100,poll)
-    GLib.timeout_add_seconds(30,timeout)
+    GLib.timeout_add_seconds(60,timeout)
     loop.run()
     code=child.wait()
     if code: errors.append('native process exit '+str(code))
     for expected in (['notification'] if args.no_panel else ['tray','menu','notification']):
         if expected not in received: errors.append('missing '+expected)
     if list(Path(tmp).glob('autostart/*.desktop')): errors.append('autostart entry leaked')
+if portal_enabled:
+    for expected in ['portal-register', 'portal-denied', 'portal-bound', 'portal-rebind', 'portal-activate', 'portal-close']:
+        if expected not in received: errors.append('missing '+expected)
 if errors: raise SystemExit('\n'.join(errors))
 print('PASS: D-Bus notification icon/action/silence and persistent tray menu', received)

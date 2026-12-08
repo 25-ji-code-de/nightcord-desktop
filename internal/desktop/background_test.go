@@ -106,7 +106,7 @@ func TestBackgroundBadgePauseAndNoRendering(t *testing.T) {
 		t.Fatal(tray.tip)
 	}
 	cfg, err := png.DecodeConfig(bytes.NewReader(tray.icon))
-	if err != nil || cfg.Width != 32 || cfg.Height != 32 {
+	if err != nil || cfg.Width != 64 || cfg.Height != 64 {
 		t.Fatal(cfg, err)
 	}
 	a.reading.unread = 0

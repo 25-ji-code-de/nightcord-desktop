@@ -87,7 +87,7 @@ def main():
         shutil.copyfile(ROOT / 'internal/desktop/assets/application/nightcord.png', icon)
         doc = stage / 'usr/share/doc' / package
         doc.mkdir(parents=True)
-        for name in ['LICENSE', 'NOTICE', 'THIRD_PARTY.md', 'README.md']:
+        for name in ['LICENSE', 'NOTICE', 'THIRD_PARTY.md', 'README.md', 'PROGRESS.md']:
             shutil.copyfile(ROOT / name, doc / name)
         shutil.copytree(ROOT / 'docs', doc / 'docs')
         shutil.copytree(ROOT / 'licenses', doc / 'licenses')
@@ -105,9 +105,12 @@ def main():
             for path in Path(directory).iterdir():
                 if path.is_file() and path.name.upper().startswith(('LICENSE', 'COPYING', 'NOTICE')):
                     shutil.copyfile(path, doc / 'licenses' / (module['Path'].replace('/', '_') + '-' + path.name))
+        # Published source ZIPs have no Git directory. They must still rebuild;
+        # report unknown provenance rather than borrowing a parent repository.
+        has_git = (ROOT / '.git').exists()
         write(doc / 'build.json', json.dumps({'variant':'lite' if args.lite else 'embed', 'version':args.version,
-            'source':subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
-            'dirty':bool(subprocess.check_output(['git','status','--porcelain'], cwd=ROOT)),
+            'source':subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip() if has_git else None,
+            'dirty':bool(subprocess.check_output(['git','status','--porcelain'], cwd=ROOT)) if has_git else None,
             'go':subprocess.check_output(['go','version'], text=True).strip(), 'modules':modules,
             'runtime_sha256':args.runtime_sha256}, indent=2) + '\n')
         # Both variants install the same desktop ID and binary; switching variants
@@ -120,7 +123,7 @@ Priority: optional
 Architecture: amd64
 Maintainer: 25-ji-code-de <nightcord@users.noreply.github.com>
 Depends: libgtk-3-0 | libgtk-3-0t64, libgl1, libegl1, libopus0, libayatana-appindicator3-1, libsecret-1-0
-Recommends: gnome-keyring | kwallet6 | kwalletmanager, fonts-noto-cjk, fonts-noto-color-emoji, xdg-desktop-portal, libwebkit2gtk-4.1-0
+Recommends: gnome-keyring | kwallet6 | kwalletmanager, fonts-noto-cjk, fonts-noto-color-emoji, xdg-desktop-portal
 Conflicts: {other}
 Replaces: {other}
 Description: Native Nightcord desktop chat ({'lite' if args.lite else 'embedded official media'})

@@ -61,3 +61,7 @@
 - 第 36 轮好友协议、页面与可分享资料卡参考 Nightcord main@21b13ec14292c7ada34e30b6c53932bc8dbbd69d 的 `js/services/friends.js`、`js/ui/friends.js`、`js/ui/profile-card.js`、`css/friends.css`、`backend/src/social.ts`（AGPL-3.0-only）。好友导航 SVG 来自该 main 的 index.html。原生 Go／MyGo 实现，无 HTML／JS 运行时；原官方资源来源与许可证记录保留，仅更新 verified_reference。
 
 Linux AppImage 使用 AppImage/type2-runtime 20251108，MIT 及其静态依赖许可说明见 `licenses/AppImage-type2-runtime-LICENSE.txt` 与 https://github.com/AppImage/type2-runtime/tree/20251108 。runtime SHA256 在 Linux 构建记录中；GTK／GL／Opus／字体等使用宿主系统安装的库。
+
+## Go Bold（托盘角标）
+
+托盘未读数字使用 `golang.org/x/image/font/gofont/gobold` 的内置 Go Bold 字体，以原生矢量字体栅格化高 DPI 角标。Copyright (c) 2016 Bigelow & Holmes Inc.，BSD 三条款，完整许可见 `licenses/GO-FONTS-LICENSE.txt`。不替换聊天正文的系统字体。

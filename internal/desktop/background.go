@@ -5,13 +5,16 @@ import (
 	"fmt"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	xdraw "golang.org/x/image/draw"
 	"golang.org/x/image/font"
-	"golang.org/x/image/font/basicfont"
+	"golang.org/x/image/font/gofont/gobold"
+	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/fixed"
 	"image"
 	"image/color"
 	"image/draw"
 	"image/png"
+	"sync"
 	"time"
 )
 
@@ -120,17 +123,19 @@ func (a *desktop) trayStatus() string {
 	}
 	return "离线"
 }
+
+// Share the immutable vector font, but give each render its own rasterizer.
+var trayBadgeFont = sync.OnceValues(func() (*opentype.Font, error) { return opentype.Parse(gobold.TTF) })
+
 func trayImage(count int, status string) []byte {
 	src, err := png.Decode(bytes.NewReader(applicationIcon))
 	if err != nil {
 		return applicationIcon
 	}
-	dst := image.NewRGBA(image.Rect(0, 0, 32, 32))
-	for y := 0; y < 32; y++ {
-		for x := 0; x < 32; x++ {
-			dst.Set(x, y, src.At(src.Bounds().Min.X+x*src.Bounds().Dx()/32, src.Bounds().Min.Y+y*src.Bounds().Dy()/32))
-		}
-	}
+	// Supply enough source pixels for 200% panels. Resample the original
+	// artwork instead of magnifying a 32px icon and bitmap badge.
+	dst := image.NewRGBA(image.Rect(0, 0, 64, 64))
+	xdraw.CatmullRom.Scale(dst, dst.Bounds(), src, src.Bounds(), draw.Src, nil)
 	state := color.RGBA{0, 180, 110, 255}
 	if status == "离线" {
 		state = color.RGBA{130, 130, 130, 255}
@@ -138,19 +143,28 @@ func trayImage(count int, status string) []byte {
 	if status == "免打扰" {
 		state = color.RGBA{220, 165, 20, 255}
 	}
-	draw.Draw(dst, image.Rect(0, 24, 8, 32), image.NewUniform(state), image.Point{}, draw.Src)
+	draw.Draw(dst, image.Rect(0, 48, 16, 64), image.NewUniform(state), image.Point{}, draw.Src)
 	if count > 0 {
 		label := fmt.Sprint(count)
 		if count > 99 {
 			label = "99+"
 		}
-		x := 32 - len(label)*7
+		parsed, err := trayBadgeFont()
+		if err != nil {
+			return applicationIcon
+		}
+		face, err := opentype.NewFace(parsed, &opentype.FaceOptions{Size: 24, DPI: 72, Hinting: font.HintingFull})
+		if err != nil {
+			return applicationIcon
+		}
+		defer face.Close()
+		x := 64 - font.MeasureString(face, label).Ceil() - 2
 		badge := color.RGBA{205, 55, 75, 255}
 		if status == "免打扰" {
 			badge = color.RGBA{100, 100, 100, 255}
 		}
-		draw.Draw(dst, image.Rect(x-1, 0, 32, 14), image.NewUniform(badge), image.Point{}, draw.Src)
-		d := font.Drawer{Dst: dst, Src: image.White, Face: basicfont.Face7x13, Dot: fixed.P(x, 12)}
+		draw.Draw(dst, image.Rect(x-2, 0, 64, 28), image.NewUniform(badge), image.Point{}, draw.Src)
+		d := font.Drawer{Dst: dst, Src: image.White, Face: face, Dot: fixed.P(x, 23)}
 		d.DrawString(label)
 	}
 	var out bytes.Buffer

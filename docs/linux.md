@@ -31,9 +31,9 @@ chmod +x dist/nightcord-desktop-0.1.0-x86_64.AppImage
 
 ## 桌面行为
 
-- 托盘永久导出“显示主窗口／暂停通知一小时或恢复／退出”。支持 Activate 的宿主可直接显隐，旧 AppIndicator 或 GNOME 的单击行为由面板决定，常驻菜单始终有恢复入口。未读数与在线／离线／免打扰角标沿用原生图标。
-- 默认关闭窗口即退出。开启后台选项后，只有 `org.kde.StatusNotifierWatcher` 可用才隐藏；没有托盘扩展的 GNOME 保留安全退出行为。宿主消失后约两秒恢复窗口。旧 XEmbed-only 面板尚未接入可见性检测，因此采取保守不隐藏策略。
-- “应用与推送通知”设置提供登录自启与可选 `Ctrl+Shift+Space` 全局唤回。自启由 XDG autostart 管理；系统启动时尝试进托盘，无宿主则显示窗口。用户主动开启后才注册快捷键，退出时注销。X11 使用系统快捷键，Wayland 使用 GlobalShortcuts portal；拒绝／未分配会显示状态，系统更换绑定后显示实际按键。
+- 托盘永久导出“显示主窗口／暂停通知一小时或恢复／退出”。支持 Activate 的宿主可直接显隐，旧 AppIndicator 或 GNOME 的单击行为由面板决定，常驻菜单始终有恢复入口。原生托盘提供 64px 重采样图标与 Go Bold 矢量未读角标，供 200% 面板显示；保留在线／离线／免打扰颜色。
+- 默认关闭窗口即退出。开启后台选项后，只有 `org.kde.StatusNotifierWatcher` 的 `IsStatusNotifierHostRegistered` 为 true 才隐藏；没有托盘扩展的 GNOME 保留安全退出行为。宿主消失后约两秒恢复窗口；Watcher 仍在但面板退出同样会恢复，重连后可再次隐藏。旧 XEmbed-only 面板尚未接入可见性检测，因此采取保守不隐藏策略。
+- “应用与推送通知”设置提供登录自启与可选 `Ctrl+Shift+Space` 全局唤回。自启由 XDG autostart 管理；系统启动时尝试进托盘，无宿主则显示窗口。用户主动开启后才注册快捷键，退出时注销。X11 使用系统快捷键，Wayland 使用 GlobalShortcuts portal；拒绝／未分配会显示状态，系统更换绑定后显示实际按键；拒绝或未绑定时可直接“重试快捷键授权”，旧授权与按键回调在关闭／重试后失效。
 - 桌面通知经 Freedesktop D-Bus 发送，附应用图标和打开操作，禁止系统额外发声，避免与应用声音偏好冲突。内容继续匿名脱敏；关闭、换账号和权限撤销时取消。仅运行并连接时收消息，完全退出后无远程推送。
 - Linux OAuth 凭据以 AES-256-GCM 密文保存在配置旁；随机密钥保存在 Secret Service 的 `net.de5.nightcord.desktop / oauth-file-key-v1`。支持 GNOME Keyring／兼容 Secret Service 的 KWallet 等；缺失或锁定时不退回明文。加密、改密与刷新采用文件锁防止多进程覆盖。
 
@@ -66,3 +66,20 @@ scripts/probe-linux.sh /tmp/nightcord-linux.test wayland
 ```
 
 探针使用临时配置、数据目录、D-Bus、钥匙串与通知／托盘宿主夹具，验证真实 GTK 窗口、XDG 自启创建和移除、Secret Service 加解密、X11 按键唤回、D-Bus 导出菜单／通知图像／动作、隐藏恢复与宿主退出恢复。它不会向生产账号发消息，也不会改现有登录自启配置。工具依赖见 `.github/workflows/linux.yml`；流水线覆盖 embed/lite 两版构建、测试和打包。
+
+
+## 第 47 轮追加验证
+
+隔离 D-Bus 覆盖 Watcher 存在而面板缺失、面板掉线／恢复、Watcher 退出、错误属性类型与失败返回。Xvfb／Weston 原生探针覆盖 100%／200%；新增测试 GlobalShortcuts portal 通过真实 D-Bus 验证拒绝、重试、改键、激活与会话关闭。测试服务不具备真实桌面授权 UI 或有效 compositor activation token，不能替代 GNOME／KDE 实机。
+
+```sh
+NIGHTCORD_PROBE_MODE=watcher-only scripts/probe-linux.sh .qa/linux.test x11
+NIGHTCORD_PROBE_MODE=no-panel scripts/probe-linux.sh .qa/linux.test x11
+NIGHTCORD_PROBE_PORTAL=1 GDK_SCALE=2 scripts/probe-linux.sh .qa/linux.test wayland
+python3 scripts/smoke-linux-package.py --desktop
+python3 scripts/smoke-linux-package.py --lite --desktop
+```
+
+`--desktop` 另需 `xvfb`、`xauth`、`xdotool`、`x11-utils` 与 `dbus-run-session`，实际启动两种包的离线演示窗口，核对窗口身份并点击原生关闭按钮。源码 ZIP 可解压后执行相同 package-linux.py；缺少 Git 元数据时 build.json 的 source／dirty 为 null，不把未知来源标成干净提交。Linux 包不再推荐安装 WebKit，外链与默认 OAuth 继续使用系统浏览器。
+
+协议依据：[StatusNotifierWatcher 属性](https://wiki.freedesktop.org/Specifications/StatusNotifierItem/StatusNotifierWatcher/)、[GlobalShortcuts 请求与绑定回调](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.GlobalShortcuts.html)。

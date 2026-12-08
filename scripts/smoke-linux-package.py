@@ -3,6 +3,9 @@ import argparse
 import hashlib
 from pathlib import Path
 import os
+import signal
+import sys
+import time
 import subprocess
 import tempfile
 import zipfile
@@ -11,7 +14,39 @@ root=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--lite',action='store_true')
 p.add_argument('--version',default='0.1.0')
+p.add_argument('--desktop', action='store_true', help='also launch real package windows under Xvfb')
+p.add_argument('--window-child', type=Path, help=argparse.SUPPRESS)
 a=p.parse_args()
+if a.window_child:
+    # This child runs in its own X server, D-Bus, configuration and cache.
+    with tempfile.TemporaryDirectory(prefix='nightcord-window-') as directory:
+        env = dict(os.environ, GDK_BACKEND='x11', XDG_CONFIG_HOME=directory+'/config',
+                   XDG_CACHE_HOME=directory+'/cache', XDG_DATA_HOME=directory+'/data')
+        child = subprocess.Popen([str(a.window_child), '-demo', '-width', '760', '-height', '540'],
+                                 env=env, start_new_session=True)
+        try:
+            deadline = time.monotonic() + 20
+            while time.monotonic() < deadline:
+                if child.poll() is not None: raise SystemExit('package window exited early')
+                found = subprocess.run(['xdotool', 'search', '--onlyvisible', '--name', '^Nightcord$'],
+                                       capture_output=True, text=True)
+                if found.returncode == 0:
+                    window = found.stdout.splitlines()[0]
+                    properties = subprocess.check_output(['xprop', '-id', window, 'WM_CLASS'], text=True)
+                    if 'nightcord-desktop' not in properties.lower():
+                        raise SystemExit('wrong package window identity: '+properties)
+                    # The native close button, with no WM required in Xvfb.
+                    subprocess.run(['xdotool', 'mousemove', '--window', window, '738', '20', 'click', '1'], check=True)
+                    if child.wait(timeout=10) != 0: raise SystemExit('package close failed')
+                    print('PASS: real package window, WM_CLASS and native close button')
+                    break
+                time.sleep(0.1)
+            else: raise SystemExit('package did not show a window')
+        finally:
+            if child.poll() is None:
+                os.killpg(child.pid, signal.SIGTERM)
+                child.wait(timeout=10)
+    sys.exit(0)
 suffix='-lite' if a.lite else ''
 name='nightcord-desktop'+suffix
 def run(*args, **kwargs): return subprocess.run(args,check=True,**kwargs)
@@ -25,11 +60,17 @@ with tempfile.TemporaryDirectory(prefix='nightcord-package-') as tmp:
     env=dict(os.environ,XDG_CONFIG_HOME=str(tmp/'config'),XDG_CACHE_HOME=str(tmp/'cache'))
     binary=tmp/'deb/usr/bin/nightcord-desktop'
     run(str(binary),'-snapshot',str(tmp/'deb.png'),env=env,timeout=60)
+    def desktop(executable):
+        if a.desktop:
+            run('xvfb-run', '-a', 'dbus-run-session', '--', sys.executable, str(Path(__file__).resolve()),
+                '--window-child', str(executable), timeout=45)
+    desktop(binary)
     if appimage.exists():
         run(str(appimage),'--appimage-extract',cwd=tmp,stdout=subprocess.DEVNULL,timeout=60)
         extracted=tmp/'squashfs-root'
         run('desktop-file-validate',str(extracted/'nightcord-desktop.desktop'))
         run(str(extracted/'AppRun'),'-snapshot',str(tmp/'appimage.png'),env=env,timeout=60)
+        desktop(extracted/'AppRun')
         if hashlib.sha256((extracted/'usr/bin/nightcord-desktop').read_bytes()).digest()!=hashlib.sha256(binary.read_bytes()).digest():
             raise SystemExit('DEB and AppImage binary mismatch')
         run(str(appimage),'--appimage-extract-and-run','-snapshot',str(tmp/'runtime.png'),env=env,timeout=60)

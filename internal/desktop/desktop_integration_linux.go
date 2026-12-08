@@ -14,8 +14,20 @@ import (
 func trayHostPresent(conn *dbus.Conn) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	var present bool
-	return conn.BusObject().CallWithContext(ctx, "org.freedesktop.DBus.NameHasOwner", 0, "org.kde.StatusNotifierWatcher").Store(&present) == nil && present
+	// A watcher can outlive every panel. Pin its unique owner so a replacement
+	// cannot answer a property request made for the previous watcher. Do not
+	// activate a service merely to check whether a recovery UI exists.
+	var owner string
+	if conn.BusObject().CallWithContext(ctx, "org.freedesktop.DBus.GetNameOwner", 0, "org.kde.StatusNotifierWatcher").Store(&owner) != nil {
+		return false
+	}
+	var value dbus.Variant
+	if conn.Object(owner, "/StatusNotifierWatcher").CallWithContext(ctx, "org.freedesktop.DBus.Properties.Get", dbus.FlagNoAutoStart,
+		"org.kde.StatusNotifierWatcher", "IsStatusNotifierHostRegistered").Store(&value) != nil {
+		return false
+	}
+	present, ok := value.Value().(bool)
+	return ok && present
 }
 
 func (a *desktop) setupPlatformIntegration() {

@@ -12,6 +12,8 @@ const windowShortcut = "Ctrl+Shift+Space"
 type desktopIntegration struct {
 	shortcutEnabled, registered, ready, openAtLogin bool
 	shortcutStatus, loginStatus                     string
+	shortcutGeneration                              uint64
+	shortcutUnbound                                 bool
 	register                                        func(string, mygo.GlobalShortcutOptions, func()) error
 	unregister                                      func(string)
 	setLogin                                        func(bool) error
@@ -38,6 +40,8 @@ func (a *desktop) setWindowShortcut(enabled bool) {
 		return
 	}
 	if !enabled {
+		d.shortcutGeneration++
+		d.shortcutUnbound = false
 		if d.registered {
 			d.unregister(windowShortcut)
 		}
@@ -48,23 +52,48 @@ func (a *desktop) setWindowShortcut(enabled bool) {
 	if d.registered {
 		return
 	}
-	d.shortcutStatus = "已注册 Ctrl+Shift+Space；如桌面弹出授权，请选择允许。"
+	d.shortcutGeneration++
+	generation := d.shortcutGeneration
+	d.shortcutUnbound = false
+	d.shortcutStatus = "已请求 Ctrl+Shift+Space；如桌面弹出授权，请选择允许。"
 	err := d.register(windowShortcut, mygo.GlobalShortcutOptions{
 		Description: "显示 Nightcord 主窗口",
 		OnKeys: func(keys string) {
+			if generation != d.shortcutGeneration {
+				return
+			}
+			d.shortcutUnbound = keys == ""
 			if keys == "" {
-				d.shortcutStatus = "桌面未分配快捷键；可关闭后重试，或在系统快捷键设置中分配。"
+				d.shortcutStatus = "桌面未分配快捷键；可重试授权，或在系统快捷键设置中分配。"
 			} else {
 				d.shortcutStatus = "当前快捷键：" + keys
 			}
+			a.services.Invalidate()
 		},
-	}, a.focusWindow)
+	}, func() {
+		// Keep focus synchronous: MyGo scopes the Wayland activation token
+		// to this callback. Queuing it would lose permission to take focus.
+		if generation == d.shortcutGeneration && d.registered && !d.shortcutUnbound {
+			a.focusWindow()
+		}
+	})
 	if err != nil {
+		d.shortcutGeneration++
 		d.shortcutStatus = fmt.Sprintf("快捷键不可用（可能被占用，或桌面不支持授权）：%v", err)
 		return
 	}
 	d.registered, d.shortcutEnabled = true, true
 	a.persist()
+}
+
+func (a *desktop) retryWindowShortcut() {
+	d := &a.background.integration
+	d.shortcutGeneration++
+	if d.registered {
+		d.unregister(windowShortcut)
+		d.registered = false
+	}
+	a.setWindowShortcut(true)
 }
 
 func (a *desktop) setDesktopLogin(enabled bool) {
@@ -85,6 +114,7 @@ func (a *desktop) setDesktopLogin(enabled bool) {
 
 func (a *desktop) closeDesktopIntegration() {
 	d := &a.background.integration
+	d.shortcutGeneration++
 	if d.registered {
 		d.unregister(windowShortcut)
 		d.registered = false
@@ -111,6 +141,9 @@ func (a *desktop) desktopIntegrationSettings(c *ui.Context) {
 		value = "on"
 	}
 	a.settingChoices(c, "desktop-hotkey", "全局唤回 · Ctrl+Shift+Space", &value, [][2]string{{"off", "关闭"}, {"on", "开启"}}, nil, func(v string) { a.setWindowShortcut(v == "on") })
+	if d.shortcutUnbound || (d.shortcutEnabled && !d.registered) {
+		ui.Button(c.Key("desktop-hotkey-retry"), "重试快捷键授权").OnClick(a.retryWindowShortcut)
+	}
 	for _, status := range []string{d.loginStatus, d.shortcutStatus} {
 		if status != "" {
 			ui.Text(c, status).Wrap().FontSize(13).TextColor(a.theme.TextMuted)

@@ -1,6 +1,10 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 2026-12-08 · 第 46 轮（Linux 桌面集成与动态缩略图，已推送）
+## 当前状态 · 2026-12-08 · 第 47 轮（Linux 宿主恢复、快捷键与打包验证）
+
+已重新 fetch 两个 main，网页独立参考 HEAD／FETCH_HEAD 仍为干净的 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，桌面从已同步的 `7a16d47` 继续。修复 Linux 托盘把 Watcher 存在误判为面板存在，补齐快捷键授权重试与过期回调隔离；托盘使用 64px 原图重采样与矢量数字。最终验证与提交／推送记录见文末。
+
+## 前轮状态 · 2026-12-08 · 第 46 轮（Linux 桌面集成与动态缩略图，已推送）
 
 已重新 fetch 线上网页 main，独立参考 HEAD／FETCH_HEAD 仍为 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d` 且干净；桌面 main 已 fetch 对齐 `6b448e8`。起始媒体缩略图未提交改动保留、审查并验证后纳入本轮。两版全量各 1,516 pass／11 skip／0 fail；Linux 实际会话、打包及功能提交 `9882391` 的推送核验见文末。尚不宣称全面 1:1，真实平台限制见 `docs/linux.md`。
 
@@ -1740,3 +1744,21 @@ embed 首次普通全量的包事件已结束，但外层返回 143、缺少最�
 | Linux AppImage | 130,103,800 B | 13,806,072 B |
 
 两版安装包均含对应源码 ZIP 与许可证，embed 包同时包含二进制内置资源和可重建源码资源，因此包体积大于主程序。最终 deb／AppImage 解包运行与免 FUSE runtime 启动均通过；lite 源码 ZIP 在全新临时目录、没有官方 media.zip 时重建成功。产物在 `build/` 和 `dist/`，清单为 `build/SHA256SUMS-round46.txt`、`dist/SHA256SUMS-linux{,-lite}.txt`，详细哈希／字节记录在 `.qa/round46/build-results.json`。没有发布 GitHub Release；新增 Linux CI 随 main 提交，远端执行结果不冒充本机已验证结果。
+
+
+## 第 47 轮 · 2026-12-08 · Linux 宿主恢复、快捷键与打包
+
+### 实现
+
+- 重新 fetch 网页及桌面 main；网页参考仍为 `21b13ec`，没有 dev 混入。真实 main 的选择器／缩略图动画对照脚本再次运行三宽度 24 组，结果在 `.qa/round47/web`。
+- 托盘检查读取当前 Watcher 唯一 owner 的 `IsStatusNotifierHostRegistered`，不再仅检查服务名。无面板、错误属性及查询失败保持可见；面板退出但 Watcher 存活时恢复窗口，面板重连后可重新隐藏。沿用约两秒轮询与常驻恢复菜单。
+- 全局快捷键显示请求状态，授权拒绝可直接重试；保留开启偏好与实际按键展示。重新注册、关闭和退出递增回调代次，旧按键／绑定通知不能唤回或改写新状态；唤回保持同步以保留 MyGo 的 Wayland activation token 作用域。
+- 托盘图标从官方 512px 图标重采样到 64px，Go Bold 矢量数字替换小位图数字，保留未读上限和免打扰配色。许可随两版源码及安装包附带。聊天字体仍遵循当前网页候选链，未通过缩小文字掩盖字体度量差距。
+- Linux 源码 ZIP 无 `.git` 时也能重新打包；build.json 的 source／dirty 标为 null，避免错误采用外层仓库或宣称可验证提交。包内补 PROGRESS 文档，移除 Linux 外链／默认 OAuth 不需要的 WebKit 推荐依赖。
+- 安装包 smoke 增加实际 X11 原生窗口、WM_CLASS 与关闭按钮；CI 增加无 Watcher、只有 Watcher、200% Wayland portal 场景。测试 portal 通过真实 D-Bus 请求／会话协议验证拒绝、重试、改键、唤回和关闭，绝不等同真实 KDE／GNOME 授权窗口。
+
+### 验证范围
+
+本轮没有新增产品 HTML／JS／WebView；默认 embed 保留官方原始资源，lite 不携带大型官方图片 ZIP。普通全量、专项竞态、包构建与实际会话的最终结果在收尾记录补齐。日志保留在 `.qa/round47/`。
+
+Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警告仍保留。真实显卡、GNOME／KDE 面板、真实 portal 授权 UI 与激活令牌、分数／跨屏 DPI、IME、音频设备与生产账号未新增实机验收。字体自然行框与长 URL 换行等既有网页差距继续有效，不宣称全面 1:1。

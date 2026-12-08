@@ -579,3 +579,8 @@ lite 在 Go 命令增加 `-tags=lite`。网页脚本执行固定 main 实际入�
 ## 第 46 轮：缩略图与 Linux
 
 `node scripts/capture-thumbnail-autoplay.mjs` 运行固定 main 的 24 组选择器动画／插入／焦点对照；原生 `TestThumbnail` 覆盖三动画格式、三会话、离线收藏、更新、滚动释放、四播放器预算和私有下载取消。Linux 桌面探针、包校验与测试依赖见 [Linux 指南](linux.md)，使用隔离 D-Bus 与配置，不修改当前用户启动项。
+
+
+## 第 47 轮：Linux 恢复与分发
+
+`TestLinuxTrayWatcherRequiresLiveHost` 启动独立 dbus-daemon，检查真实 owner／属性读取、面板消失／恢复、无 Watcher、错误类型与查询失败。`TestDesktopIntegrationShortcut*` 验证同步授权答复、重试失败保留偏好，以及关闭／重试／退出后的过期回调。专项竞态包括后台、系统通知与凭据；不作为完整全量竞态。图形探针和包真实窗口入口见 [Linux 指南](linux.md)，最终矩阵及未覆盖边界见 PROGRESS 第 47 轮。

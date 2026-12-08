@@ -73,6 +73,44 @@ func linuxDesktopProbe() error {
 			if failure != nil {
 				return
 			}
+			if os.Getenv("NIGHTCORD_PROBE_PORTAL") == "1" {
+				if !linuxProbeWait(func() bool { return a.background.integration.shortcutUnbound }) {
+					failure = fmt.Errorf("portal denial not reported")
+					return
+				}
+				mygo.RunOnMain(a.retryWindowShortcut)
+				if !linuxProbeWait(func() bool { return a.background.integration.shortcutStatus == "当前快捷键：Super+N" }) {
+					failure = fmt.Errorf("portal retry did not bind")
+					return
+				}
+				conn, err := dbus.ConnectSessionBus()
+				if err != nil {
+					failure = err
+					return
+				}
+				defer conn.Close()
+				portal := conn.Object("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop")
+				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+				defer cancel()
+				if err := portal.CallWithContext(ctx, "net.de5.nightcord.Probe.Rebind", 0).Err; err != nil {
+					failure = err
+					return
+				}
+				if !linuxProbeWait(func() bool { return a.background.integration.shortcutStatus == "当前快捷键：Super+M" }) {
+					failure = fmt.Errorf("portal changed keys not displayed")
+					return
+				}
+				mygo.RunOnMain(func() { a.hideToBackground() })
+				if err := portal.CallWithContext(ctx, "net.de5.nightcord.Probe.Activate", 0).Err; err != nil {
+					failure = err
+					return
+				}
+				if !linuxProbeWait(w.IsVisible) {
+					failure = fmt.Errorf("portal activation did not restore window")
+					return
+				}
+				fmt.Println("PASS: Wayland portal denial, retry, rebind and activation (fixture service)")
+			}
 			if os.Getenv("NIGHTCORD_PROBE_KEYRING") == "1" {
 				secret := []byte("fixture-not-a-real-refresh-token")
 				sealed, err := protectCredentials(secret)
@@ -125,21 +163,48 @@ func linuxDesktopProbe() error {
 				}
 			}
 			if os.Getenv("NIGHTCORD_PROBE_PANEL") == "1" {
-				mygo.RunOnMain(func() { a.hideToBackground() })
 				conn, err := dbus.ConnectSessionBus()
 				if err != nil {
 					failure = err
 					return
 				}
-				err = conn.Object("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher").CallWithContext(ctx, "net.de5.nightcord.Probe.LoseHost", 0).Err
-				conn.Close()
-				if err != nil {
+				defer conn.Close()
+				call := func(method string, args ...any) error {
+					ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+					defer cancel()
+					return conn.Object("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher").CallWithContext(ctx, "net.de5.nightcord.Probe."+method, 0, args...).Err
+				}
+				mygo.RunOnMain(func() { a.hideToBackground() })
+				if err := call("SetHost", false); err != nil {
 					failure = err
 					return
 				}
-				time.Sleep(2300 * time.Millisecond)
-				if !w.IsVisible() {
-					failure = fmt.Errorf("lost tray host stranded window")
+				if !linuxProbeWait(func() bool { return w.IsVisible() && !a.background.integration.trayAvailable() }) {
+					failure = fmt.Errorf("panel loss with live watcher stranded window")
+					return
+				}
+				if err := call("SetHost", true); err != nil {
+					failure = err
+					return
+				}
+				if !linuxProbeWait(a.background.integration.trayAvailable) {
+					failure = fmt.Errorf("panel recovery not detected")
+					return
+				}
+				mygo.RunOnMain(func() {
+					if !a.hideToBackground() {
+						failure = fmt.Errorf("reconnected tray did not hide")
+					}
+				})
+				if failure != nil {
+					return
+				}
+				if err := call("LoseHost"); err != nil {
+					failure = err
+					return
+				}
+				if !linuxProbeWait(w.IsVisible) {
+					failure = fmt.Errorf("lost watcher stranded window")
 					return
 				}
 			}
@@ -152,4 +217,18 @@ func linuxDesktopProbe() error {
 		return err
 	}
 	return <-result
+}
+
+// Read native and application state on the UI thread, including on Wayland.
+func linuxProbeWait(check func() bool) bool {
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		ok := false
+		mygo.RunOnMain(func() { ok = check() })
+		if ok {
+			return true
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	return false
 }
