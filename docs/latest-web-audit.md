@@ -1,5 +1,12 @@
 # 线上 main 对照核查 · 第 57 轮
 
+## 第 58 轮：原生音频可视化
+
+已重新 fetch，网页 HEAD／FETCH_HEAD 仍为干净 `main@21b13ec`，桌面从 `6b00431` 继续。按实际 audio／music／audio-controls 接入 PCM 波形、RMS 指示与 32 段频谱；按可听位置选择有界解码历史，补齐音量、暂停、定位、重播及减少动画。六组 Chromium 离线分析参考、原生绘制与私有 PulseAudio 真正 PCM 回归见 PROGRESS 第 58 轮。
+
+默认 embed／lite 共用原生实现和桌面生命周期，官方资源字节不变。浏览器参考仅验证合成 48kHz 数据；线性显示重采样、Canvas 余辉、调度相位、随机待机条、字体及实体设备仍有差距，不宣称全面 1:1。
+
+
 ## 第 57 轮：Linux 原生音频附件
 
 重新 fetch 桌面 main `c50248a` 和网页 main，独立参考 HEAD／FETCH_HEAD 均为干净 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`。读取实际 `js/renderer/audio.js`、`audio-controls.js` 的播放／暂停／定位与失败处理，启用已有 MyGo 的 Linux 原生输出，复用现有原生普通／音乐卡片和生命周期。播放通过 PulseAudio／ALSA，默认 embed 与 lite 共用；没有新增产品 WebView／HTML／JS，官方资源保持原包。

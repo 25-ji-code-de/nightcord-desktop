@@ -1,6 +1,10 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 第 57 轮（已验证并推送）
+## 当前状态 · 第 58 轮（验证中）
+
+已 fetch 并核对桌面 main `6b00431` 与网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，独立参考干净。本轮补齐原生附件波形、音乐频谱与 RMS 指示；两版共用实现，最终验证和产物记录见文末。
+
+## 前轮状态 · 第 57 轮（已验证并推送）
 
 已 fetch 并对齐桌面 main `c50248a` 与网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，网页独立参考干净。启用 Linux 原生音频附件，共用 MyGo 播放器与卡片；默认 embed／lite 保留官方资源和桌面能力。功能提交 `6d82273` 已推送；两版全量、专项竞态、构建和包验证通过，完整结果见文末。
 
@@ -2281,3 +2285,20 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 产物位于 build／dist，SHA256 为 `build/SHA256SUMS-round57.txt` 与 `dist/SHA256SUMS-linux{,-lite}.txt`。`.qa/round57/verified-results.json`、`build-results.json` 保存命令退出码、测试终态、来源及哈希。Windows 是交叉构建主程序，不是含 Opus DLL 的完整便携 ZIP；未发布 GitHub Release，未执行远程 CI 或实体设备验收。后续字体／动效、真实波形／频谱、流播及各平台实机范围继续见路线图。
 
 功能提交已成功推送 GitHub main（`c50248a..6d82273 main -> main`）；本段最终验证随后独立提交推送，不改变上述已验证产物。
+
+
+## 第 58 轮 · 2026-12-08 · 原生音频波形与频谱
+
+### 来源与实现
+
+- 拉取桌面与网页 main，均已对齐，网页 HEAD／FETCH_HEAD 为干净 `21b13ec`。读取实际 `audio.js`、`music.js`、`audio-controls.js` 及加载的音频 CSS。
+- 普通卡片绘制真实 1024 点时域波形和 RMS 指示，音乐卡片绘制 32 个频段；采用 main 的 64 点 Blackman 窗、归一化 DFT、0.8 平滑和默认分贝映射。保留 main 在改变高度时仍作用的初始 scaleY，播放时使用当前主题文字色。
+- 解码线程保存有界单声道 PCM 环形历史，按 MyGo 可听位置取样，避免约一秒预解码导致画面提前；显示重采样到 48kHz，分析跟随附件音量。最多两秒加 4096 帧，不重新打开文件或设备，不保留整首 PCM。
+- 普通卡片暂停复原水平线，音乐暂停保持频谱；定位立即隔离旧数据及被替换定位，重播重新取样。减少动画保留静态图形且不禁用声音，播放刷新目标 60Hz；后台、离屏、换身份及关闭沿用取消清理。
+- Windows／Linux、默认 embed／lite 共用 Go／MyGo；官方资源 ZIP 原字节保留，没有新增产品 WebView／HTML／JS 或依赖升级。新增 JS 仅用于浏览器离线参考生成。
+
+### 验证与边界
+
+`generate-audio-analysis.mjs` 调用干净 main 的分析器设置，在 Chromium OfflineAudioContext 中处理本地合成 PCM，不启动真实音频输出。六组参考覆盖静音、频率、半音量、静音增益与双声道抵消，逐点波形／频谱误差不超过一个 byte 量化单位。原生另验证四种采样率、预解码与可听位置、暂停、连续定位、迟到结果、环形上限及并发读取；私有 PulseAudio 实际播放验证波形随真实 PCM／音量／定位／重播改变。
+
+显示重采样使用线性插值，不承诺与浏览器及 MyGo 输出重采样逐样本相等；浏览器参考数值仅覆盖 48kHz 合成夹具。尚未复刻 Canvas 历史余辉、浏览器调度相位、随机待机条、平台字体和阴影；60Hz 为调度目标，不是实体设备帧率验收。实体 PulseAudio／PipeWire／ALSA、Windows 听感与 GPU、更多格式、流播及既有视觉差距继续保留。最终矩阵、产物及推送结果随后记录。

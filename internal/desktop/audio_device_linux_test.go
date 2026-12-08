@@ -181,10 +181,13 @@ func linuxAttachmentControls(t *testing.T) {
 			}
 			linuxAudioAwait(t, d, func(s audioPosition) bool { return s.playing && s.position > 0 })
 			expect(12000)
+			linuxAudioAwait(t, d, func(s audioPosition) bool { return s.visual.valid && s.visual.wave[500] > .35 && s.visual.rms > .35 })
 			d.(interface{ SetVolume(float64) }).SetVolume(.5)
 			expect(6000)
+			linuxAudioAwait(t, d, func(s audioPosition) bool { return s.visual.valid && s.visual.rms > .17 && s.visual.rms < .19 })
 			d.(interface{ SetVolume(float64) }).SetVolume(0)
 			expect(0)
+			linuxAudioAwait(t, d, func(s audioPosition) bool { return s.visual.valid && s.visual.rms == 0 })
 			d.(interface{ SetVolume(float64) }).SetVolume(1)
 			expect(12000)
 			if err := d.Pause(); err != nil {
@@ -194,7 +197,7 @@ func linuxAttachmentControls(t *testing.T) {
 			paused := linuxAudioAwait(t, d, func(s audioPosition) bool { return !s.playing })
 			time.Sleep(100 * time.Millisecond)
 			stable, err := d.Status()
-			if err != nil || stable.position != paused.position {
+			if err != nil || stable.position != paused.position || stable.visual != paused.visual {
 				t.Fatal("paused position advanced", paused, stable, err)
 			}
 			if err := d.Seek(8 * time.Second); err != nil {
@@ -208,6 +211,7 @@ func linuxAttachmentControls(t *testing.T) {
 				t.Fatal(err)
 			}
 			expect(-12000) // Seek changed the decoded signal, not just the UI clock.
+			linuxAudioAwait(t, d, func(s audioPosition) bool { return s.visual.valid && s.visual.wave[500] < -.35 })
 			if err := d.Seek(11800 * time.Millisecond); err != nil {
 				t.Fatal(err)
 			}
@@ -215,7 +219,7 @@ func linuxAttachmentControls(t *testing.T) {
 			if err := d.Play(); err != nil {
 				t.Fatal(err)
 			}
-			linuxAudioAwait(t, d, func(s audioPosition) bool { return s.playing && s.position < time.Second })
+			linuxAudioAwait(t, d, func(s audioPosition) bool { return s.playing && s.position < time.Second && s.visual.wave[500] > .35 })
 			expect(12000)
 			d.Close()
 			expect(0)

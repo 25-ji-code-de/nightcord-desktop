@@ -3,6 +3,7 @@ package desktop
 import (
 	"errors"
 	"io"
+	"math"
 	"os"
 	"sync"
 	"time"
@@ -25,17 +26,20 @@ type audioPosition struct {
 	position, duration time.Duration
 	playing, ended     bool
 	opening            bool
+	visual             audioVisual
 }
 type audioDeviceFactory func(path, format string) (attachmentAudioDevice, error)
 
 func (d *streamAudioDevice) SetVolume(volume float64) {
-	d.player.SetVolume(audioVolume(volume))
+	d.volume = audioVolume(volume)
+	d.player.SetVolume(d.volume)
 }
 
 type streamAudioDevice struct {
 	player           *audio.Player
 	decoder          *checkedAudioDecoder
 	played           bool
+	volume           float64
 	retryOutputUntil time.Time
 }
 
@@ -43,11 +47,12 @@ type streamAudioDevice struct {
 // truncated/unsupported stream reports failure rather than "播放完毕".
 type checkedAudioDecoder struct {
 	audio.Decoder
-	file   *os.File
-	mu     sync.Mutex
-	err    error
-	closed chan struct{}
-	frame  int64
+	file     *os.File
+	mu       sync.Mutex
+	err      error
+	closed   chan struct{}
+	frame    int64
+	analysis audioAnalysis
 }
 
 func (d *checkedAudioDecoder) record(err error) {
@@ -68,6 +73,7 @@ func (d *checkedAudioDecoder) Read(dst []float32) (n int, err error) {
 	if n < 0 || n > len(dst) || n%d.Channels() != 0 {
 		return 0, errors.New("音频数据无效")
 	}
+	d.analysis.write(d.frame, dst[:n], d.Channels())
 	d.frame += int64(n / d.Channels())
 	if err == io.EOF && d.frame < d.Len() {
 		err = io.ErrUnexpectedEOF
@@ -87,6 +93,7 @@ func (d *checkedAudioDecoder) SetPosition(frame int64) (err error) {
 	err = d.Decoder.SetPosition(frame)
 	if err == nil {
 		d.frame = frame
+		d.analysis.positioned(frame)
 	}
 	return err
 }
@@ -113,8 +120,8 @@ func newStreamAudioDevice(path, format string) (device attachmentAudioDevice, er
 	if rate < 8000 || rate > 192000 || channels < 1 || channels > 2 || length <= 0 || length > int64(rate)*24*3600 {
 		return nil, errors.New("音频采样率、声道或时长不支持，可打开原文件")
 	}
-	checked := &checkedAudioDecoder{Decoder: decoder, file: file, closed: make(chan struct{})}
-	return &streamAudioDevice{player: audio.NewPlayer(checked), decoder: checked}, nil
+	checked := &checkedAudioDecoder{Decoder: decoder, file: file, closed: make(chan struct{}), analysis: audioAnalysis{rate: rate}}
+	return &streamAudioDevice{player: audio.NewPlayer(checked), decoder: checked, volume: 1}, nil
 }
 func (d *streamAudioDevice) Play() error {
 	d.played = true
@@ -131,7 +138,9 @@ func (d *streamAudioDevice) Pause() error {
 	return nil
 }
 func (d *streamAudioDevice) Seek(at time.Duration) error {
-	d.player.Seek(max(time.Duration(0), min(d.player.Duration(), at)))
+	at = max(time.Duration(0), min(d.player.Duration(), at))
+	d.decoder.analysis.seek(int64(math.Round(at.Seconds() * float64(d.decoder.SampleRate()))))
+	d.player.Seek(at)
 	return nil
 }
 func (d *streamAudioDevice) Status() (audioPosition, error) {
@@ -149,7 +158,7 @@ func (d *streamAudioDevice) Status() (audioPosition, error) {
 	}
 	if !d.retryOutputUntil.IsZero() {
 		d.retryOutputUntil = time.Time{}
-		d.player.Seek(0)
+		d.Seek(0)
 		d.player.Play()
 	}
 	at, duration, playing := d.player.Position(), d.player.Duration(), d.player.Playing()
@@ -157,7 +166,7 @@ func (d *streamAudioDevice) Status() (audioPosition, error) {
 	if ended {
 		at = duration
 	}
-	return audioPosition{position: at, duration: duration, playing: playing, ended: ended}, nil
+	return audioPosition{position: at, duration: duration, playing: playing, ended: ended, visual: d.decoder.analysis.snapshot(at, d.volume, playing)}, nil
 }
 func (d *streamAudioDevice) Close() {
 	d.player.Close()

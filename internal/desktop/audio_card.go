@@ -248,7 +248,14 @@ func (a *desktop) audioToggle(c *ui.Context, v audioCardView, music bool) ui.Ele
 				if v.state.playing {
 					color = ui.Hex("#FF5500")
 				}
-				ui.Box(c).Size(4, 4).Radius(2).Background(color)
+				indicator := ui.Box(c).Size(4, 4).Radius(2).Background(color)
+				if v.state.playing && v.state.visual.valid && !c.Preferences().ReduceMotion {
+					rms := v.state.visual.rms
+					if rms > .005 {
+						scale := min(float32(1.5), 1+rms*1.5)
+						indicator.Scale(scale, scale).Opacity(min(float32(1), .6+rms*2)).Shadow(0, 0, 2+rms*15, 0, color)
+					}
+				}
 			})
 		})
 	}
@@ -272,11 +279,7 @@ func (a *desktop) simpleAudioCard(c *ui.Context, v audioCardView) {
 		ui.Column(c).Grow(1).MinWidth(0).FillHeight().Padding(0, 14).Justify(ui.Center).Children(func() {
 			ui.Row(c).FillWidth().MinWidth(0).Height(14).Margin(0, 0, 6, 0).AlignItems(ui.End).Children(func() {
 				ui.Box(c).Grow(1).MinWidth(0).Height(20).Margin(0, 8, 0, 0).Label("音频波形 " + v.title).Draw(func(painter *ui.Painter, r ui.Rect) {
-					// The main component starts with a horizontal oscilloscope trace.
-					for x := float32(0); x < r.W; x++ {
-						alpha := min(float32(1), min(x, r.W-x)/max(float32(1), r.W*.1))
-						painter.Fill(ui.Rect{X: r.X + x, Y: r.Y + r.H/2, W: 1, H: 1.5}, ui.RGBA(167, 139, 250, alpha*.8), 0)
-					}
+					drawAudioWave(painter, r, v.state.visual, v.state.playing && !c.Preferences().ReduceMotion)
 				})
 				ui.Text(c, v.timeLabel()).Label("音频时间 " + v.title).Font(referenceMono()).FontSize(11).FontWeight(500).TextColor(ui.RGBA(255, 255, 255, .5)).SingleLine().Shrink(0)
 			})

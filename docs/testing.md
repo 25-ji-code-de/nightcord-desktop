@@ -1,5 +1,16 @@
 # 测试与视觉对照
 
+## 音频可视化（第 58 轮）
+
+```sh
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium node scripts/generate-audio-analysis.mjs
+go test ./internal/desktop -run 'TestAudioAnalysis|TestAudioVisual|TestLinuxAttachment' -count=1
+go test -race ./internal/desktop -run 'TestAudio|TestLinuxAttachment|TestBackground|TestSystemNot' -count=1
+```
+
+lite 添加 `-tags=lite`。生成器使用固定干净 main 和 OfflineAudioContext，不向输出设备播放声音；提交的 JSON 保留实际 Chromium 版本。数值参考、不同采样率、预解码／可听位置、连续定位、并发／上限、两种卡片的实际像素变化、减少动画及暂停稳定性均有回归。Linux 真实输出回归沿用私有音频服务，另外检查音量／定位／重播后的波形；实体设备和浏览器余辉另计。
+
+
 ## 常规检查
 
 先按[开发指南](development.md)构建 Opus。以下命令均在仓库根目录运行：

@@ -121,7 +121,11 @@ func (a *desktop) pollAttachmentAudio(c *ui.Context) {
 			p.state = s
 		default:
 			if p.state.problem == "" {
-				c.After(100 * time.Millisecond)
+				interval := 200 * time.Millisecond
+				if p.state.playing && !c.Preferences().ReduceMotion {
+					interval = audioVisualInterval
+				}
+				c.After(interval)
 			}
 			return
 		}
@@ -247,7 +251,7 @@ func (p *attachmentAudio) run(ctx context.Context, client *http.Client, factory 
 		fail(err)
 		return
 	}
-	ticker := time.NewTicker(200 * time.Millisecond)
+	ticker := time.NewTicker(audioVisualInterval)
 	defer ticker.Stop()
 	for {
 		if ctx.Err() != nil {

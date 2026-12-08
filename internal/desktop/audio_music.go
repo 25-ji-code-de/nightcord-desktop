@@ -93,12 +93,19 @@ func (a *desktop) musicCard(c *ui.Context, p sekaiPart, v audioCardView) {
 						})
 					}
 				})
-				// Static standby bars match the web's idle screen. The transport state is
-				// real; no synthetic spectrum is presented as measured audio.
-				ui.Row(c).Gap(2).Height(30).AlignItems(ui.End).Children(func() {
+				ui.Row(c).Label("音乐频谱 " + v.title).Gap(2).Height(30).AlignItems(ui.End).Children(func() {
 					for i := 0; i < 32; i++ {
 						height := float32(3 + (i * 7 % 5))
-						ui.Box(c).Width(3).Height(height).Background(ui.Hex("#333333"))
+						color := ui.Hex("#333333")
+						if v.state.visual.valid && !c.Preferences().ReduceMotion {
+							// main retains each bar's initial scaleY while changing
+							// its CSS height. Preserve that small display range.
+							height *= max(float32(.02), v.state.visual.bars[i])
+						}
+						if v.state.playing {
+							color = a.theme.Text
+						}
+						ui.Box(c).Width(3).Height(height).Background(color)
 					}
 				})
 			})
