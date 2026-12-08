@@ -6,8 +6,6 @@ import (
 	"errors"
 	"image"
 	"net/http"
-	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -133,17 +131,12 @@ func (a *desktop) loadImageMedia(c *ui.Context, source string, original bool) *i
 		entry = nil
 	}
 	if entry == nil {
-		for _, saved := range a.localMedia.entries {
-			if _, bundled := bundledMedia.manifest.Resources[source]; !bundled && reusableImageRepresentation(saved.URL, source) {
-				raw, err := os.ReadFile(filepath.Join(a.localMedia.root, saved.Hash))
-				if err == nil && imageCacheName(string(raw)) == saved.Hash && validateLocalMedia(raw) == nil {
-					result := decodeImageMedia(raw, original)
-					if result.err == nil {
-						entry = &imageMedia{imageMediaResult: result, scope: scope, cancel: func() {}, seen: a.mediaFrame}
-						a.imageMedia[key] = entry
-						return entry
-					}
-				}
+		if raw := a.savedImageBytes(source); raw != nil {
+			result := decodeImageMedia(raw, original)
+			if result.err == nil {
+				entry = &imageMedia{imageMediaResult: result, scope: scope, cancel: func() {}, seen: a.mediaFrame}
+				a.imageMedia[key] = entry
+				return entry
 			}
 		}
 		// WebP posters already have full canvas dimensions. Other formats

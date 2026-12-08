@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/netimage"
+	"golang.org/x/image/draw"
 	"image"
 	"io"
 	"net/http"
@@ -31,6 +32,7 @@ type localMediaEntry struct {
 }
 type localMediaLibrary struct {
 	owner, root, problem, group, query string
+	status                             string
 	entries                            []localMediaEntry
 	loaded                             bool
 	busy                               bool
@@ -135,10 +137,36 @@ func validateLocalMedia(data []byte) error {
 	if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > 16<<20 {
 		return errors.New("图片尺寸超过 1600 万像素")
 	}
-	if _, err := ui.DecodeBitmapScaled(data, 512); err != nil {
+	if _, err := localMediaBitmap(data); err != nil {
 		return errors.New("图片数据损坏或格式不受支持")
 	}
 	return nil
+}
+
+func localMediaBitmap(data []byte) (src ui.ImageSource, err error) {
+	// The toolkit's static decoder does not support animated WebP containers.
+	// Use the same bounded native first-frame decoder as chat for those files.
+	if format, formatErr := animationFormat(data); formatErr == nil && format == "webp" {
+		defer func() {
+			if recover() != nil {
+				src, err = nil, errors.New("图片解码失败")
+			}
+		}()
+		decoder, err := parseWebPAnimation(data)
+		if err != nil {
+			return nil, err
+		}
+		frame, err := decoder.Next()
+		if err != nil {
+			return nil, err
+		}
+		bounds := frame.Image.Bounds()
+		scale := min(float64(1), 512/float64(bounds.Dx()), 512/float64(bounds.Dy()))
+		pixels := image.NewRGBA(image.Rect(0, 0, max(1, int(float64(bounds.Dx())*scale)), max(1, int(float64(bounds.Dy())*scale))))
+		draw.ApproxBiLinear.Scale(pixels, pixels.Bounds(), frame.Image, bounds, draw.Src, nil)
+		return ui.NewBitmap(pixels), nil
+	}
+	return ui.DecodeBitmapScaled(data, 512)
 }
 func (l *localMediaLibrary) saveIndex(rows []localMediaEntry) error {
 	raw, err := json.Marshal(rows)
@@ -256,7 +284,7 @@ func (l *localMediaLibrary) image(e localMediaEntry) (ui.ImageSource, error) {
 	if err = validateLocalMedia(raw); err != nil {
 		return nil, err
 	}
-	src, err := ui.DecodeBitmapScaled(raw, 512)
+	src, err := localMediaBitmap(raw)
 	if err == nil {
 		if len(l.bitmaps) >= 64 {
 			l.bitmaps = map[string]ui.ImageSource{}
@@ -297,6 +325,8 @@ func fetchLocalMedia(ctx context.Context, client *http.Client, source string) ([
 	if err != nil {
 		return nil, err
 	}
+	// An explicit refresh must revalidate intermediary caches as well.
+	req.Header.Set("Cache-Control", "no-cache")
 	res, err := copyClient.Do(req)
 	if err != nil {
 		return nil, err
@@ -340,6 +370,33 @@ func (a *desktop) cacheMediaOption(o completionOption) {
 	})
 }
 func (a *desktop) runLocalMediaJob(work func(context.Context) ([]byte, localMediaEntry, error)) {
+	a.runLocalMediaUpdate(nil, work)
+}
+
+func (a *desktop) refreshLocalMedia(e localMediaEntry) {
+	a.ensureLocalMedia()
+	client := mediaClient
+	a.runLocalMediaUpdate(&e, func(ctx context.Context) ([]byte, localMediaEntry, error) {
+		raw, found, err := officialMediaBytes(e.URL)
+		if !found {
+			ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+			defer cancel()
+			raw, err = fetchLocalMedia(ctx, client, e.URL)
+		}
+		return raw, e, err
+	})
+}
+
+func (a *desktop) cancelLocalMediaJob() {
+	l := &a.localMedia
+	if l.cancel != nil {
+		l.cancel()
+	}
+	l.cancel, l.busy = nil, false
+	l.status = "已取消，原有离线副本仍保留。"
+}
+
+func (a *desktop) runLocalMediaUpdate(target *localMediaEntry, work func(context.Context) ([]byte, localMediaEntry, error)) {
 	l := &a.localMedia
 	if l.busy {
 		return
@@ -348,6 +405,10 @@ func (a *desktop) runLocalMediaJob(work func(context.Context) ([]byte, localMedi
 	l.cancel = cancel
 	l.busy = true
 	l.problem = ""
+	l.status = "正在保存离线副本…"
+	if target != nil {
+		l.status = "正在更新「" + target.Name + "」…"
+	}
 	owner := l.owner
 	go func() {
 		raw, e, err := work(ctx)
@@ -359,11 +420,32 @@ func (a *desktop) runLocalMediaJob(work func(context.Context) ([]byte, localMedi
 			l := &a.localMedia
 			l.busy = false
 			l.cancel = nil
+			l.status = ""
+			if target != nil {
+				// Keep edits made during the request. A deleted/replaced item
+				// must never be resurrected by a late download.
+				found := false
+				for _, current := range l.entries {
+					if current.ID == target.ID && current.URL == target.URL {
+						e, found = current, true
+						break
+					}
+				}
+				if !found {
+					return
+				}
+			}
 			if err == nil {
 				err = l.store(raw, e)
 			}
 			if err != nil {
 				l.problem = err.Error()
+			} else {
+				a.invalidateLocalMedia(e.URL)
+				l.status = "离线副本已保存。"
+				if target != nil {
+					l.status = "离线副本已更新。"
+				}
 			}
 		})
 	}()
@@ -421,16 +503,14 @@ func (a *desktop) localMediaSettings(c *ui.Context) {
 	ui.Row(c).Wrap().Gap(8).Margin(12, 0).Children(func() {
 		ui.Button(c, "导入图片").Disabled(l.busy).OnClick(a.importLocalMedia)
 		if l.busy {
-			ui.Button(c, "取消缓存").OnClick(func() {
-				if l.cancel != nil {
-					l.cancel()
-				}
-				l.busy = false
-			})
+			ui.Button(c, "取消缓存").OnClick(a.cancelLocalMediaJob)
 		}
 	})
 	if l.problem != "" {
 		ui.Text(c, l.problem).Wrap().FontSize(13)
+	}
+	if l.status != "" {
+		ui.Text(c, l.status).Wrap().FontSize(13).Role(ui.RoleStatus)
 	}
 	rows := append([]localMediaEntry{}, l.entries...)
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i].Group < rows[j].Group })
@@ -438,7 +518,12 @@ func (a *desktop) localMediaSettings(c *ui.Context) {
 		if !strings.Contains(strings.ToLower(e.Name+e.Group), strings.ToLower(l.query)) {
 			continue
 		}
-		ui.Column(c.Key(e.ID)).FillWidth().Padding(12).Gap(8).Border(1, a.settingsDividerColor()).Margin(0, 0, 8, 0).Children(func() {
+		key := e.ID
+		if e.URL != "" {
+			// Updating bytes changes their hash, not the row's keyboard identity.
+			key = e.URL
+		}
+		ui.Column(c.Key(key)).FillWidth().Padding(12).Gap(8).Border(1, a.settingsDividerColor()).Margin(0, 0, 8, 0).Children(func() {
 			ui.Row(c).Gap(12).Children(func() {
 				if src, err := l.image(e); err == nil {
 					ui.Image(c, src).Size(56, 56).Fit(ui.Contain)
@@ -456,12 +541,11 @@ func (a *desktop) localMediaSettings(c *ui.Context) {
 					})
 				}
 				if e.URL != "" {
-					ui.Button(c, "更新离线副本").Disabled(l.busy).OnClick(func() {
-						a.runLocalMediaJob(func(ctx context.Context) ([]byte, localMediaEntry, error) {
-							raw, err := fetchLocalMedia(ctx, &http.Client{Timeout: 20 * time.Second}, e.URL)
-							return raw, e, err
-						})
-					})
+					label := "更新离线副本"
+					if _, bundled := bundledMedia.manifest.Resources[e.URL]; bundled {
+						label = "恢复内置副本"
+					}
+					ui.Button(c, label).Disabled(l.busy).OnClick(func() { a.refreshLocalMedia(e) })
 				}
 				ui.Button(c, "移动分组").OnClick(func() {
 					group := strings.TrimSpace(l.group)
@@ -482,6 +566,8 @@ func (a *desktop) localMediaSettings(c *ui.Context) {
 				ui.Button(c, "删除本地副本").OnClick(func() {
 					if err := l.remove(e.ID); err != nil {
 						l.problem = err.Error()
+					} else {
+						a.invalidateLocalMedia(e.URL)
 					}
 				})
 			})

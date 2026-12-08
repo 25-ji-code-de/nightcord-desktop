@@ -196,6 +196,7 @@ func (a *desktop) startImageAnimation() {
 }
 
 func (a *desktop) newImageAnimation(source string, private ...bool) *imageAnimation {
+	a.ensureLocalMedia()
 	source = mediaURL(source, "", 0, true)
 	root := imageCacheRoot()
 	if len(private) > 0 && private[0] {
@@ -211,6 +212,9 @@ func (a *desktop) newImageAnimation(source string, private ...bool) *imageAnimat
 			data = entry.data
 			break
 		}
+	}
+	if data == nil {
+		data = a.savedImageBytes(source)
 	}
 	go func() {
 		defer close(pending)
