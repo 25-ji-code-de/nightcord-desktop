@@ -155,3 +155,15 @@ UI 基准已更新至 `main@21b13ec`；官方图片仍保持原抓取来源，ma
 | Windows amd64 | 96,164,864 字节 | 37,179,904 字节 |
 
 产物已校验复制到 `build/`，附 `SHA256SUMS-round44.txt`。两版 Windows 测试程序交叉编译及 go vet 通过。官方媒体包保持原字节，默认版恢复收藏副本优先读内置图；lite 保留显式联网更新。未生成含 Opus DLL 的便携 ZIP，Windows 实机边界不变，最终测试与推送状态见 PROGRESS 第 44 轮。
+
+
+第 45 轮构建对应 `e264f7c`，两版共享新的提醒触控／状态动效与工具页锚点修复；官方资源仍是 3,244 URL／3,240 原图，未替换资源包。已生成并校验复制到 `build/`：
+
+| 目标 | 字节 | MiB |
+| --- | ---: | ---: |
+| Linux embed | 94,857,082 | 90.46 |
+| Linux lite | 35,864,799 | 34.20 |
+| Windows embed | 96,186,368 | 91.73 |
+| Windows lite | 37,199,872 | 35.48 |
+
+SHA256 在 `build/SHA256SUMS-round45.txt`，详细构建命令与源提交在 `.qa/round45/build-results.json`。两版 go vet、Windows 测试程序交叉编译、资源离线校验和包布局测试通过。以上为主程序构建，不含 Opus DLL 的完整便携发布包；最终测试计数见 PROGRESS 第 45 轮。

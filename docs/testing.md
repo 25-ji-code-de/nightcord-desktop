@@ -564,3 +564,13 @@ NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round44/web node
 ```
 
 lite 在 Go 命令增加 `-tags=lite`。本机 HTTP 夹具验证 PNG 收藏更新成 GIF／APNG／WebP 后实际文字像素换帧、第二次更新释放旧播放器、动画更新回静态、离线原文件播放、503／损坏数据／索引写入失败后的保留和按钮重试。通过实际按钮删除／移动／取消，并验证换身份与旧任务晚于新任务返回；签名不同的资源和预览／原文件缓存有隔离回归。默认版另验证“恢复内置副本”只用原包字节；lite 不具备此入口。原生截图为 360／760／1200px 收藏管理，属于桌面扩展，不作为网页像素一致性证据。网页脚本另复核实际 main 三宽度消息自动播放。完整矩阵和限制见 PROGRESS 本轮。
+
+
+## 第 45 轮：提醒触控与状态动效
+
+```sh
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round45/web node scripts/check-notice-interactions.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round45/native" go test ./internal/desktop -run 'TestNoticeTouch|TestNoticeSwipe|TestNoticeMotion|TestNoticeEntrance|TestMainNotice' -count=1
+```
+
+lite 在 Go 命令增加 `-tags=lite`。网页脚本执行固定 main 实际入口，拦截外网，验证三宽度 × 八组滑动／取消／鼠标边界、兼容点击阻止、输入焦点及草稿，核对 CSS 过渡并保存卡片裁图。原生用 MyGo 的真实触点事件和按钮输入，额外覆盖多指、离卡片抬起、通知替换、弹层／抽屉／后台／换房、下一次手势恢复、过期按钮、正常点按与工具页锚点；像素采样检查悬停／按压中间态、取消恢复和减少动画，检查入场 180ms 终态与中途修改偏好。软件输入测试不能替代 Windows 触屏及 GPU 验收。最终两版全量、专项竞态与构建记录见 PROGRESS 第 45 轮。
