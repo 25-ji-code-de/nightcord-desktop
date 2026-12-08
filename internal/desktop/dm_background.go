@@ -62,6 +62,7 @@ func (a *desktop) dmChanged(cv dmConversation, revision int64, silent bool) {
 		}
 		a.clearAlertScope(a.alertScopeFor("dm", cv.ID))
 		if d.selected == cv.ID {
+			a.clearDMMessageMedia()
 			if a.privatePicker.source == "dm" {
 				a.closePrivatePicker()
 			}

@@ -59,15 +59,8 @@ func (a *desktop) stickerBlock(c *ui.Context, p sekaiPart) {
 	if descBool(p, "custom") {
 		preview = mediaURL(source, "", 480, false)
 	}
-	var src ui.ImageSource
-	var err error
-	var entry *imageMedia
-	if descBool(p, "custom") {
-		entry = a.loadImageMedia(c, preview, false)
-		src, err = entry.poster, entry.err
-	} else {
-		src, err = a.localOrNetworkImage(c, preview, 2048)
-	}
+	entry := a.loadImageMedia(c, preview, false)
+	src, err := entry.poster, entry.err
 	if source == "" || err != nil {
 		ui.Text(c, p.raw).FontSize(15).TextColor(a.theme.TextMuted).Italic().Selectable()
 		return
@@ -91,10 +84,7 @@ func (a *desktop) stickerBlock(c *ui.Context, p sekaiPart) {
 	if descBool(p, "library") {
 		box.Margin(0)
 	}
-	var automatic *inlineImageAnimation
-	if entry != nil {
-		automatic = a.autoImageAnimation(c, box, preview, entry, false)
-	}
+	automatic := a.autoImageAnimation(c, box, preview, entry, false)
 	box.Children(func() {
 		if automatic != nil && automatic.animation.player != nil {
 			ui.Video(c, automatic.animation.player).Label("消息中的动态贴纸").Fill().Fit(ui.Contain)

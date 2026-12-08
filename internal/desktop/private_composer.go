@@ -9,7 +9,6 @@ import (
 
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/netimage"
 )
 
 type privatePickerState struct {
@@ -281,26 +280,41 @@ func privateStickerURL(text string) string {
 }
 func (a *desktop) privateMessageBody(c *ui.Context, m dmMessage, managed bool, tap ...func()) {
 	if m.Kind == "sticker" {
+		previous := a.messageScope
+		scope := &messageRenderScope{auth: a.dm.auth, dm: a.dm.selected, seq: m.Seq}
+		if managed {
+			scope = &messageRenderScope{auth: a.managedChat.auth, room: a.managedChat.room.ID, seq: m.Seq}
+		}
+		a.messageScope = scope
+		defer func() { a.messageScope = previous }()
 		srcURL := privateStickerURL(m.Text)
 		if srcURL == "" {
 			ui.Text(c, "[无法显示的贴纸]").FontSize(13)
 			return
 		}
-		src, err := a.localOrNetworkImage(c, srcURL, 512)
+		entry := a.loadImageMedia(c, srcURL, false)
+		src, err := entry.poster, entry.err
 		if err != nil {
 			ui.Text(c, "[贴纸] "+m.Text).Wrap().Selectable()
-			ui.Button(c, "重试加载贴纸图片").OnClick(func() { netimage.Forget(srcURL) })
+			ui.Button(c, "重试加载贴纸图片").OnClick(func() {
+				if scope.valid(a) {
+					a.forgetImageMedia(srcURL)
+				}
+			})
 			return
 		}
 		w, h := stickerSize(src, true, true)
 		box := ui.ButtonBase(c).Label("贴纸 "+m.Text).Tooltip("查看贴纸 · "+m.Text).Size(w, h).Transition(ui.ElementTransition{Duration: 150 * time.Millisecond})
 		trigger := ui.Local(box, "viewer-focus", func() ui.Handle { return ui.Handle{} })
-		box.Bind(trigger).OnClick(func() { a.openImage(srcURL, true, *trigger) })
+		box.Bind(trigger).OnClick(func() { a.openMessageImage(scope, srcURL, *trigger) })
 		if box.Hovered() {
 			box.Scale(1.02, 1.02)
 		}
+		automatic := a.autoImageAnimation(c, box, srcURL, entry, false)
 		box.Children(func() {
-			if src != nil {
+			if automatic != nil && automatic.animation.player != nil {
+				ui.Video(c, automatic.animation.player).Label("私信中的动态贴纸").Fill().Fit(ui.Contain)
+			} else if src != nil {
 				ui.Image(c, src).Fill().Fit(ui.Contain)
 			} else {
 				ui.Text(c, "加载贴纸…").FontSize(12)

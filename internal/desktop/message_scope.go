@@ -12,10 +12,15 @@ import (
 type messageRenderScope struct {
 	auth *passSession
 	room string
+	dm   string
 	seq  int64
 }
 
 func (s *messageRenderScope) valid(a *desktop) bool {
+	if s != nil && s.dm != "" {
+		cv := a.dmSelected()
+		return a.panel == "dm" && a.pass == s.auth && a.dm.auth == s.auth && a.dm.ready && a.dm.mode != "off" && cv != nil && cv.ID == s.dm && !cv.Hidden
+	}
 	return s == nil || a.panel == "room-chat" && a.pass == s.auth && a.managedChat.auth == s.auth && a.managedChat.room.ID == s.room && a.managedChat.ready && !a.managedChat.blocked && !a.managedChat.visibilityRequired
 }
 func (a *desktop) managedMessageBody(c *ui.Context, m dmMessage) {
@@ -53,6 +58,21 @@ func (a *desktop) clearManagedMessageMedia() {
 		a.closePrivateImage("room-chat")
 		a.clearImageMedia()
 	}
+}
+
+func (a *desktop) clearDMMessageMedia() {
+	for id, p := range a.autoAnimations {
+		if p.scope != nil && p.scope.dm != "" {
+			a.stopAutoAnimation(id)
+		}
+	}
+	for key, entry := range a.imageMedia {
+		if entry.scope != nil && entry.scope.dm != "" {
+			entry.cancel()
+			delete(a.imageMedia, key)
+		}
+	}
+	a.closePrivateImage("dm")
 }
 func (a *desktop) openMessageImage(scope *messageRenderScope, source string, trigger ...ui.Handle) {
 	if scope.valid(a) {

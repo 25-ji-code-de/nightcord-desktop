@@ -108,8 +108,10 @@ func (a *desktop) imageDialog(c *ui.Context) {
 				v.returnTo.Focus(c)
 			}
 			v.mounted = false
+			// Release the closed viewer once. Releasing on every later frame
+			// would discard the same private sticker as its chat row reloads it.
+			a.releaseViewerMedia()
 		}
-		a.releaseViewerMedia()
 		a.clearImageAnimation()
 		a.imageView.poster = nil
 	}

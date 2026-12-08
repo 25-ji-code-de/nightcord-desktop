@@ -32,7 +32,7 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
-      if (url.origin === new URL(media).origin) {
+      if (url.origin === new URL(media).origin || url.host === 'sticker.nightcord.de5.net' && url.pathname.endsWith('.png')) {
         requests.push(url.href);
         return route.fulfill({contentType:'image/gif', body:gif});
       }
@@ -67,6 +67,39 @@ try {
     if (errors.length) throw new Error(errors.join('\n'));
     await page.screenshot({path:resolve(out, `autoplay-${width}.png`)});
     results.push({width, requests, animated:true, nodes:await page.locator('.sekai-image-content, .sekai-sticker').evaluateAll(nodes => nodes.map(n => ({src:n.src, width:n.clientWidth, height:n.clientHeight, loading:n.loading})))});
+
+    // Exercise the actual stock-stamp renderer and DM component with synthetic
+    // CDN bytes. The bundled official artwork currently contains static images.
+    await page.evaluate(() => {
+      ui.eventBus.emit('message:received', {name:'雪', user:{id:'yuki', displayName:'雪'}, message:'<$SEKAI:Stamp::fixture>', timestamp:Date.now()});
+    });
+    const stamp = page.locator('img[src="https://sticker.nightcord.de5.net/stickers/fixture.png"]');
+    await stamp.scrollIntoViewIfNeeded();
+    for (const [kind, picture] of [['stock', stamp], ['dm', null]]) {
+      if (kind === 'dm') {
+        await page.evaluate(() => {
+          const id = 'a'.repeat(64), self = {id:'sekai:self', displayName:'K', authenticated:true};
+          const conversations = new Map([[id, {id, ownerId:self.id, peer:{id:'sekai:peer', displayName:'雪'}, state:'accepted', lastSeq:1, unread:0}]]);
+          const messages = new Map([[id, [{seq:1, senderId:'sekai:peer', timestamp:1795910400000, kind:'sticker', text:'fixture/animated'}]]]);
+          const manager = {mode:'on', user:self, generation:0, ready:true, status:'', conversations, messages, pending:new Map(), drafts:new Map(), moreBefore:new Map(), syncedSeq:new Map([[id,1]]), replies:new Map(), async read(){}, async history(){}, async flushReads(){}, async resume(){}};
+          window.dmView = new DirectMessageView(ui, manager);
+          dmView.open(); dmView.select(id);
+        });
+      }
+      const target = picture || page.locator('.dm-sticker');
+      await target.evaluate(n => n.complete && n.naturalWidth ? undefined : new Promise((resolve, reject) => {
+        n.addEventListener('load', resolve, {once:true}); n.addEventListener('error', reject, {once:true});
+      }));
+      const frames = [];
+      for (let i = 0; i < 6; i++) {
+        frames.push(await target.screenshot());
+        await page.waitForTimeout(55);
+      }
+      if (!frames.some(frame => !frame.equals(frames[0]))) throw new Error(`${kind} sticker did not animate`);
+      await page.screenshot({path:resolve(out, `${kind}-autoplay-${width}.png`)});
+      results.push({width, kind, animated:true, node:await target.evaluate(n => ({src:n.src, width:n.clientWidth, height:n.clientHeight}))});
+    }
+    if (errors.length) throw new Error(errors.join('\n'));
     await page.close();
   }
   await writeFile(resolve(out, 'results.json'), JSON.stringify(results, null, 2) + '\n');

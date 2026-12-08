@@ -71,9 +71,9 @@ type dmState struct {
 }
 
 func (a *desktop) closeDM() {
+	a.clearDMMessageMedia()
 	a.cancelDMSends()
 	a.cancelDMReads()
-	a.closePrivateImage("dm")
 	if a.privatePicker.source == "dm" {
 		a.privatePicker = privatePickerState{}
 	}
@@ -174,6 +174,7 @@ func (a *desktop) selectDM(id string) {
 	a.dm.listOnly = false
 	a.dm.settingsMenuOpen = false
 	a.dm.jump = privateHistoryJump{}
+	a.clearDMMessageMedia()
 	a.dm.selected = id
 	if cv := a.dmSelected(); cv != nil {
 		a.dm.filter = "all"
