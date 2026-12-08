@@ -171,3 +171,5 @@ SHA256 在 `build/SHA256SUMS-round45.txt`，详细构建命令与源提交在 `.
 ## Linux 安装包（第 46 轮）
 
 两版均可用 `python3 scripts/package-linux.py`（lite 加 `--lite`）生成 deb 与源码；传入固定 runtime 与 SHA256 可同时构建 AppImage。包共享原生桌面能力与应用 ID，互斥安装，保留配置。构建命令、宿主库需求、包校验和体积限制见 [Linux 指南](linux.md)。完整包额外包含对应源码，因此发布包大小不等同主程序大小。
+
+第 46 轮功能提交 `9882391` 的 Linux 主程序 embed 81.10 MiB／lite 24.85 MiB；deb 121.15／10.43 MiB，AppImage 124.08／13.17 MiB。安装包含对应源码 ZIP 与许可证，默认源码也保留官方图片原包。最终两版解包运行、AppImage 免 FUSE 启动和 lite 源码独立重建通过；输出与 SHA256 在 `dist/`。

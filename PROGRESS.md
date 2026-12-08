@@ -1,8 +1,8 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 2026-12-08 · 第 46 轮（Linux 桌面集成与动态缩略图）
+## 当前状态 · 2026-12-08 · 第 46 轮（Linux 桌面集成与动态缩略图，已推送）
 
-已重新 fetch 线上网页 main，独立参考 HEAD／FETCH_HEAD 仍为 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d` 且干净；桌面 main 已 fetch 对齐 `6b448e8`。起始媒体缩略图未提交改动保留、审查并验证后纳入本轮。两版全量各 1,516 pass／11 skip／0 fail；Linux 实际会话及打包进展见文末。尚不宣称全面 1:1，真实平台限制见 `docs/linux.md`。
+已重新 fetch 线上网页 main，独立参考 HEAD／FETCH_HEAD 仍为 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d` 且干净；桌面 main 已 fetch 对齐 `6b448e8`。起始媒体缩略图未提交改动保留、审查并验证后纳入本轮。两版全量各 1,516 pass／11 skip／0 fail；Linux 实际会话、打包及功能提交 `9882391` 的推送核验见文末。尚不宣称全面 1:1，真实平台限制见 `docs/linux.md`。
 
 ## 前轮状态 · 2026-12-08 · 第 45 轮（实现与验证完成）
 
@@ -1727,3 +1727,16 @@ embed 首次普通全量的包事件已结束，但外层返回 143、缺少最�
 - Weston 没有 GlobalShortcuts portal，已验证明确失败反馈；没有声称通过真实 portal 允许／重新绑定。headless 缺输入 seat 的 GDK 警告与退出时 scale-factor 警告保留于日志。真实显卡、GNOME／KDE、分数／跨屏缩放、IME、真实语音／生产账号仍待实机；原生字体自然行框及复杂文本差距继续保留。
 
 新增脚本和使用说明见 `docs/linux.md`；本机日志／截图在 `.qa/round46/`。Windows 构建仍保留，未把 Linux 交叉编译等同 Windows 实机验收。
+
+### 第 46 轮收尾（已提交并推送）
+
+功能提交 `988239155b9376ea0c10cc20685061108e1a0eaf` 已成功推送；`ls-remote` 核实 GitHub main 为同一提交。最终两版 Linux 包、四主程序和源码重建均对应此提交；包内 `build.json` 记录 source 与 dirty=false。两版 vet、模块校验、547 文件源码检查、包布局测试通过。移除 Windows 多余的主动菜单弹出后又通过两版后台／链接／凭据专项；最终 X11 实际探针通过，专项竞态 embed 12.741s、lite 12.879s，各 108 pass／0 fail。
+
+| 产物 | embed | lite |
+| --- | ---: | ---: |
+| Linux 主程序（trimpath、-s -w） | 85,037,319 B | 26,054,919 B |
+| Windows 主程序（未 strip） | 96,244,224 B | 37,258,752 B |
+| Linux deb | 127,034,776 B | 10,940,472 B |
+| Linux AppImage | 130,103,800 B | 13,806,072 B |
+
+两版安装包均含对应源码 ZIP 与许可证，embed 包同时包含二进制内置资源和可重建源码资源，因此包体积大于主程序。最终 deb／AppImage 解包运行与免 FUSE runtime 启动均通过；lite 源码 ZIP 在全新临时目录、没有官方 media.zip 时重建成功。产物在 `build/` 和 `dist/`，清单为 `build/SHA256SUMS-round46.txt`、`dist/SHA256SUMS-linux{,-lite}.txt`，详细哈希／字节记录在 `.qa/round46/build-results.json`。没有发布 GitHub Release；新增 Linux CI 随 main 提交，远端执行结果不冒充本机已验证结果。
