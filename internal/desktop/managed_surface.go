@@ -10,6 +10,7 @@ func (a *desktop) goCurrentChat(bottom bool) {
 	if a.guardRoomNavigation(func() { a.goCurrentChat(bottom) }) {
 		return
 	}
+	a.clearSharedProfile()
 	if !a.devFeatures && a.managedChat.auth != nil {
 		a.panel = "room-chat"
 		a.managedChat.focusDraft = true

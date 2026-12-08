@@ -412,6 +412,7 @@ func (a *desktop) goChat(bottom bool) {
 	if a.guardRoomNavigation(func() { a.goChat(bottom) }) {
 		return
 	}
+	a.clearSharedProfile()
 	a.returnToOfficialRoom()
 	a.panel = "chat"
 	a.mentionPicker = false

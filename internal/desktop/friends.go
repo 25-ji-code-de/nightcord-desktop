@@ -33,7 +33,8 @@ type friendsState struct {
 	scroll                                ui.ScrollState
 	profile                               *friendPerson
 	resolved                              bool
-	sharedID                              string
+	sharedID, sharedContext               string
+	sharedOverlay                         bool
 	nav, input                            ui.Handle
 	focus                                 bool
 }
@@ -42,7 +43,7 @@ func (a *desktop) closeFriends() {
 	if a.friends.job != nil {
 		a.friends.job.cancel()
 	}
-	if a.friends.profile != nil {
+	if a.friends.profile != nil || a.friends.sharedOverlay {
 		a.profileOpen = false
 	}
 	a.friends = friendsState{}
@@ -62,6 +63,7 @@ func (a *desktop) openFriends() {
 	if a.guardRoomNavigation(a.openFriends) {
 		return
 	}
+	a.clearSharedProfile()
 	a.ensureFriends()
 	if a.panel != "friends" {
 		a.friends.previous = a.panel
@@ -78,7 +80,7 @@ func (a *desktop) openFriends() {
 }
 func (a *desktop) closeFriendsPanel() {
 	previous := a.friends.previous
-	a.friends.sharedID = ""
+	a.clearSharedProfile()
 	if a.friends.job != nil {
 		a.friends.job.cancel()
 		a.friends.job = nil
@@ -166,18 +168,16 @@ func (a *desktop) pollFriends(c *ui.Context) {
 		a.closeFriends()
 		return
 	}
-	job := f.job
-	if f.sharedID != "" && f.resolved && !a.profileOpen && !a.loginOpen && (job == nil || job.kind != "shared") {
-		f.sharedID = ""
-	}
-	if f.sharedID != "" && a.panel != "friends" {
-		f.sharedID = ""
-		if job != nil && job.kind == "shared" {
-			job.cancel()
-			f.job = nil
-			return
+	if f.sharedID != "" {
+		if f.sharedOverlay {
+			if f.sharedContext != a.sharedProfileContext() || !a.profileOpen && !a.loginOpen {
+				a.clearSharedProfile()
+			}
+		} else if a.panel != "friends" || f.resolved && !a.profileOpen && !a.loginOpen && (f.job == nil || f.job.kind != "shared") {
+			a.clearSharedProfile()
 		}
 	}
+	job := f.job
 	if job == nil {
 		return
 	}
@@ -185,7 +185,7 @@ func (a *desktop) pollFriends(c *ui.Context) {
 	case out := <-job.result:
 		job.cancel()
 		f.job = nil
-		if errors.Is(out.err, errLoginExpired) {
+		if errors.Is(out.err, errLoginExpired) && job.kind != "shared" {
 			a.receive(serverEvent{Type: "auth-error", Error: errLoginExpired.Error()})
 			a.closeFriends()
 			a.friends.status = "请重新登录 SEKAI Pass。"
@@ -261,6 +261,7 @@ func replaceFriend(people []friendPerson, p friendPerson, add bool) []friendPers
 	return out
 }
 func (a *desktop) searchFriends() {
+	a.clearSharedProfile()
 	if id := sharedProfileID(a.friends.query); id != "" {
 		a.friends.sharedID = id
 		a.friendsDo("shared", friendPerson{Profile: roomProfile{ID: id}}, "")
@@ -275,7 +276,11 @@ func (a *desktop) searchFriends() {
 	a.friendsDo("search", friendPerson{}, "")
 }
 func (a *desktop) showSocialProfile(p roomProfile) {
+	sharedID, sharedContext, sharedOverlay := a.friends.sharedID, a.friends.sharedContext, a.friends.sharedOverlay
 	a.showProfile(memberFor(p.serverUser()), false)
+	if sharedID == p.ID {
+		a.friends.sharedID, a.friends.sharedContext, a.friends.sharedOverlay = sharedID, sharedContext, sharedOverlay
+	}
 	a.profile = memberFor(p.serverUser())
 	a.profileView.known = ""
 	a.profileView.snapshot = ""

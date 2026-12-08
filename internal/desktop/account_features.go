@@ -60,7 +60,11 @@ func (a *desktop) bindAccountFeatures(user serverUser) {
 	}
 	var destination *roomDestination
 	sharedID := ""
-	if a.pass == nil && a.panel == "friends" && a.friends.server == a.serverURL && (!a.friends.resolved || a.profileOpen || a.loginOpen) {
+	sharedPending := a.panel == "friends" && !a.friends.sharedOverlay && (!a.friends.resolved || a.profileOpen || a.loginOpen)
+	if a.friends.sharedOverlay {
+		sharedPending = a.friends.sharedContext == a.sharedProfileContext() && (a.profileOpen || a.loginOpen)
+	}
+	if a.pass == nil && sharedPending && a.friends.server == a.serverURL {
 		sharedID = a.friends.sharedID
 	}
 	if a.pass == nil && a.panel == "rooms" && a.roomDestination != nil && a.roomDestination.server == server {

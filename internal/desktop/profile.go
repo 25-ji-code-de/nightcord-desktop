@@ -49,9 +49,7 @@ func (a *desktop) ownProfile(m member) bool {
 }
 func (a *desktop) showProfile(snapshot member, fromMessage bool) {
 	a.ensureFriends()
-	if a.friends.sharedID != snapshot.id {
-		a.friends.sharedID = ""
-	}
+	a.clearSharedProfile()
 	a.friends.profile = nil
 	a.friends.resolved = false
 	resolved, current, known := snapshot, false, false
@@ -121,6 +119,25 @@ func (a *desktop) profileDialog(c *ui.Context) {
 		}
 		m, own := a.profile, a.ownProfile(a.profile)
 		panel.Label("个人资料卡").Width(min(float32(400), width-32)).MaxHeight(height-32).Radius(a.radius(24)).Border(1, a.settingsDividerColor()).Background(a.settingsPanelColor()).Shadow(0, 25, 50, -12, ui.RGBA(0, 0, 0, .5)).Transition(profileMotion()).Children(func() {
+			if a.friends.sharedOverlay && !a.friends.resolved {
+				ui.Scroll(c.Key("profile-lookup-scroll")).FillWidth().MaxHeight(height - 34).Children(func() {
+					ui.Column(c.Key("profile-lookup")).FillWidth().Padding(32, inset).Gap(16).Children(func() {
+						ui.Text(c, "成员资料").FontSize(20).Bold().Margin(0, 40, 0, 0)
+						status := a.friends.status
+						if a.friends.job != nil {
+							status = "正在加载个人资料……"
+						}
+						ui.Text(c, status).Role(ui.RoleStatus).FontSize(14).LineHeight(1.7).Wrap()
+						if a.friends.job == nil {
+							a.socialButton(c, "重试加载资料", true).OnClick(func() {
+								a.friendsDo("shared", friendPerson{Profile: roomProfile{ID: a.friends.sharedID}}, "")
+							})
+						}
+					})
+				})
+				a.profileCloseButton(c)
+				return
+			}
 			ui.Scroll(c.Key("profile-scroll")).FillWidth().MaxHeight(height - 34).Children(func() {
 				ui.Column(c).FillWidth().Children(func() {
 					ui.Column(c.Key("profile-header")).FillWidth().Padding(32, inset, 24, inset).Children(func() {
@@ -182,7 +199,7 @@ func (a *desktop) profileDialog(c *ui.Context) {
 						})
 					}
 					if !own && m.profile.Authenticated && socialID(m.id) {
-						ui.Column(c).FillWidth().Padding(0, inset, 20, inset).Gap(8).Children(func() {
+						ui.Column(c.Key("profile-social")).FillWidth().Padding(0, inset, 20, inset).Gap(8).AlignItems(ui.Start).Children(func() {
 							if a.friends.profile != nil && a.friends.profile.Profile.ID == m.id {
 								a.friendControls(c, *a.friends.profile)
 							}
@@ -239,30 +256,33 @@ func (a *desktop) profileDialog(c *ui.Context) {
 							}
 						}
 					})
-					close := ui.ButtonBase(c.Key("profile-close")).Label("关闭个人资料").Tooltip("关闭").Absolute().Top(12).Right(12).Size(44, 44).Radius(a.radius(22)).Center().FocusRingColor(a.theme.Accent).OnClick(func() { a.profileOpen = false })
-					ink := a.theme.TextMuted
-					rotation := float32(0)
-					scale := float32(1)
-					if close.Hovered() {
-						ink = a.theme.Text
-						rotation = 90
-						close.Background(ui.RGBA(255, 255, 255, .08))
-					}
-					if close.Pressed() {
-						scale = .94
-					}
-					if c.Preferences().ReduceMotion {
-						rotation = 0
-						scale = 1
-					}
-					close.Children(func() {
-						ui.Icon(c, profileIcons["close"]).Size(20, 20).TextColor(ink).Rotate(close.AnimateWith("rotation", rotation, 200*time.Millisecond, ui.CubicBezier(.2, .8, .2, 1))).Scale(close.Animate("scale", scale, 200*time.Millisecond), close.Animate("scale-y", scale, 200*time.Millisecond))
-					})
+					a.profileCloseButton(c)
 				})
 			})
 		})
 	})
 	a.guestNameDialog(c)
+}
+func (a *desktop) profileCloseButton(c *ui.Context) {
+	close := ui.ButtonBase(c.Key("profile-close")).Label("关闭个人资料").Tooltip("关闭").Absolute().Top(12).Right(12).Size(44, 44).Radius(a.radius(22)).Center().FocusRingColor(a.theme.Accent).OnClick(func() { a.profileOpen = false })
+	ink := a.theme.TextMuted
+	rotation := float32(0)
+	scale := float32(1)
+	if close.Hovered() {
+		ink = a.theme.Text
+		rotation = 90
+		close.Background(ui.RGBA(255, 255, 255, .08))
+	}
+	if close.Pressed() {
+		scale = .94
+	}
+	if c.Preferences().ReduceMotion {
+		rotation = 0
+		scale = 1
+	}
+	close.Children(func() {
+		ui.Icon(c, profileIcons["close"]).Size(20, 20).TextColor(ink).Rotate(close.AnimateWith("rotation", rotation, 200*time.Millisecond, ui.CubicBezier(.2, .8, .2, 1))).Scale(close.Animate("scale", scale, 200*time.Millisecond), close.Animate("scale-y", scale, 200*time.Millisecond))
+	})
 }
 func (a *desktop) profileAction(c *ui.Context, label, icon string, primary, quiet bool) ui.Element {
 	b := ui.ButtonBase(c.Key(label)).Label(label).FillWidth().MinWidth(0).MinHeight(44).Padding(12, 16).Radius(a.radius(12)).Border(1, ui.Transparent).FocusRingColor(a.theme.Accent).FocusRingOffset(3).Center().Transition(hoverMotion(150))

@@ -30,17 +30,35 @@ func (a *desktop) openSharedProfileDestination(id string) {
 	if !socialID(id) {
 		return
 	}
-	if a.guardRoomNavigation(func() { a.openSharedProfileDestination(id) }) {
-		return
-	}
 	a.ensureFriends()
-	a.friends.tab = "search"
-	a.openFriends()
-	a.profileOpen, a.loginOpen = false, false
 	a.closeProfileCard()
-	a.friends.query = profileCardLink(roomProfile{ID: id})
-	a.friends.results = nil
+	a.profileOpen, a.loginOpen, a.voiceOpen, a.drawerOpen = true, false, false, false
+	a.profile = member{}
+	a.profileView = profileViewState{}
+	a.friends.profile = nil
 	a.friends.resolved = false
 	a.friends.confirm = ""
-	a.searchFriends()
+	a.friends.sharedID = id
+	a.friends.sharedOverlay = true
+	a.friends.sharedContext = a.sharedProfileContext()
+	a.friends.focus = false
+	a.friendsDo("shared", friendPerson{Profile: roomProfile{ID: id}}, "")
+}
+
+// Keep an in-place lookup bound to its original page and conversation. Account
+// identity is tracked separately by friends.auth, allowing first-login resume.
+func (a *desktop) sharedProfileContext() string {
+	return a.panel + "\x00" + a.roomName + "\x00" + a.managedChat.room.ID + "\x00" + a.dm.selected
+}
+
+func (a *desktop) clearSharedProfile() {
+	f := &a.friends
+	if f.sharedOverlay {
+		a.profileOpen = false
+	}
+	if f.job != nil && f.job.kind == "shared" {
+		f.job.cancel()
+		f.job = nil
+	}
+	f.sharedID, f.sharedContext, f.sharedOverlay = "", "", false
 }
