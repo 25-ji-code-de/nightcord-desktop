@@ -109,6 +109,27 @@ try {
   await page.evaluate(()=>{manager.state.members=manager.state.members.filter(m=>m.memberId!=='yuki');events.emit('voice:changed',manager.state);});
   assert.equal(await page.locator('[data-voice-settings]').evaluate(el=>el===document.activeElement),true);
   assert.equal(await page.locator('#voice-panel').getAttribute('data-voice-screen'),'call');
+  await page.evaluate(()=>{
+   manager.state.devices=[{deviceId:'usb',label:'USB 麦克风'},{deviceId:'headset',label:'耳机麦克风 · 一起完成今晚的新作品'}];
+   manager.mute=()=>{manager.muteCalls=(manager.muteCalls||0)+1;manager.state.microphone=false;events.emit('voice:changed',manager.state);};
+   events.emit('voice:changed',manager.state);
+  });
+  await page.locator('[data-voice-settings]').focus(); await page.keyboard.press('Enter');
+  const device=page.locator('[data-voice-device]');
+  assert.equal(await device.evaluate(el=>el===document.activeElement),true);
+  await page.screenshot({path:resolve(out,`voice-device-${width}.png`)});
+  await device.selectOption('headset');
+  assert.equal(await page.evaluate(()=>manager.muteCalls),1);
+  assert.equal(await page.evaluate(()=>manager.state.microphone),false);
+  await page.screenshot({path:resolve(out,`voice-device-selected-${width}.png`)});
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('[data-voice-settings]').evaluate(el=>el===document.activeElement),true);
+  await page.keyboard.press('Enter'); assert.equal(await device.inputValue(),'headset');
+  await page.evaluate(()=>{manager.capturePending=true;});
+  await device.selectOption('usb'); assert.equal(await page.evaluate(()=>manager.muteCalls),2);
+  await page.evaluate(()=>{manager.capturePending=false;manager.state.devices=[];events.emit('voice:changed',manager.state);});
+  assert.equal(await device.inputValue(),'');
+  metrics.push(await device.evaluate((el,width)=>{const r=el.getBoundingClientRect();return {width,deviceOptions:el.options.length,x:r.x,y:r.y,w:r.width,h:r.height};},width));
   await page.close();
  }
  await writeFile(resolve(out,'voice-metrics.json'),JSON.stringify(metrics,null,2));

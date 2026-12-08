@@ -56,10 +56,12 @@ type voiceUpdate struct {
 	JoinedAt                 time.Time
 }
 type voiceCommand struct {
-	kind     string
-	snapshot *voiceSnapshot
-	peer     *webrtc.PeerConnection
-	err      error
+	kind          string
+	device        string
+	micGeneration uint64
+	snapshot      *voiceSnapshot
+	peer          *webrtc.PeerConnection
+	err           error
 }
 type voiceClient struct {
 	chat                  *chatClient
@@ -81,12 +83,13 @@ type voiceClient struct {
 	publisherGeneration   int
 	micMu                 sync.Mutex
 	micCancel             context.CancelFunc
+	micGeneration         uint64
 	volume                atomic.Int32
 	memberVolumes         sync.Map // member ID -> percent; shared with UI and playback workers
 	localMeter            *voiceMeter
 	remoteMeters          map[string]*voiceMeter
 	activitySnapshot      atomic.Pointer[voiceActivitySnapshot]
-	capture               func(context.Context, func([]int16) error, func()) error
+	capture               func(context.Context, string, func([]int16) error, func()) error
 	playback              func(context.Context, <-chan []int16, func() float64) error
 }
 
@@ -149,19 +152,21 @@ func (v *voiceClient) enqueue(command voiceCommand) {
 	case <-v.ctx.Done():
 	}
 }
-func (v *voiceClient) microphone(on bool) {
+func (v *voiceClient) microphone(on bool, device string) {
+	v.micMu.Lock()
+	v.micGeneration++
+	generation := v.micGeneration
 	if !on {
-		v.micMu.Lock()
 		if v.micCancel != nil {
 			v.micCancel()
 		}
-		v.micMu.Unlock()
 	}
+	v.micMu.Unlock()
 	kind := "mute"
 	if on {
 		kind = "unmute"
 	}
-	go v.enqueue(voiceCommand{kind: kind})
+	go v.enqueue(voiceCommand{kind: kind, device: device, micGeneration: generation})
 }
 func (v *voiceClient) close() {
 	v.cancel()
@@ -236,6 +241,14 @@ func (v *voiceClient) run() {
 				v.notify()
 			}
 		case command := <-v.commands:
+			if command.kind == "unmute" || command.kind == "mute" {
+				v.micMu.Lock()
+				current := command.micGeneration == v.micGeneration
+				v.micMu.Unlock()
+				if !current {
+					continue
+				}
+			}
 			switch command.kind {
 			case "snapshot":
 				if command.snapshot != nil {
@@ -246,7 +259,7 @@ func (v *voiceClient) run() {
 					v.state.Busy = true
 					v.state.Message = "正在启用麦克风…"
 					v.notify()
-					if err := v.startPublisher(); err != nil {
+					if err := v.startPublisher(command.device, command.micGeneration); err != nil {
 						v.stopPublisher(true)
 						v.state.Message = err.Error()
 					}
@@ -255,6 +268,7 @@ func (v *voiceClient) run() {
 				}
 			case "mute":
 				v.stopPublisher(true)
+				v.state.Busy = false
 				v.state.Message = "已加入 · 麦克风已关闭"
 				v.notify()
 			case "media-failed":
@@ -514,11 +528,16 @@ func (v *voiceClient) playTrack(ctx context.Context, pc *webrtc.PeerConnection, 
 		}
 	}
 }
-func (v *voiceClient) startPublisher() error {
+func (v *voiceClient) startPublisher(device string, generation uint64) error {
 	ctx, cancel := context.WithCancel(v.ctx)
 	meter := &voiceMeter{ctx: ctx}
 	v.localMeter = meter
 	v.micMu.Lock()
+	if generation != v.micGeneration || ctx.Err() != nil {
+		v.micMu.Unlock()
+		cancel()
+		return context.Canceled
+	}
 	v.micCancel = cancel
 	v.micMu.Unlock()
 	encoder, err := newOpusEncoder()
@@ -531,7 +550,10 @@ func (v *voiceClient) startPublisher() error {
 	captureError := make(chan error, 1)
 	go func() {
 		defer encoder.close()
-		captureError <- v.capture(ctx, func(pcm []int16) error {
+		err := v.capture(ctx, device, func(pcm []int16) error {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
 			meter.observe(pcm, time.Now())
 			packet, err := encoder.encode(pcm)
 			if err != nil {
@@ -543,6 +565,13 @@ func (v *voiceClient) startPublisher() error {
 			}
 			return nil
 		}, func() { close(captureReady) })
+		if err == nil {
+			err = ctx.Err()
+			if err == nil {
+				err = errors.New("麦克风采集已停止，请重新开启")
+			}
+		}
+		captureError <- err
 	}()
 	select {
 	case <-ctx.Done():
@@ -611,6 +640,9 @@ func (v *voiceClient) startPublisher() error {
 		}
 	}
 	if _, err = v.request(ctx, "publisher/ready", map[string]any{"operationId": v.publisherID, "generation": result.Generation, "mutationId": randomToken()}); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	v.state.Microphone = true

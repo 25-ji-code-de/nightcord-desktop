@@ -131,10 +131,17 @@ func freeWave(buffer waveBuffer) {
 		windows.VirtualFree(buffer.address, 0, windows.MEM_RELEASE)
 	}
 }
-func capturePCM(ctx context.Context, consume func([]int16) error, ready func()) error {
+func capturePCM(ctx context.Context, device string, consume func([]int16) error, ready func()) error {
+	deviceID, err := resolveVoiceInput(device, listVoiceInputs)
+	if err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	format := waveFormat{Tag: 1, Channels: 1, Rate: 48000, BytesPerSecond: 96000, BlockAlign: 2, Bits: 16}
 	var handle uintptr
-	if err := waveCall("waveInOpen", uintptr(unsafe.Pointer(&handle)), 0xffffffff, uintptr(unsafe.Pointer(&format)), 0, 0, 0); err != nil {
+	if err := waveCall("waveInOpen", uintptr(unsafe.Pointer(&handle)), deviceID, uintptr(unsafe.Pointer(&format)), 0, 0, 0); err != nil {
 		return err
 	}
 	buffers := make([]waveBuffer, 0, 4)

@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"math"
 	"net/http"
 	"net/http/httptest"
@@ -245,8 +246,17 @@ func TestVoiceLocalPublishReceiveMuteLeave(t *testing.T) {
 		t.Logf("voice state: joined=%v mic=%v busy=%v speaking=%v %s", update.Joined, update.Microphone, update.Busy, update.Speaking, update.Message)
 		updates <- update
 	})
-	v.capture = func(ctx context.Context, consume func([]int16) error, ready func()) error {
+	capturedDevices := make(chan string, 8)
+	v.capture = func(ctx context.Context, device string, consume func([]int16) error, ready func()) error {
 		defer captureStopped.Store(true)
+		capturedDevices <- device
+		if device == "pending" {
+			<-ctx.Done()
+			return nil
+		}
+		if device == "missing" {
+			return errors.New("fixture microphone disconnected")
+		}
 		ready()
 		ticker := time.NewTicker(20 * time.Millisecond)
 		defer ticker.Stop()
@@ -325,7 +335,7 @@ func TestVoiceLocalPublishReceiveMuteLeave(t *testing.T) {
 	waitGain(0)
 	v.volume.Store(100)
 	waitGain(.75)
-	v.microphone(true)
+	v.microphone(true, "usb")
 	waitState(func(u voiceUpdate) bool {
 		return u.Microphone && !u.Busy && slices.Contains(u.Speaking, "remote") && slices.Contains(u.Speaking, "local")
 	})
@@ -348,7 +358,43 @@ func TestVoiceLocalPublishReceiveMuteLeave(t *testing.T) {
 		case <-tick.C:
 		}
 	}
-	v.microphone(false)
+	v.microphone(false, "")
+	waitState(func(u voiceUpdate) bool {
+		return u.Joined && !u.Microphone && !u.Busy && !slices.Contains(u.Speaking, "local")
+	})
+	if got := <-capturedDevices; got != "usb" {
+		t.Fatal("selected microphone not passed to capture", got)
+	}
+	// Change during a permission/device open: cancellation must finish in muted,
+	// non-busy state, and the next explicit unmute uses the new selection.
+	v.microphone(true, "pending")
+	select {
+	case got := <-capturedDevices:
+		if got != "pending" {
+			t.Fatal(got)
+		}
+	case <-ctx.Done():
+		t.Fatal("pending capture not started")
+	}
+	v.microphone(false, "")
+	waitState(func(u voiceUpdate) bool {
+		return u.Joined && !u.Microphone && !u.Busy && u.Message == "已加入 · 麦克风已关闭"
+	})
+	v.microphone(true, "missing")
+	waitState(func(u voiceUpdate) bool {
+		return u.Joined && !u.Microphone && !u.Busy && u.Message == "fixture microphone disconnected"
+	})
+	if got := <-capturedDevices; got != "missing" {
+		t.Fatal("failed device not attempted", got)
+	}
+	v.microphone(true, "headset")
+	waitState(func(u voiceUpdate) bool {
+		return u.Joined && u.Microphone && !u.Busy && slices.Contains(u.Speaking, "local")
+	})
+	if got := <-capturedDevices; got != "headset" {
+		t.Fatal("new device not used", got)
+	}
+	v.microphone(false, "")
 	waitState(func(u voiceUpdate) bool {
 		return u.Joined && !u.Microphone && !u.Busy && !slices.Contains(u.Speaking, "local")
 	})

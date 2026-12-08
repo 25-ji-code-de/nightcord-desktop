@@ -80,6 +80,9 @@ drained:
 	if a.voiceWasOpen && !a.voiceOpen {
 		a.voiceScreen, a.voiceMember, a.voiceMemberFocus = "", "", ""
 		a.voiceRestore = true
+		a.voiceDevices.pending = nil
+		a.voiceDevices.focus = false
+		a.voiceDevices.open = false
 	}
 	a.voiceWasOpen = a.voiceOpen
 	c.After(nextRoomDay(c.Now()))

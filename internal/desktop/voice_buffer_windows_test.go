@@ -8,6 +8,9 @@ import (
 )
 
 func TestWaveNativeBufferLifetime(t *testing.T) {
+	if unsafe.Sizeof(waveInCaps{}) != 80 || unsafe.Offsetof(waveInCaps{}.name) != 8 || unsafe.Offsetof(waveInCaps{}.formats) != 72 {
+		t.Fatal("unexpected WAVEINCAPSW layout")
+	}
 	if unsafe.Sizeof(waveHeader{}) != 48 {
 		t.Fatal("unexpected Windows x64 WAVEHDR layout")
 	}

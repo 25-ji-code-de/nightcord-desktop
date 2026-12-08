@@ -107,7 +107,11 @@ func TestVoiceDeviceBackCancelAndShortWindow(t *testing.T) {
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true})
 	click(t, tt, "打开房间语音面板")
 	click(t, tt, "设备与音量  ›")
-	if a.voiceScreen != "device" || !tt.Focused("返回通话") {
+	entryFocus := "返回通话"
+	if voiceInputSupported() {
+		entryFocus = "选择麦克风"
+	}
+	if a.voiceScreen != "device" || !tt.Focused(entryFocus) {
 		t.Fatal("device focus missing")
 	}
 	tt.Key(0, ui.KeyEscape)

@@ -621,3 +621,7 @@ lite 在 Go 命令增加 `-tags=lite`。网页脚本执行固定 main 实际入�
 `TestLinuxLauncher` 覆盖原生按钮与 320／760／1200px 截图、Gio 实际执行的特殊字符路径与 URL／登录标记、移动后的更新、无效路径、第三方入口与符号链接保护、系统禁用自启、移除与 portal 身份。Gio 用例需要 `/usr/bin/python3` 和 `python3-gi`，缺失时明确跳过；Linux CI 已安装并执行。所有写入限制在测试临时 XDG 目录。
 
 `smoke-linux-package.py --desktop` 额外将真实 AppImage 复制到中文／空格／百分号路径，经 runtime 运行菜单安装／移除并由 Gio 读取；继续核对两种包的普通窗口、320×320 登录入口、免 FUSE 渲染、主程序一致和源码资源变体。`probe-linux-portal.py` 现在检查 Registry 的应用身份，避免只验证快捷键事件而漏掉入口名称错误。
+
+## 第 53 轮：语音输入设备
+
+语音命令沿用上面的 `TestVoice|TestOpus` 与两版专项竞态。`TestVoiceInput*` 覆盖稳定身份／设备重排、失踪不回退、读取失败／迟到结果、窄窗触控、选择器分层 Escape、150ms 中间帧／减少动画和取消旧开启。`TestVoiceLocalPublishReceiveMuteLeave` 在真实本机 WebRTC／Opus 流中验证设备身份传递、等待采集启动时取消、设备失败与重新开启。`capture-voice.mjs` 增加实际 main 四宽度设备页、选择保留、切换静音、待开启取消和设备移除 oracle。平台限制及 API 来源见 [语音说明](voice.md)。

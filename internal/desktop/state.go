@@ -146,6 +146,7 @@ type desktop struct {
 	voiceState                                                  voiceUpdate
 	voiceVolume                                                 int
 	voiceScreen                                                 string
+	voiceDevices                                                voiceDeviceState
 	voiceMember                                                 string
 	voiceMemberFocus                                            string
 	voiceMemberVolumes                                          map[string]int
