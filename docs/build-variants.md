@@ -179,3 +179,6 @@ SHA256 在 `build/SHA256SUMS-round45.txt`，详细构建命令与源提交在 `.
 
 
 第 49 轮 Linux embed／lite deb 与 AppImage 从干净产品提交 `d38418f` 构建，源码与 SHA256 清单随 dist 提供。两版安装包均实跑普通窗口及 320×320 自启入口、离线渲染和免 FUSE 运行；lite 源码不含官方图片 ZIP，可独立构建。体积与验证范围见 PROGRESS 第 49 轮。Windows 两版主程序完成交叉构建，完整 Windows 便携包及实机不在此轮验收范围。
+
+
+第 50 轮从干净 `94cfd1c` 构建两版 Linux deb／AppImage，均包含原生 AppImage 菜单／自启路径与统一 portal 身份。普通入口、320×320 登录入口、特殊字符 AppImage 路径、免 FUSE 渲染通过；lite 源码 ZIP 无官方图片包独立重建通过。两版普通全量各 1,609 pass／11 skip，Linux 桌面专项竞态各 66 pass，均零失败。完整体积、校验和位置和实机边界见 PROGRESS 第 50 轮。

@@ -1,8 +1,8 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 第 50 轮（实现完成，最终验证进行中）
+## 当前状态 · 第 50 轮（已验证）
 
-已 fetch 并快进核对桌面／网页 main；桌面从 `d8c51b4` 继续，独立网页参考 HEAD／FETCH_HEAD 均为干净的 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`。本轮补齐 AppImage 应用菜单、特殊字符路径的菜单／自启和 portal 应用身份。默认 embed／lite 共用原生实现，内置官方图片原字节保留。最终验证／构建／推送在文末追加。
+已 fetch 并快进核对桌面／网页 main；桌面从 `d8c51b4` 继续，独立网页参考 HEAD／FETCH_HEAD 均为干净的 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`。本轮补齐 AppImage 应用菜单、特殊字符路径的菜单／自启和 portal 应用身份。默认 embed／lite 共用原生实现，内置官方图片原字节保留。功能提交 `94cfd1c`；最终验证与产物见文末。
 
 ## 前轮状态 · 第 49 轮（已验证并推送）
 
@@ -1901,3 +1901,30 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 两版首轮全量测试均输出完整包 PASS、无失败，但工具包装进程返回 143，缺少可靠命令退出码；保留为首轮记录，不计作最终通过。改用独立进程记录真实退出码后重新运行。专项竞态两版各 66 pass、0 fail；两版 vet、Windows 交叉构建、官方 3,244 URL／3,240 图片完整校验和包布局测试通过。最终矩阵与产物见后续记录。
 
 保留边界：AppImage 仍依赖宿主 GTK／字体／GL；真实 GNOME／KDE portal 授权、有效前台激活令牌、分数／跨屏 DPI、IME 和 GPU 未因此验收。网页字体自然行框与长 URL 等既有差距继续记录，不宣称全面 1:1。
+
+
+### 第 50 轮最终验证与产物
+
+最终产品代码为 `94cfd1c`，两版安装包 build.json 均核对 source 为此提交、dirty=false；随后只更新验证文档。首轮工具外层 143 的日志保留，不混入最终统计。独立运行器记录完整退出码：
+
+| 验证 | embed | lite |
+| --- | --- | --- |
+| 普通全量 | 1,609 pass／11 skip／0 fail，98.151s | 1,609 pass／11 skip／0 fail，96.023s |
+| Linux 桌面专项竞态 | 66 pass／0 fail，10.725s | 66 pass／0 fail，5.695s |
+| go vet／Windows 主程序交叉构建 | 通过 | 通过 |
+| deb／AppImage 构建与实际入口 smoke | 通过 | 通过 |
+
+最终普通全量命令均 `go test [-tags=lite] -json ./... -count=1 -timeout=35m`，真实退出码 0、每个 run 都有终态；运行器总时长 embed 100.224s／lite 97.882s。11 项跳过沿用可选外部后端、诊断和历史截图条件，Gio 实际启动测试没有跳过。专项竞态覆盖 LinuxLauncher／DesktopIntegration／LinuxTray／LinuxNotice／LinuxCredential／Background／SystemNot，没有重新执行完整全量竞态。
+
+两版原生会话实际验证 X11 与 Weston；lite X11 为 320×540 DIP／200%（640×1080），两版 Wayland 为 760×540 DIP／200%（1520×1080）。托盘图标左／中键、D-Bus 菜单、Watcher 重启、面板消失恢复、通知唤回、Secret Service、自启创建／移除及快捷键均通过；portal 额外带旧自启／URL-handler 环境入口，确认 Registry 使用 nightcord-desktop。Weston 无 seat 的 GTK 警告保留在日志，不作为真实 GPU／IME 验收。
+
+两版包均实际运行普通窗口和 320×320 登录入口、离线截图、免 FUSE runtime；真实 AppImage 在中文／空格／百分号路径添加／移除菜单并由 Gio 读取。lite 源码 ZIP 在独立临时目录无官方 media.zip 重建并渲染通过。两版 Windows 主程序重新从干净功能提交交叉构建，未生成完整 Windows 便携包或执行 Windows 实机。
+
+| 产物 | embed | lite |
+| --- | ---: | ---: |
+| Linux 主程序 | 89,325,831 B | 30,351,623 B |
+| Windows 主程序 | 96,792,576 B | 37,804,032 B |
+| deb | 128,329,022 B | 12,233,090 B |
+| AppImage | 131,783,160 B | 15,460,856 B |
+
+产物在 build／dist；对应源码、许可与 `dist/SHA256SUMS-linux{,-lite}.txt` 随包生成，主程序校验在 `build/SHA256SUMS-round50.txt`。测试逐条终态、命令退出码、源码／体积／哈希核对在 `.qa/round50/`。没有发布 GitHub Release；官方媒体原包未改，联网与生产账户、真实桌面设备的限制保留。
