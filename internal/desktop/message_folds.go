@@ -407,7 +407,7 @@ func (a *desktop) foldedBody(c *ui.Context, id int, text string, render func()) 
 		label = reason + " · 收起"
 	}
 	ui.Column(c.Key(key)).FillWidth().MinWidth(0).Padding(0, 0, 0, 10).BorderWidth(0, 0, 0, 2).BorderColor(alpha(a.theme.Accent, .5)).Children(func() {
-		ui.ButtonBase(c).Label(label).Expanded(open).MinHeight(44).FillWidth().Padding(8, 4).Radius(a.radius(4)).FocusRingColor(a.theme.Accent).OnClick(func() { a.folds.open[key] = !a.folds.open[key] }).Children(func() {
+		ui.ButtonBase(c).Label(label).Expanded(open).MinHeight(44).FillWidth().Padding(8, 4).Justify(ui.Start).AlignItems(ui.Start).Radius(a.radius(4)).FocusRingColor(a.theme.Accent).FocusRingOffset(2).OnClick(func() { a.folds.open[key] = !a.folds.open[key] }).Children(func() {
 			prefix := "▸ "
 			if open {
 				prefix = "▾ "

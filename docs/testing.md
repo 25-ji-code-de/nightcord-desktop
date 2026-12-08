@@ -587,3 +587,10 @@ lite 在 Go 命令增加 `-tags=lite`。网页脚本执行固定 main 实际入�
 
 
 第 48 轮 Linux 通知新增 `TestLinuxNotice*` 私有 D-Bus 回归，纳入 Linux CI 专项竞态。`probe-linux-session.py` 通过 com.canonical.dbusmenu.Event 真正激活菜单，验证通知 desktop-entry、图片、静音、关闭和窗口恢复；`smoke-linux-package.py --desktop` 同时运行普通与登录标记入口。日志、截图和最终退出码汇总在 `.qa/round48/`，测试服务令牌不等于真实桌面授权。两版普通全量各 1,532 pass／11 skip，专项竞态各 53 pass，均零失败；本轮未运行完整全量竞态。
+
+
+## 第 49 轮 Linux 托盘与窄窗口
+
+`TestLinuxTrayDBusLifecycle` 使用真实私有 D-Bus 验证注册、面板掉线、拒绝／重试、Watcher 换 owner、图标激活及菜单完整查询／事件；`TestLinuxTrayPixmapAndSignals` 验证 32／64px、ARGB 顺序与透明度、更新信号；`TestLinuxTrayActivationTokenScope` 覆盖令牌发送方隔离、单次消费、过期与关闭。`TestWindowControlsAcrossRoutesAndDialogs` 覆盖 1200×780、760×780、360×780、320×540、320×320、760×320 的页面与弹层控制。两版共享测试，专项竞态不是完整全量竞态。
+
+`probe-linux.sh` 在真实 GTK X11／Weston 窗口通过导出的 D-Bus 图标／菜单唤回，Watcher 更换连接后再次恢复；设置 `NIGHTCORD_PROBE_WIDTH=320` 验证窄窗，`GDK_SCALE=2` 验证物理尺寸翻倍。`smoke-linux-package.py --desktop` 同时验证宽窗正常启动和 320×320 登录入口、最小尺寸提示及关闭。

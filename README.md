@@ -51,7 +51,7 @@ Linux amd64 已提供 `.deb`／AppImage 构建、托盘、后台、自启、全�
 ./build/nightcord-desktop.exe -demo -panel tasks
 ```
 
-窗口默认为 1200×780，最小 760×540。可用 `-server`、`-room` 指定服务与房间，用 `-palette indigo` / `-palette plum-orchid`、`-square` 调整外观。登录和回调细节见[账号说明](docs/authentication.md)，保存位置见[本地数据](docs/data-storage.md)。
+窗口默认为 1200×780，最小 320×320。可用 `-server`、`-room` 指定服务与房间，用 `-palette indigo` / `-palette plum-orchid`、`-square` 调整外观。登录和回调细节见[账号说明](docs/authentication.md)，保存位置见[本地数据](docs/data-storage.md)。
 
 ## 🔧 从源码构建
 

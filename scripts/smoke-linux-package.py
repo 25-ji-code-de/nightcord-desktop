@@ -23,7 +23,8 @@ if a.window_child:
     with tempfile.TemporaryDirectory(prefix='nightcord-window-') as directory:
         env = dict(os.environ, GDK_BACKEND='x11', XDG_CONFIG_HOME=directory+'/config',
                    XDG_CACHE_HOME=directory+'/cache', XDG_DATA_HOME=directory+'/data')
-        command = [str(a.window_child), '-demo', '-width', '760', '-height', '540']
+        width,height = (320,320) if a.login_child else (760,540)
+        command = [str(a.window_child), '-demo', '-width', str(width), '-height', str(height)]
         if a.login_child: command.append('--mygo-opened-at-login')
         child = subprocess.Popen(command,
                                  env=env, start_new_session=True)
@@ -38,8 +39,11 @@ if a.window_child:
                     properties = subprocess.check_output(['xprop', '-id', window, 'WM_CLASS'], text=True)
                     if 'nightcord-desktop' not in properties.lower():
                         raise SystemExit('wrong package window identity: '+properties)
+                    hints = subprocess.check_output(['xprop', '-id', window, 'WM_NORMAL_HINTS'], text=True)
+                    if 'minimum size: 320 by 320' not in hints:
+                        raise SystemExit('narrow window size hints missing: '+hints)
                     # The native close button, with no WM required in Xvfb.
-                    subprocess.run(['xdotool', 'mousemove', '--window', window, '738', '20', 'click', '1'], check=True)
+                    subprocess.run(['xdotool', 'mousemove', '--window', window, str(width-22), '20', 'click', '1'], check=True)
                     if child.wait(timeout=10) != 0: raise SystemExit('package close failed')
                     print('PASS: real package window, WM_CLASS and native close button; login=', a.login_child)
                     break

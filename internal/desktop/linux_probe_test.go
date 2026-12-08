@@ -34,10 +34,14 @@ func TestMain(m *testing.M) {
 
 func linuxDesktopProbe() error {
 	a := newDesktop()
+	width, _ := strconv.Atoi(os.Getenv("NIGHTCORD_PROBE_WIDTH"))
+	if width == 0 {
+		width = 760
+	}
 	mygo.App.SetName("Nightcord Linux Probe")
 	result := make(chan error, 1)
 	mygo.App.WhenReady(func() {
-		w := mygo.NewWindow(mygo.WindowOptions{Title: "Nightcord Linux Probe", Width: 760, Height: 540, Content: ui.View(a.view)})
+		w := mygo.NewWindow(mygo.WindowOptions{Title: "Nightcord Linux Probe", Width: width, Height: 540, MinWidth: 320, MinHeight: 320, Content: ui.View(a.view)})
 		a.window = w
 		a.setupBackground(w)
 		a.setupDesktopIntegration()
@@ -88,6 +92,28 @@ func linuxDesktopProbe() error {
 				if !linuxProbeWait(w.IsVisible) {
 					failure = fmt.Errorf("D-Bus tray menu did not restore window")
 					return
+				}
+			}
+			if os.Getenv("NIGHTCORD_PROBE_PANEL") == "1" {
+				conn, err := dbus.ConnectSessionBus()
+				if err != nil {
+					failure = err
+					return
+				}
+				defer conn.Close()
+				for _, method := range []string{"Activate", "SecondaryActivate"} {
+					mygo.RunOnMain(func() { a.hideToBackground() })
+					ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+					err := conn.Object("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher").CallWithContext(ctx, "net.de5.nightcord.Probe.ClickIcon", 0, method).Err
+					cancel()
+					if err != nil {
+						failure = err
+						return
+					}
+					if !linuxProbeWait(w.IsVisible) {
+						failure = fmt.Errorf("tray %s did not restore window", method)
+						return
+					}
 				}
 			}
 			if os.Getenv("NIGHTCORD_PROBE_PORTAL") == "1" {
@@ -186,12 +212,12 @@ func linuxDesktopProbe() error {
 			config, err := png.DecodeConfig(bytes.NewReader(screenshot))
 			scale, _ := strconv.Atoi(os.Getenv("GDK_SCALE"))
 			scale = max(1, scale)
-			if err != nil || config.Width != 760*scale || config.Height != 540*scale {
-				failure = fmt.Errorf("capture at scale %d: %dx%d, want %dx%d (%v)", scale, config.Width, config.Height, 760*scale, 540*scale, err)
+			if err != nil || config.Width != width*scale || config.Height != 540*scale {
+				failure = fmt.Errorf("capture at scale %d: %dx%d, want %dx%d (%v)", scale, config.Width, config.Height, width*scale, 540*scale, err)
 				return
 			}
 			if path := os.Getenv("NIGHTCORD_CAPTURE_DIR"); path != "" {
-				err = os.WriteFile(filepath.Join(path, "linux-"+os.Getenv("GDK_BACKEND")+"-"+os.Getenv("GDK_SCALE")+".png"), screenshot, 0600)
+				err = os.WriteFile(filepath.Join(path, fmt.Sprintf("linux-%s-%s-%d.png", os.Getenv("GDK_BACKEND"), os.Getenv("GDK_SCALE"), width)), screenshot, 0600)
 				if err != nil {
 					failure = err
 					return
@@ -234,6 +260,28 @@ func linuxDesktopProbe() error {
 				if failure != nil {
 					return
 				}
+				if err := call("RestartHost"); err != nil {
+					failure = err
+					return
+				}
+				if !linuxProbeWait(func() bool { return w.IsVisible() && !a.background.integration.trayAvailable() }) {
+					failure = fmt.Errorf("watcher restart did not restore window")
+					return
+				}
+				if !linuxProbeWait(a.background.integration.trayAvailable) {
+					failure = fmt.Errorf("watcher restart did not re-register icon")
+					return
+				}
+				mygo.RunOnMain(func() { a.hideToBackground() })
+				if err := call("RestoreWindow"); err != nil {
+					failure = err
+					return
+				}
+				if !linuxProbeWait(w.IsVisible) {
+					failure = fmt.Errorf("new watcher menu did not restore window")
+					return
+				}
+				mygo.RunOnMain(func() { a.hideToBackground() })
 				if err := call("LoseHost"); err != nil {
 					failure = err
 					return

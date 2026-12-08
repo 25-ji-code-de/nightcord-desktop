@@ -9,7 +9,7 @@ import (
 	"github.com/godbus/dbus/v5"
 )
 
-// An AppIndicator handle alone does not mean a panel displays it (notably
+// A watcher alone does not mean a panel displays the icon (notably
 // GNOME without its indicator extension). Never strand a hidden window.
 func trayHostPresent(conn *dbus.Conn) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
@@ -39,7 +39,14 @@ func (a *desktop) setupPlatformIntegration() {
 		a.background.problem = "桌面会话总线不可用，关闭窗口将退出。"
 		return
 	}
-	available = trayHostPresent(conn)
+	tray, nativeTray := a.background.tray.(*linuxTray)
+	check := func() bool {
+		if nativeTray {
+			return tray.refreshHost()
+		}
+		return trayHostPresent(conn)
+	}
+	available = check()
 	if !available {
 		a.background.problem = "桌面未提供托盘区域，关闭窗口将退出。GNOME 可启用 AppIndicator 扩展。"
 	}
@@ -53,7 +60,7 @@ func (a *desktop) setupPlatformIntegration() {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				present := trayHostPresent(conn)
+				present := check()
 				a.post(func() {
 					if ctx.Err() != nil || available == present {
 						return

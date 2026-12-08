@@ -149,6 +149,11 @@ func TestLatestFoldControlsCapture(t *testing.T) {
 			t.Fatal("fold failed to open")
 		}
 		tt.Frame()
+		control, ok := tt.Find("较长的消息 · 收起")
+		title, found := tt.Find("▾ 较长的消息 · 收起")
+		if !ok || !found || title.X > control.X+6 || title.Y > control.Y+10 {
+			t.Fatalf("fold title must start at the main CSS padding: button=%+v text=%+v", control, title)
+		}
 		capturePrivateRound(t, tt, fmt.Sprintf("latest-fold-%d", width))
 		a.shutdown()
 	}

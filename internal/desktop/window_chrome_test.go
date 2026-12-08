@@ -18,9 +18,10 @@ func (w *testWindow) IsMaximized() bool { return w.maximized }
 func (w *testWindow) ToggleMaximize()   { w.toggles++; w.maximized = !w.maximized }
 
 func TestWindowControlsAcrossRoutesAndDialogs(t *testing.T) {
-	for _, width := range []int{1200, 760} {
+	for _, size := range [][2]int{{1200, 780}, {760, 780}, {360, 780}, {320, 540}, {320, 320}, {760, 320}} {
+		width, height := size[0], size[1]
 		for _, route := range []string{"chat", "friends", "dm", "rooms", "room-chat", "search", "inbox", "tasks", "help", "settings", "profile", "voice", "login", "image", "drawer", "stacked"} {
-			t.Run(fmt.Sprintf("%s-%d", route, width), func(t *testing.T) {
+			t.Run(fmt.Sprintf("%s-%dx%d", route, width, height), func(t *testing.T) {
 				a := newDesktop()
 				if route == "dm" || route == "rooms" || route == "room-chat" {
 					a.devFeatures = true
@@ -39,7 +40,7 @@ func TestWindowControlsAcrossRoutesAndDialogs(t *testing.T) {
 				default:
 					a.previewPanel(route)
 				}
-				tt := ui.NewTester(a.view, width, 780)
+				tt := ui.NewTester(a.view, width, height)
 				tt.Frame()
 				for i, label := range []string{"最小化窗口", "最大化窗口", "关闭窗口"} {
 					r, ok := tt.Find(label)

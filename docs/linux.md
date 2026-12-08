@@ -17,10 +17,10 @@ nightcord-desktop -background
 
 lite 包名是 `nightcord-desktop-lite_0.1.0_amd64.deb`。两版安装同一个 `nightcord-desktop` 命令与 desktop ID，互斥安装并复用配置。默认 embed 包内置全部既有官方资源；lite 不包含官方图片包。
 
-AppImage 依赖宿主 GTK 3、GL/EGL、Opus、Ayatana AppIndicator 和 libsecret。它没有打包 glibc、显卡驱动、字体或浏览器，不是任意 Linux 发行版的零依赖静态程序。Ubuntu 可先安装：
+AppImage 依赖宿主 GTK 3、GL/EGL、Opus 和 libsecret。它没有打包 glibc、显卡驱动、字体或浏览器，不是任意 Linux 发行版的零依赖静态程序。Ubuntu 可先安装：
 
 ```sh
-sudo apt install libgtk-3-0t64 libgl1 libegl1 libopus0 libayatana-appindicator3-1 libsecret-1-0 gnome-keyring fonts-noto-cjk fonts-noto-color-emoji
+sudo apt install libgtk-3-0t64 libgl1 libegl1 libopus0 libsecret-1-0 gnome-keyring fonts-noto-cjk fonts-noto-color-emoji
 chmod +x dist/nightcord-desktop-0.1.0-x86_64.AppImage
 ./dist/nightcord-desktop-0.1.0-x86_64.AppImage
 # FUSE 不可用的容器／系统
@@ -31,8 +31,8 @@ chmod +x dist/nightcord-desktop-0.1.0-x86_64.AppImage
 
 ## 桌面行为
 
-- 托盘永久导出“显示主窗口／暂停通知一小时或恢复／退出”。支持 Activate 的宿主可直接显隐，旧 AppIndicator 或 GNOME 的单击行为由面板决定，常驻菜单始终有恢复入口。原生托盘提供 64px 重采样图标与 Go Bold 矢量未读角标，供 200% 面板显示；保留在线／离线／免打扰颜色。
-- 默认关闭窗口即退出。开启后台选项后，只有 `org.kde.StatusNotifierWatcher` 的 `IsStatusNotifierHostRegistered` 为 true 才隐藏；没有托盘扩展的 GNOME 保留安全退出行为。宿主消失后约两秒恢复窗口；Watcher 仍在但面板退出同样会恢复，重连后可再次隐藏。旧 XEmbed-only 面板尚未接入可见性检测，因此采取保守不隐藏策略。
+- 托盘永久导出“显示主窗口／暂停通知一小时或恢复／退出”。Linux 直接导出 StatusNotifierItem：Activate 显隐、中键 SecondaryActivate 显示窗口，面板可渲染 D-Bus 菜单；GNOME 扩展的实际单／双击策略仍由扩展决定。ContextMenu 请求会恢复窗口并显示原生菜单。图标提供 32px／64px ARGB 像素和 Go Bold 矢量未读角标，不写临时 PNG；保留在线／离线／免打扰颜色，不再依赖 libayatana-appindicator。
+- 默认关闭窗口即退出。开启后台选项后，只有托盘成功注册且 `org.kde.StatusNotifierWatcher` 的 `IsStatusNotifierHostRegistered` 为 true 才隐藏；没有托盘扩展的 GNOME 保留安全退出行为。宿主消失后约两秒恢复窗口；Watcher 仍在但面板退出同样会恢复，Watcher 重启会向新 owner 重新注册图标与菜单，重连后可再次隐藏。旧 XEmbed-only 面板尚未接入可见性检测，因此采取保守不隐藏策略。
 - “应用与推送通知”设置提供登录自启与可选 `Ctrl+Shift+Space` 全局唤回。自启由 XDG autostart 管理；系统启动时尝试进托盘，无宿主则显示窗口。用户主动开启后才注册快捷键，退出时注销。X11 使用系统快捷键，Wayland 使用 GlobalShortcuts portal；拒绝／未分配会显示状态，系统更换绑定后显示实际按键；拒绝或未绑定时可直接“重试快捷键授权”，旧授权与按键回调在关闭／重试后失效。
 - 桌面通知经 Freedesktop D-Bus 发送，附启动器身份、64px 图标和中文打开操作，禁止系统额外发声，避免与应用声音偏好冲突。支持服务提供的 Wayland 激活令牌，在 UI 线程同步恢复窗口；服务重启、通知关闭和取消后旧事件不再导航，旧 ID 不用于新服务。内容继续匿名脱敏；关闭、换账号和权限撤销时取消。仅运行并连接时收消息，完全退出后无远程推送。
 - Linux OAuth 凭据以 AES-256-GCM 密文保存在配置旁；随机密钥保存在 Secret Service 的 `net.de5.nightcord.desktop / oauth-file-key-v1`。支持 GNOME Keyring／兼容 Secret Service 的 KWallet 等；缺失或锁定时不退回明文。加密、改密与刷新采用文件锁防止多进程覆盖。
@@ -90,3 +90,18 @@ python3 scripts/smoke-linux-package.py --lite --desktop
 通知按 [Freedesktop 通知协议](https://specifications.freedesktop.org/notification/latest/protocol.html) 的 ActivationToken／ActionInvoked 顺序处理；desktop-entry 和 RGBA 图片遵循[标准 hints](https://specifications.freedesktop.org/notification/latest/hints.html)。私有总线回归覆盖重复操作、伪造来源、错误 ID、取消时排队激活、服务重启与 ID 复用、已关闭通知和缺少服务。系统通知仍使用 main 的匿名文案，用户的通知与声音偏好继续生效。
 
 原生会话探针通过真实 D-Bus 菜单事件恢复托盘窗口，接收带令牌通知后恢复隐藏窗口；令牌是测试数据，实际 GNOME／KDE 的前台激活授权仍需实机。包 smoke 的 `--desktop` 现在同时测试普通启动和系统登录标记入口，验证没有托盘时窗口可见且关闭能退出。详细最终结果见 PROGRESS 第 48 轮。
+
+
+## 第 49 轮：直接托盘协议与真实窄窗
+
+托盘依据 [StatusNotifierItem 协议](https://wiki.freedesktop.org/Specifications/StatusNotifierItem/StatusNotifierItem/) 和 [KDE 接口](https://github.com/KDE/kstatusnotifieritem/blob/master/src/org.kde.StatusNotifierItem.xml) 实现。Wayland 的 ProvideXdgActivationToken 按 D-Bus 发送方绑定，五秒过期，只用于下一次操作；派发时在 UI 线程设置并清除，退出后排队动作失效。旧桌面没有令牌时仍显示窗口，前台焦点是否获准由 compositor 决定。高 DPI 图标走内存像素，无临时文件累积或图标主题覆盖。
+
+真实窗口与命令行／截图最小尺寸从 760×540 改为 320×320，开放既有网页窄屏布局。默认仍为 1200×780；已核对 320／360／760／1200 宽与 320 高时各页面／弹层的窗口控制。X11 320×540 DIP、200% 截图为 640×1080；Wayland 760×540 DIP、200% 为 1520×1080。未更改字体后备和自然行框策略。
+
+探针新增真实 D-Bus 图标左／中键、32／64px 图像、Watcher 换 owner 后重新注册及新菜单恢复。deb／AppImage 登录入口以 320×320 启动并核查 WM_NORMAL_HINTS 和关闭按钮。依赖清单已去掉 AppIndicator 库；GNOME 显示托盘仍需要兼容扩展。
+
+```sh
+NIGHTCORD_PROBE_WIDTH=320 GDK_SCALE=2 scripts/probe-linux.sh .qa/linux.test x11
+```
+
+无 Watcher／有 Watcher 无面板、X11、Weston 和 portal 均为隔离会话。没有有效 compositor 激活令牌、真实 GNOME／KDE 面板、真实输入 seat／IME、分数及跨屏 DPI 或 GPU 验收；这些限制与字体自然度量差距继续保留。

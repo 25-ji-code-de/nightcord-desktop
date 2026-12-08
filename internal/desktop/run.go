@@ -19,8 +19,8 @@ func Run() {
 	palette := flag.String("palette", "gray-purple", "palette: gray (gray-purple) indigo or plum-orchid")
 	square := flag.Bool("square", false, "disable rounded corners")
 	classic := flag.Bool("classic-members", false, "use the classic member list")
-	width := flag.Int("width", 1200, "window or snapshot width (minimum 760)")
-	height := flag.Int("height", 780, "window or snapshot height (minimum 540)")
+	width := flag.Int("width", 1200, "window or snapshot width (minimum 320)")
+	height := flag.Int("height", 780, "window or snapshot height (minimum 320)")
 	dataPath := flag.String("data", "", "local state file (default: user config directory)")
 	background := flag.Bool("background", false, "start in the tray when available")
 	demo := flag.Bool("demo", false, "start with offline fixture data for visual review")
@@ -29,8 +29,8 @@ func Run() {
 	oauthClient := flag.String("oauth-client", defaultOAuthClient, "registered SEKAI Pass OAuth client")
 	oauthRedirect := flag.String("oauth-redirect", defaultOAuthRedirect, "registered native application callback URI (must match exactly)")
 	flag.Parse()
-	if *width < 760 || *height < 540 {
-		log.Fatal("minimum window/snapshot size is 760x540")
+	if *width < 320 || *height < 320 {
+		log.Fatal("minimum window/snapshot size is 320x320")
 	}
 	a := newDesktop()
 	mygo.App.SetName("Nightcord Desktop")
@@ -96,7 +96,7 @@ func Run() {
 	mygo.App.WhenReady(func() {
 		window := mygo.NewWindow(mygo.WindowOptions{
 			Title: "Nightcord", Width: *width, Height: *height,
-			MinWidth: 760, MinHeight: 540,
+			MinWidth: 320, MinHeight: 320,
 			UseContentSize: true,
 			TitleBarStyle:  mygo.TitleBarHidden, HideWindowButtons: true,
 			TitleBarHeight:  headerHeight,

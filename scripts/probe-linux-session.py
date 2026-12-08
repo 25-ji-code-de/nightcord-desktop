@@ -43,17 +43,41 @@ class Notifications(dbus.service.Object):
 class Watcher(dbus.service.Object):
     present = True
     restore_menu = None
+    item_proxy = None
+    replacement = None
     @dbus.service.method('net.de5.nightcord.Probe', in_signature='', out_signature='')
     def RestoreWindow(self):
         if self.restore_menu is None:
-            raise dbus.exceptions.DBusException('menu not ready')
+            GLib.timeout_add(50, lambda: (self.RestoreWindow(), False)[1])
+            return
         proxy, item = self.restore_menu
         proxy.Event(dbus.Int32(item), 'clicked', dbus.Int32(0, variant_level=1), dbus.UInt32(0),
                     dbus_interface='com.canonical.dbusmenu',
                     reply_handler=lambda: received.append('menu-click'),
                     error_handler=lambda e: errors.append(str(e)))
+    @dbus.service.method('net.de5.nightcord.Probe', in_signature='s', out_signature='')
+    def ClickIcon(self, method):
+        if method not in ['Activate', 'SecondaryActivate'] or self.item_proxy is None:
+            raise dbus.exceptions.DBusException('invalid icon operation')
+        def activate():
+            self.item_proxy.get_dbus_method(str(method), 'org.kde.StatusNotifierItem')(
+                dbus.Int32(0), dbus.Int32(0), reply_handler=lambda: received.append(str(method)),
+                error_handler=lambda e: errors.append(str(e)))
+        self.item_proxy.ProvideXdgActivationToken('tray-fixture-token', dbus_interface='org.kde.StatusNotifierItem',
+            reply_handler=activate, error_handler=lambda e: errors.append(str(e)))
     @dbus.service.method('net.de5.nightcord.Probe', in_signature='', out_signature='')
-    def LoseHost(self): bus.release_name('org.kde.StatusNotifierWatcher')
+    def RestartHost(self):
+        bus.release_name('org.kde.StatusNotifierWatcher')
+        def restart():
+            connection = dbus.SessionBus(private=True)
+            name = dbus.service.BusName('org.kde.StatusNotifierWatcher', connection)
+            watcher = Watcher(connection, '/StatusNotifierWatcher')
+            self.replacement = (connection, name, watcher)
+            received.append('watcher-restart')
+            return False
+        GLib.timeout_add(3000, restart)
+    @dbus.service.method('net.de5.nightcord.Probe', in_signature='', out_signature='')
+    def LoseHost(self): self.connection.release_name('org.kde.StatusNotifierWatcher')
     @dbus.service.method('net.de5.nightcord.Probe', in_signature='b', out_signature='')
     def SetHost(self, present): self.present = bool(present)
     @dbus.service.method('org.kde.StatusNotifierWatcher', in_signature='s', out_signature='', sender_keyword='sender')
@@ -62,6 +86,14 @@ class Watcher(dbus.service.Object):
         destination, path = (sender, service) if service.startswith('/') else (service, '/StatusNotifierItem')
         def inspect():
             proxy = bus.get_object(destination, path, introspect=False)
+            self.item_proxy = proxy
+            def icon_ready(properties):
+                sizes = [(int(p[0]), int(p[1]), len(p[2])) for p in properties['IconPixmap']]
+                if sizes != [(32,32,4096),(64,64,16384)] or properties['ItemIsMenu'] or properties['IconName']:
+                    errors.append('Tray icon/activation properties incorrect: '+repr(sizes))
+                else: received.append('pixmaps')
+            proxy.GetAll('org.kde.StatusNotifierItem', dbus_interface='org.freedesktop.DBus.Properties',
+                         reply_handler=icon_ready, error_handler=lambda e: errors.append(str(e)))
             def menu_ready(menu):
                 menu_proxy = bus.get_object(destination, str(menu), introspect=False)
                 def layout_ready(revision, layout):
@@ -115,7 +147,10 @@ with tempfile.TemporaryDirectory(prefix='nightcord-probe-') as tmp:
     if code: errors.append('native process exit '+str(code))
     for expected in (['notification','closed'] if args.no_panel else ['tray','menu','notification','closed']):
         if expected not in received: errors.append('missing '+expected)
-    if not args.no_panel and not args.watcher_only and 'menu-click' not in received: errors.append('missing D-Bus menu click')
+    if not args.no_panel and not args.watcher_only:
+        for expected in ['menu-click','pixmaps','Activate','SecondaryActivate','watcher-restart']:
+            if expected not in received: errors.append('missing '+expected)
+        if received.count('tray') < 2: errors.append('tray did not re-register')
     if list(Path(tmp).glob('autostart/*.desktop')): errors.append('autostart entry leaked')
 if portal_enabled:
     for expected in ['portal-register', 'portal-denied', 'portal-bound', 'portal-rebind', 'portal-activate', 'portal-close']:

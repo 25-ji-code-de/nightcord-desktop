@@ -1,6 +1,11 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 2026-12-09 · 第 48 轮（Linux 通知激活与入口验证，已推送）
+## 当前状态 · 第 49 轮（原生 Linux 托盘与真实窄窗）
+
+已 fetch 并快进对齐桌面及网页 main。网页仍为干净的 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，桌面从 `0a9d739` 继续。Linux 托盘改为直接 StatusNotifierItem／D-Bus 菜单与内存高 DPI 图标，补齐点击、激活令牌及 Watcher 重注册；真实窗口开放 320×320。最终验证、构建与推送见文末。
+
+
+## 前轮状态 · 2026-12-09 · 第 48 轮（Linux 通知激活与入口验证，已推送）
 
 已重新 fetch 两个 main：网页独立参考 HEAD／FETCH_HEAD 仍为干净的 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，桌面从同步的 `1415a4c` 继续。新增 Linux 原生通知适配，补齐 Wayland 激活令牌、应用身份、服务重启隔离及取消清理；托盘恢复改用真实 D-Bus 菜单事件验证。最终构建、提交与推送见文末。日期按 Asia/Shanghai，工具日志 UTC 仍为 12-08。
 
@@ -1834,3 +1839,23 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 ### 第 48 轮推送收尾
 
 功能 `edea16d` 与验证文档 `64ba19b` 已成功推送到 GitHub main，push 返回 `1415a4c..64ba19b main -> main`，本地 origin/main 已同步。最初推送发生 TLS 中断及超时，使用 HTTP/1.1 重试成功；之前失败未计作成功。本段只记录最终推送，不改变已验证代码或包内来源。未发布 GitHub Release。
+
+
+## 第 49 轮 · 原生 Linux 托盘与真实窄窗
+
+### 实现与来源
+
+- 拉取两个 main 并 ff-only 对齐；网页参考 HEAD／FETCH_HEAD 仍为 `21b13ec` 且干净。重新运行实际 main 长消息展开与历史入口三宽度截图，与原生同夹具检查，字体自然行框和窗口控制区别继续保留。
+- 审查 MyGo Linux AppIndicator 路径发现激活支持取决于系统库版本，每次更新图标还会写新的临时 PNG。Linux 改为 Go 直接导出 StatusNotifierItem／D-Bus 菜单；Windows 仍用原 MyGo 托盘。Activate 显隐，中键显示窗口，三项恢复／暂停／退出菜单支持查询和分组事件；ContextMenu 恢复主窗口并显示原生菜单。
+- 图标提供 32／64px ARGB 内存数据和变化信号，不依赖图标主题／临时文件；保留原图、状态颜色及 Go Bold 未读角标。KDE 的 ProvideXdgActivationToken 按发送方隔离、五秒过期、单次使用，在 UI 线程设置／清除；退出后排队点击失效。
+- 只有注册成功且面板存在才允许隐藏；注册失败可重试，Watcher 更换 owner 后重新注册。约两秒检测面板消失并恢复窗口。deb／AppImage 不再要求 libayatana-appindicator，GNOME 仍需托盘宿主扩展，XEmbed-only 面板保持保守不隐藏。
+- 三宽度截图发现长消息标题错误居中；按 main 的 text-align:left／8px 4px padding 改为左上对齐并补焦点环 2px 外偏移，实际展开／选区／焦点回归通过。
+- 真实窗口和命令行／截图最小尺寸改为 320×320，开放既有网页响应式布局；默认尺寸不变。各页面、弹层和矮窗控制、草稿保留与实际高 DPI 窄窗通过验证。没有新增产品 HTML／JS／WebView 或依赖，官方图片原字节、默认 embed 和 lite 保留。
+
+### 验证
+
+- 两版普通全量各 **1,599 pass／11 skip／0 fail**，1,610 个启动用例均有结束事件，退出码 0；embed 85.612s、lite 80.196s。两版桌面／托盘／通知／后台专项竞态各 **26 pass／0 skip／0 fail**，退出码 0，无竞态；不是完整全量竞态。日志与计数在 `.qa/round49/verified-results.json`。
+- 两版 vet、模块校验、556 文件源码检查、包布局测试和官方媒体完整哈希检查通过，官方 3,244 URL／3,240 张原图字节未变。Windows 两版交叉构建及最终包／实际会话结果在下方补充。
+- X11 及 200% Wayland portal 探针通过实际 D-Bus 菜单与图标激活、通知恢复、自启创建／删除、全局快捷键、Secret Service 与 Watcher 重注册。200% X11 窄窗截图为 640×1080，200% Wayland 为 1520×1080，已实际查看。首次重启探针在新宿主尚未取完菜单时立即点击，夹具报 menu not ready；修正为等待导出菜单后重跑通过，首次失败不计通过。
+- 新增私有总线回归覆盖注册拒绝／重试、菜单协议、像素字节／透明度、更新信号、令牌隔离／过期／单次消费以及关闭后排队动作。真实 main 长消息三宽度及原生软件截图已检查。
+- Weston 无 seat 的 GDK 警告仍保留；真实 GNOME／KDE 面板及其点击策略、有效 compositor 激活令牌、真实 GPU、分数／跨屏 DPI、IME、Windows／音频设备与生产账户没有新增验收。字体自然行高／长 URL、完全退出后推送及其他路线图项仍未完成，不宣称全面 1:1。

@@ -192,15 +192,11 @@ func (a *desktop) updateTray() {
 	b.tray.SetToolTip("Nightcord · " + sig)
 }
 func (a *desktop) setupBackground(window *mygo.Window) {
-	tray, err := mygo.NewTray(mygo.TrayOptions{ID: "nightcord-main", Icon: applicationIcon, ToolTip: "Nightcord"})
+	tray, err := a.newPlatformTray()
 	if err != nil {
 		a.background.problem = "系统托盘不可用，关闭窗口将退出。"
 	} else {
 		a.background.tray = tray
-		tray.OnClick(a.trayToggle)
-		// Linux exports this menu over D-Bus; PopUpMenu is a no-op there.
-		// Keep it installed for panel-owned left/right click handling.
-		tray.SetMenu(a.backgroundMenu())
 	}
 	window.OnClose(func(e *mygo.CloseEvent) {
 		if a.interceptWindowClose() {
