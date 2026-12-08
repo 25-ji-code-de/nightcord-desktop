@@ -185,3 +185,6 @@ SHA256 在 `build/SHA256SUMS-round45.txt`，详细构建命令与源提交在 `.
 
 
 第 51 轮 `8c6e3f7` 的两版 Windows 主程序和 Linux deb／AppImage 已重新构建，包内 source 对应此提交、dirty=false；两版安装入口 smoke 和 lite 独立源码重建通过。默认版继续保留 3,244 URL／3,240 张官方原图，lite 编译时排除原图 ZIP。体积、SHA256 与完整验证范围见 PROGRESS 第 51 轮；未发布 GitHub Release。
+
+
+第 52 轮 `2e3a9d1` 的两版 Linux deb／AppImage 与 Windows 主程序已重建；原生成员音量和 200% 总输出共用相同实现。Linux 包 source 对应此提交、dirty=false，实际包入口／免 FUSE／窄窗登录入口验证及 lite 无官方图片包的独立源码重建通过。默认资源仍为 3,244 URL／3,240 原图，官方 ZIP 原字节保留。产物在 build／dist，体积及校验和见 PROGRESS 第 52 轮；Windows 完整便携 ZIP 与实体音频未新增验收。

@@ -1,6 +1,6 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 第 52 轮（实现完成，验证中）
+## 当前状态 · 第 52 轮（已验证）
 
 已 fetch 并快进核对桌面 main `1553ade`；独立网页参考 HEAD／FETCH_HEAD 为干净的 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`。本轮补齐原生语音成员独立音量、0–200% 总输出及安全 PCM 增益，默认 embed／lite 共用实现；最终验证与产物见文末第 52 轮。
 
@@ -2006,3 +2006,29 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 真实 main 浏览器四宽度（320／360／760／1200）验证键盘步长／端点、成员切换、返回焦点、成员离开及原值恢复，新增八张成员音量截图；原生同尺寸截图已查看。壳体尺寸一致，字体／自然行高导致滑块纵向约 5 DIP 差异，网页阴影、顶部窗口控件、夹具成员排列仍有不同，不宣称整窗像素一致。
 
 新增原生控件回归覆盖成员隔离、320×320 触控／滚动、断开焦点、减少动画与淡入中间态；本机真实 Pion WebRTC／Opus 往返在持续收包期间检查 1／0.5／0／1.5／0.75 增益，PCM 样本验证饱和与静音，竞态覆盖 UI／播放并发。Linux 音频硬件仍未接入；Windows 实体设备、听感、系统输入法／DPI 和生产语音未验收。最终全量、构建与推送结果将在下方记录。
+
+
+### 第 52 轮最终验证与产物
+
+最终产品提交为 `2e3a9d1`。代码复核追加成员离开时保留总音量按钮焦点；此前首轮完整测试通过但不代替最终结果。以下均从最终提交重新运行，有完整退出码 0，每个运行测试都有终态：
+
+| 验证 | embed | lite |
+| --- | --- | --- |
+| 普通全量 | 1,823 pass／11 skip／0 fail，114.143s | 1,823 pass／11 skip／0 fail，102.481s |
+| 语音／Opus／后台／通知专项竞态 | 66 pass／0 fail，31.135s | 66 pass／0 fail，20.918s |
+| go vet／Windows 主程序交叉构建 | 通过 | 通过 |
+| Linux deb／AppImage 构建及实际入口 smoke | 通过 | 通过 |
+
+全量命令为 `go test [-tags=lite] -json ./... -count=1 -timeout=35m`；11 项跳过沿用可选外部后端和诊断条件。专项竞态为 `-race -run 'TestVoice|TestOpus|TestBackground|TestSystemNot'`，没有执行完整全量竞态。模块校验、563 文件源码检查、包布局检查和官方 3,244 URL／3,240 原图哈希校验通过，原始官方资源包字节未改。
+
+两版 Linux 包内 build.json 均为 `2e3a9d1`、dirty=false，源码 ZIP 中音量及 Windows PCM 源码与提交逐字节一致；实际运行普通窗口及 320×320 登录入口，核对应用身份与最小尺寸、点击原生关闭按钮。离线截图、AppImage 免 FUSE、特殊字符路径菜单安装／移除通过。lite 源码在独立临时目录、没有 Git 元数据或官方 media.zip 的条件下重建与离线渲染通过。两版 Windows 主程序交叉构建通过，未生成含 Opus DLL 的完整 Windows 便携 ZIP，也未进行 Windows 实体音频验收。
+
+| 产物 | embed | lite |
+| --- | ---: | ---: |
+| Linux 主程序 | 89,358,599 B | 30,380,295 B |
+| Windows 主程序 | 96,834,048 B | 37,849,088 B |
+| deb | 128,402,226 B | 12,271,176 B |
+| AppImage | 131,824,120 B | 15,514,104 B |
+| 对应源码 ZIP | 60,195,389 B | 2,143,253 B |
+
+产物在 build／dist，校验和在 `build/SHA256SUMS-round52.txt` 与 `dist/SHA256SUMS-linux{,-lite}.txt`。`.qa/round52/verified-results.json` 与 `build-results.json` 保存完整命令、真实退出码和来源／哈希；`comparison.html` 汇总 36 组截图（其中八组为本轮新增成员页）。收尾 fetch 再次确认网页 HEAD／FETCH_HEAD 均为干净 `21b13ec`。此后仅补验证文档，不改变已验证产品；未发布 GitHub Release。
