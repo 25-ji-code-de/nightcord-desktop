@@ -1,8 +1,8 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 第 58 轮（验证中）
+## 当前状态 · 第 58 轮（已验证并推送）
 
-已 fetch 并核对桌面 main `6b00431` 与网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，独立参考干净。本轮补齐原生附件波形、音乐频谱与 RMS 指示；两版共用实现，最终验证和产物记录见文末。
+已 fetch 并核对桌面 main `6b00431` 与网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，独立参考干净。本轮补齐原生附件波形、音乐频谱与 RMS 指示；两版共用实现。功能 `1447963` 与测试时限修正 `7724c5c` 已推送，全量、专项竞态及双版本产物验证通过，详见文末。
 
 ## 前轮状态 · 第 57 轮（已验证并推送）
 
@@ -2305,3 +2305,33 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 
 
 收尾全量发现既有 Linux 空闲输出测试一次超时：两种采样率的播放／波形／音量／定位均通过，但七秒墙钟内输出未关闭。读取固定 MyGo `audio/output.go` 确认空闲计时累计提交的 PCM 时长，设备或调度阻塞会延长墙钟；将测试界限调整为有界十五秒并记录实际关闭耗时，仍要求进程退出前输出消失。产品输出策略不变。中断运行和失败日志保留，不计为最终通过；随后重跑矩阵。
+
+
+### 第 58 轮最终验证与产物
+
+最终源码提交 `7724c5c`（功能 `1447963`，随后只修正测试时限与说明）。以下最终两版矩阵均从修正后源码运行，命令退出码均为 0，每个启动用例都有终态，无失败和数据竞态。中断记录及第一次全量的空闲超时不计入通过。
+
+| 验证 | embed | lite |
+| --- | --- | --- |
+| 普通全量 | 1,898 pass／11 skip／0 fail，111.028s | 1,898 pass／11 skip／0 fail，105.443s |
+| 音频／后台／通知专项竞态 | 79 pass／0 skip／0 fail，31.429s | 79 pass／0 skip／0 fail，33.669s |
+| Linux／Windows go vet、Windows 主程序／测试程序交叉构建 | 通过 | 通过 |
+| Linux deb／AppImage 构建与实际入口 smoke | 通过 | 通过 |
+
+普通全量命令 `go test [-tags=lite] -json ./... -count=1 -timeout=35m`；专项竞态命令 `go test [-tags=lite] -race -json ./internal/desktop -run 'TestLinuxAttachment|TestAudio|TestBackground|TestSystemNot' -count=1 -timeout=5m`，没有执行完整全量竞态。全量命令总耗时 118.526／111.405s，专项竞态总耗时 45.485／44.916s；并行测试不用于版本性能比较。11 项跳过沿用可选后端及诊断条件，实际 Linux 音频测试全部执行。最终空闲输出正常约五秒关闭。
+
+六组离线浏览器参考可逐字节重新生成；14 张原生截图（10 张实际聊天布局、4 张测量信号卡片）在默认／lite 中逐字节一致。生成 10 组实际 main 布局对照，人工查看 760px 普通卡片和 320px 测量频谱；原生播放像素变化、减少动画及暂停稳定性断言通过。不把软件截图当作设备帧率或全面像素一致证明。
+
+模块、581 文件源码集合、包布局、官方 3,244 URL／3,240 原图哈希校验通过。两版 Linux 包 build.json 均为 `7724c5c`、dirty=false；音频实现、测试、浏览器参考及生成脚本在源码 ZIP 中与提交逐字节一致，官方 ZIP 字节不变。实际普通／320×320 登录窗口、身份／最小尺寸／关闭、AppImage 免 FUSE 及特殊路径菜单安装／移除通过；lite 源码 ZIP 在无 Git、无官方媒体 ZIP 的临时目录重建和离线渲染通过。
+
+| 产物 | embed | lite |
+| --- | ---: | ---: |
+| Linux 主程序 | 89,555,207 B | 30,576,903 B |
+| Windows 主程序 | 96,939,008 B | 37,951,488 B |
+| deb | 128,521,684 B | 12,413,426 B |
+| AppImage | 131,971,576 B | 15,669,752 B |
+| 对应源码 ZIP | 60,255,951 B | 2,203,815 B |
+
+产物位于 build／dist，SHA256 为 `build/SHA256SUMS-round58.txt` 与 `dist/SHA256SUMS-linux{,-lite}.txt`。`.qa/round58/verified-results.json`／`build-results.json` 保存完整结果、来源和哈希；原始中断／失败与修正前矩阵在 `before-idle-bound` 中保留。Windows 为交叉构建主程序，未生成含 Opus DLL 的完整便携 ZIP；未发布 GitHub Release，未执行远程 CI 或实体设备验收。Canvas 余辉、平台字体／GPU、显示重采样／相位、流播及其余功能差距继续见路线图。
+
+代码与测试修正已成功推送 GitHub main（`6b00431..7724c5c main -> main`）。本段验证记录随后独立提交推送，不改变已验证产品或产物。

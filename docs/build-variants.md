@@ -197,3 +197,6 @@ SHA256 在 `build/SHA256SUMS-round45.txt`，详细构建命令与源提交在 `.
 
 
 第 57 轮产品 `6d82273` 的 embed／lite 共用 Linux 原生音频附件；默认仍内置 3,244 URL／3,240 原图，lite 排除官方媒体 ZIP。两版 Linux deb／AppImage、源码 ZIP 和 Windows 主程序已从干净提交构建；实际包入口及 lite 无 Git／无官方图片包的独立重建通过。两版全量各 1,880 pass／11 skip／0 fail，专项竞态各 145 pass。体积与 SHA256 见 PROGRESS 第 57 轮和 build／dist；不是 Windows 完整便携包或实体音频验收。
+
+
+第 58 轮原生 PCM 波形／频谱共用实现，最终构建来源为干净 `7724c5c`：Linux embed／lite 主程序为 89,555,207／30,576,903 B，Windows 为 96,939,008／37,951,488 B。两版 deb、AppImage 和源码 ZIP 已生成并核对来源，lite 源码脱离仓库及官方 media.zip 后重建／渲染通过；校验和为 `build/SHA256SUMS-round58.txt`。两版全量各 1,898 pass／11 skip、专项竞态各 79 pass；完整验证边界见 PROGRESS 第 58 轮。
