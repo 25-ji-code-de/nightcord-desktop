@@ -487,47 +487,34 @@ func (v *voiceClient) playTrack(ctx context.Context, pc *webrtc.PeerConnection, 
 	if meter != nil {
 		defer meter.last.Store(0)
 	}
-	decoder, err := newOpusDecoder()
-	if err != nil {
-		v.enqueue(voiceCommand{kind: "playback-failed", peer: pc, err: err})
-		return
-	}
-	defer decoder.close()
-	packets := make(chan []int16, 8)
+	packets := make(chan []int16, 2)
 	playbackCtx, cancel := context.WithCancel(ctx)
-	defer cancel()
+	finished := make(chan struct{})
+	defer func() { cancel(); <-finished }()
 	go func() {
+		defer close(finished)
+		defer cancel()
 		if err := v.playback(playbackCtx, packets, func() float64 {
 			if playbackCtx.Err() != nil {
 				return 0
 			}
 			return v.playbackVolume(memberID)
-		}); err != nil {
-			if ctx.Err() == nil {
-				v.enqueue(voiceCommand{kind: "playback-failed", peer: pc, err: err})
-			}
-			cancel()
+		}); err != nil && ctx.Err() == nil {
+			v.enqueue(voiceCommand{kind: "playback-failed", peer: pc, err: err})
 		}
 	}()
-	for {
+	err := receiveVoiceAudio(playbackCtx, func() (voicePacket, error) {
 		packet, _, err := track.ReadRTP()
 		if err != nil {
-			return
+			return voicePacket{}, err
 		}
-		if playbackCtx.Err() != nil {
-			return
-		}
-		pcm, err := decoder.decode(packet.Payload)
-		if err != nil {
-			continue
-		}
-		meter.observe(pcm, time.Now())
-		select {
-		case packets <- pcm:
-		default:
-		}
+		return voicePacket{sequence: packet.SequenceNumber, timestamp: packet.Timestamp, payload: packet.Payload}, nil
+	}, func() { _ = track.SetReadDeadline(time.Now()) }, packets, meter)
+	if err != nil && playbackCtx.Err() == nil {
+		v.enqueue(voiceCommand{kind: "playback-failed", peer: pc, err: err})
 	}
 }
+
 func (v *voiceClient) startPublisher(device string, generation uint64) error {
 	ctx, cancel := context.WithCancel(v.ctx)
 	meter := &voiceMeter{ctx: ctx}

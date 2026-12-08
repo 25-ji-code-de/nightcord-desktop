@@ -63,6 +63,32 @@ func (d *opusDecoder) decode(packet []byte) ([]int16, error) {
 	}
 	return out[:int(n)*2], nil
 }
+
+// RFC 7587 uses a 48 kHz RTP clock for every Opus mode. Ask libopus for
+// duration before queueing; malformed TOCs must not move the playout clock.
+func opusPacketSamples(packet []byte) int {
+	if len(packet) == 0 || len(packet) > 8192 {
+		return 0
+	}
+	n := int(opusAPI.packetSamples(&packet[0], int32(len(packet)), 48000))
+	runtime.KeepAlive(packet)
+	if n < 120 || n > 5760 || n%120 != 0 {
+		return 0
+	}
+	return n
+}
+
+func (d *opusDecoder) conceal(samples int) ([]int16, error) {
+	if samples < 120 || samples > 5760 || samples%120 != 0 {
+		return nil, errors.New("无效的丢包补偿时长")
+	}
+	out := make([]int16, samples*2)
+	n := opusAPI.decode(d.handle, nil, 0, &out[0], int32(samples), 0)
+	if n < 0 {
+		return nil, fmt.Errorf("Opus 丢包补偿：%d", n)
+	}
+	return out[:int(n)*2], nil
+}
 func (d *opusDecoder) close() {
 	if d.handle != 0 {
 		opusAPI.decoderDestroy(d.handle)

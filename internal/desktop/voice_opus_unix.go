@@ -20,6 +20,7 @@ var opusAPI struct {
 	decoderCreate  func(int32, int32, *int32) uintptr
 	decoderDestroy func(uintptr)
 	decode         func(uintptr, *byte, int32, *int16, int32, int32) int32
+	packetSamples  func(*byte, int32, int32) int32
 }
 
 func loadOpus() error {
@@ -38,7 +39,7 @@ func loadOpus() error {
 			target any
 		}{
 			{"opus_encoder_create", &opusAPI.encoderCreate}, {"opus_encoder_destroy", &opusAPI.encoderDestroy}, {"opus_encode", &opusAPI.encode},
-			{"opus_decoder_create", &opusAPI.decoderCreate}, {"opus_decoder_destroy", &opusAPI.decoderDestroy}, {"opus_decode", &opusAPI.decode},
+			{"opus_decoder_create", &opusAPI.decoderCreate}, {"opus_decoder_destroy", &opusAPI.decoderDestroy}, {"opus_decode", &opusAPI.decode}, {"opus_packet_get_nb_samples", &opusAPI.packetSamples},
 		} {
 			address, err := purego.Dlsym(library, binding.name)
 			if err != nil {

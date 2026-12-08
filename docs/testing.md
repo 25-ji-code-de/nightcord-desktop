@@ -26,6 +26,15 @@ go test ./internal/desktop -run '^$' -bench '^BenchmarkFoldLongHistory$' -bencht
 
 两种构建运行相同测试，轻量版加 `-tags=lite`；可用 `-race` 验证既有折叠焦点、历史补页和长度校验路径。性能样本只说明本机夹具，缓存有明确数据预算，不能外推所有历史规模或平台帧率。第 51 轮的完整命令、退出码与样本结果在 PROGRESS。
 
+## 语音接收连续性（第 54 轮）
+
+```sh
+go test ./internal/desktop -run 'TestVoiceJitter|TestVoiceReceive|TestVoiceRemoteTrack|TestOpus' -count=1
+go test -race ./internal/desktop -run 'TestVoice|TestOpus|TestBackground|TestSystemNot' -count=1
+```
+
+lite 添加 `-tags=lite`。确定性时钟覆盖乱序／重复／迟到、两种 RTP 回绕、不同帧长、连续丢包、长静默与暂停恢复。真实 libopus 检查 PCM 输出；本机 Pion 连接在保持对端在线、没有后续 RTP 时验证输出失败释放读取。完整本地通话测试继续覆盖音量、设备选择、静音、说话状态与离开，不使用实际麦克风或扬声器。
+
 ## 语音成员音量（第 52 轮）
 
 ```sh
