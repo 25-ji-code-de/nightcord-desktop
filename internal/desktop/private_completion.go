@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/netimage"
 )
 
 // Completion belongs to the draft, including its dismissed token. Changing
@@ -201,7 +200,7 @@ func (a *desktop) privateCompletionPanel(c *ui.Context, d *dmDraft, focused, wit
 					} else if o.emoji != nil {
 						a.emojiImage(c, o.emoji, 28)
 					} else {
-						netimage.Image(c, o.sticker.url, netimage.Options{MaxSide: 128, Fit: ui.Contain}).Size(28, 28)
+						a.mediaThumbnail(c, o.sticker.url, nil, 28, "[贴纸]")
 					}
 					ui.Text(c, o.label).FontSize(13).SingleLine().Grow(1).MinWidth(0)
 					ui.Text(c, o.detail).FontSize(11).SingleLine().MaxWidth(110).TextColor(a.theme.TextMuted)

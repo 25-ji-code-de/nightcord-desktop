@@ -25,6 +25,7 @@ func (a *desktop) shutdown() {
 	}
 	a.stopOnce.Do(func() {
 		a.background.quitting = true
+		a.closeDesktopIntegration()
 		if a.localMedia.cancel != nil {
 			a.localMedia.cancel()
 		}

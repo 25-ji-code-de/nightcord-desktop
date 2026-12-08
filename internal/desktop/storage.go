@@ -40,6 +40,7 @@ type savedGuest struct {
 	Cookies  []*http.Cookie `json:"cookies"`
 }
 type savedState struct {
+	GlobalShortcut bool                          `json:"global_shortcut,omitempty"`
 	CloseToTray    bool                          `json:"close_to_tray,omitempty"`
 	SystemNotices  systemNotificationPreferences `json:"system_notifications,omitempty"`
 	Roleplay       roleplaySettings              `json:"roleplay,omitempty"`
@@ -97,6 +98,7 @@ func (a *desktop) loadState(path string) error {
 		}
 	}
 	a.background.closeToTray = saved.CloseToTray
+	a.background.integration.shortcutEnabled = saved.GlobalShortcut
 	a.paletteName, a.rounded, a.classicMembers, a.iosLayout = saved.Palette, saved.Rounded, saved.ClassicMembers, saved.IOSLayout
 	if saved.Scopes != nil {
 		a.scopes = saved.Scopes
@@ -251,7 +253,7 @@ func (a *desktop) persist() {
 	if key != "" {
 		a.scopes[key] = a.snapshotScope()
 	}
-	saved := savedState{CloseToTray: a.background.closeToTray, SystemNotices: a.systemNotices.preferences, Roleplay: a.roleplay.roleplaySettings, ManagedInbox: a.managedInbox, ManagedReading: a.managedBookmarks, Alerts: a.alertPreferences, Version: 2, Palette: a.paletteName, Rounded: a.rounded, ClassicMembers: a.classicMembers, IOSLayout: a.iosLayout, Scopes: a.scopes, Guests: a.guestSessions}
+	saved := savedState{GlobalShortcut: a.background.integration.shortcutEnabled, CloseToTray: a.background.closeToTray, SystemNotices: a.systemNotices.preferences, Roleplay: a.roleplay.roleplaySettings, ManagedInbox: a.managedInbox, ManagedReading: a.managedBookmarks, Alerts: a.alertPreferences, Version: 2, Palette: a.paletteName, Rounded: a.rounded, ClassicMembers: a.classicMembers, IOSLayout: a.iosLayout, Scopes: a.scopes, Guests: a.guestSessions}
 	data, err := json.MarshalIndent(saved, "", "  ")
 	if err == nil {
 		err = atomicSave(a.storagePath, data)

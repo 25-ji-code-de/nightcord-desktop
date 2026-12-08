@@ -17,6 +17,7 @@ type inlineImageAnimation struct {
 }
 
 func (a *desktop) clearInlineAnimation() {
+	a.clearThumbnails()
 	for key := range a.textAnimations {
 		a.stopTextAnimation(key)
 	}

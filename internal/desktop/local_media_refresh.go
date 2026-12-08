@@ -13,6 +13,11 @@ func (a *desktop) invalidateLocalMedia(source string) {
 	if source == "" {
 		return
 	}
+	for id, p := range a.thumbnails {
+		if sameImageResource(source, p.source) {
+			a.stopThumbnail(id)
+		}
+	}
 	sources := map[string]bool{source: true}
 	for _, width := range []int{480, 960, 1600} {
 		sources[mediaURL(source, "", width, false)] = true

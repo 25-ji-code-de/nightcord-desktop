@@ -51,7 +51,7 @@ func (s *oauthStore) read() (savedOAuth, error) {
 	}
 	plain, err := unprotectCredentials(data)
 	if err != nil {
-		return saved, errors.New("无法解密保存的登录信息，请使用原 Windows 账户或重新登录")
+		return saved, errors.New("无法解密保存的登录信息，请解锁原系统账户的凭据存储或重新登录")
 	}
 	defer clear(plain)
 	if json.Unmarshal(plain, &saved) != nil || saved.Version != 1 || saved.Issuer != s.issuer || saved.ClientID != s.clientID || saved.Server != s.server || saved.ID == "" || saved.Tokens.AccessToken == "" || saved.Expires.IsZero() {

@@ -6,6 +6,7 @@ require (
 	github.com/ebitengine/purego v0.11.1
 	github.com/egoist/mygo v0.10.0
 	github.com/go-text/typesetting v0.3.5
+	github.com/godbus/dbus/v5 v5.1.0
 	github.com/pion/interceptor v0.1.41
 	github.com/pion/webrtc/v4 v4.1.6
 	golang.org/x/image v0.46.0

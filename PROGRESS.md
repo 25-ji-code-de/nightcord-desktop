@@ -1,6 +1,10 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 2026-12-08 · 第 45 轮（实现与验证完成）
+## 当前状态 · 2026-12-08 · 第 46 轮（Linux 桌面集成与动态缩略图）
+
+已重新 fetch 线上网页 main，独立参考 HEAD／FETCH_HEAD 仍为 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d` 且干净；桌面 main 已 fetch 对齐 `6b448e8`。起始媒体缩略图未提交改动保留、审查并验证后纳入本轮。两版全量各 1,516 pass／11 skip／0 fail；Linux 实际会话及打包进展见文末。尚不宣称全面 1:1，真实平台限制见 `docs/linux.md`。
+
+## 前轮状态 · 2026-12-08 · 第 45 轮（实现与验证完成）
 
 已 fetch 桌面和网页 main；独立网页参考 HEAD／FETCH_HEAD 仍为 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d` 且干净。起始 17 条未推送提交完整保留。本轮功能提交 `e264f7c` 补齐普通消息提醒的原生触控滑动、状态颜色过渡和工具页底部锚点。两版普通全量各 1,492 pass／11 skip，专项竞态各 184 pass／1 skip，均零失败；四目标构建通过。收尾 fetch 确认功能提交及此前积压提交均已到 GitHub main；详见文末。
 
@@ -1699,3 +1703,27 @@ embed 首次普通全量的包事件已结束，但外层返回 143、缺少最�
 两版 go vet、Linux／Windows 四主程序及两版 Windows 测试程序交叉构建、go mod verify、530 文件源码检查、官方资源离线哈希校验和包布局测试通过。产物已校验复制至 `build/`，附 `SHA256SUMS-round45.txt`；体积见构建版本说明。官方资源仍为 3,244 URL／3,240 原图、57,667,796 原图字节／58,315,755 ZIP 字节。
 
 本轮初次推送返回缺少 Username，`gh auth status` 当时未登录；后续本地 reflog 出现 `update by push`，收尾重新 fetch 成功，确认 GitHub main、origin/main、FETCH_HEAD 均为 `e264f7c`。功能提交及起始 17 条积压提交已同步，之前推送失败记录作为历史保留。本文随最终验证文档提交。
+
+
+## 第 46 轮 · 2026-12-08 · Linux 桌面集成与动态缩略图
+
+### 来源与实现
+
+- 线上网页与桌面 main 均重新 fetch；网页仍为干净 `21b13ec`。桌面 fetch 最初 TLS 失败，重试后成功，远端和本地基线同为 `6b448e8`，没有覆盖起始未提交的媒体缩略图成果。
+- 接续原生媒体缩略图：公共／用户房／私信选择器与补全、本地收藏显示 GIF／APNG／WebP 动画；可见区域四播放器预算、128px 缩小帧、300 帧／32 MiB 上限、两个解码 worker。后台／卸载／选择／权限与身份变化取消，私有预览不进公共缓存，官方静态资源继续同步读取随包字节。
+- 修正 Linux 托盘菜单：MyGo Linux 的 PopUpMenu 无实现，旧的右键临时菜单无法供 AppIndicator 使用。改成永久导出菜单；Windows 原生右键自动弹出菜单，去掉额外主动弹出以避免双弹出。
+- Linux 检测 StatusNotifierWatcher；无宿主不隐藏，宿主丢失约两秒恢复窗口。设置新增系统登录自启和显式可选 Ctrl+Shift+Space 唤回；`-background` 与系统自启标记支持后台启动。Wayland 使用 MyGo portal 接口，显示拒绝／未绑定／重绑定状态，退出注销。
+- 桌面通知加入应用图片与 suppress-sound，继续匿名内容、点击定位与权限清理。Linux 改用系统浏览器处理外链和默认 OAuth，保留原生房间／资料链接。
+- 修复 Linux 登录凭据存储原先完全不支持：Secret Service 保存随机 AES-256 密钥，OAuth 文件使用 AES-GCM 认证加密；无钥匙串不落明文。文件锁保护刷新与首次密钥创建，取消等待及符号链接拒绝有回归。
+- 新增两版 Linux deb／AppImage／源码／校验和打包脚本、真实包入口 smoke 和 Linux CI。官方 runtime 固定 20251108，SHA256 与 GitHub 发布 API digest 核对；包内保留源码、模块许可与 runtime 许可。512px 图标安装到对应 hicolor 目录，deb 推荐 Noto CJK／emoji，沿用 GTK DPI／后端选择。
+
+### 验证与范围
+
+- 真实 main 入口：360／760／1200 × 公共／私信 × 表情／贴纸 × 网格／搜索，共 24 组动画、插入内容和焦点检查，通过；不访问生产 CDN。原生 GIF／APNG／WebP、离线收藏、更新替换、滚动释放、私有下载取消均通过。
+- 两版普通全量各 1,516 pass／11 skip／0 fail，embed 93.382s、lite 90.487s，退出码 0。初次全量因 Linux 外链策略绕过测试注入浏览器而卡住，取消后修复为尊重已有浏览器实例再重跑；取消运行不计通过。
+- 两版媒体／后台／通知／新平台逻辑专项竞态各 108 pass／0 fail。AES-GCM 篡改／错误密钥、文件锁争用／取消／符号链接拒绝，以及桌面操作失败不误报成功、持久化和恢复均有回归。本轮未运行完整全量竞态。
+- Xvfb 的 X11 与 Weston headless 的 Wayland：100%／200% 实际窗口截图分别为 760×540／1520×1080；真实 XDG 自启创建／移除、GNOME Keyring Secret Service 加解密、X11 全局按键唤回、D-Bus 托盘菜单／通知图像与打开操作、无宿主和宿主退出恢复均验证。通知／托盘宿主是隔离的测试服务，不冒充 GNOME／KDE 面板实机。
+- 两版 deb 解包启动、desktop entry 校验、AppImage 解包启动、runtime `--appimage-extract-and-run` 以及两种包主程序一致性均通过；默认 embed 仍内置官方资源，lite 源码没有大型图片包。主程序及包最终构建记录见下一段收尾记录。
+- Weston 没有 GlobalShortcuts portal，已验证明确失败反馈；没有声称通过真实 portal 允许／重新绑定。headless 缺输入 seat 的 GDK 警告与退出时 scale-factor 警告保留于日志。真实显卡、GNOME／KDE、分数／跨屏缩放、IME、真实语音／生产账号仍待实机；原生字体自然行框及复杂文本差距继续保留。
+
+新增脚本和使用说明见 `docs/linux.md`；本机日志／截图在 `.qa/round46/`。Windows 构建仍保留，未把 Linux 交叉编译等同 Windows 实机验收。

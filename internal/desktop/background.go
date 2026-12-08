@@ -24,6 +24,7 @@ type backgroundState struct {
 	closeToTray, hidden, quitting bool
 	tray                          trayBackend
 	signature, problem            string
+	integration                   desktopIntegration
 }
 
 func schedulePoll(c *ui.Context, d time.Duration) {
@@ -84,7 +85,7 @@ func (a *desktop) setWindowAway(away bool) {
 func (a *desktop) hideToBackground() bool {
 	b := &a.background
 	w, ok := a.window.(interface{ Hide() })
-	if b.tray == nil || !ok || b.quitting {
+	if b.tray == nil || !ok || b.quitting || (b.integration.trayAvailable != nil && !b.integration.trayAvailable()) {
 		return false
 	}
 	a.setWindowAway(true)
@@ -183,16 +184,9 @@ func (a *desktop) setupBackground(window *mygo.Window) {
 	} else {
 		a.background.tray = tray
 		tray.OnClick(a.trayToggle)
-		tray.OnRightClick(func() {
-			menu := mygo.NewMenu([]*mygo.MenuItem{
-				{Label: "显示主窗口", Click: func(*mygo.MenuItem, *mygo.Window) { a.focusWindow() }},
-				{Label: "暂停桌面通知一小时／恢复", Click: func(*mygo.MenuItem, *mygo.Window) { a.pauseSystemNotices(time.Now()); a.updateTray() }},
-				{Label: "退出 Nightcord", Click: func(*mygo.MenuItem, *mygo.Window) { a.background.quitting = true; mygo.App.Quit() }},
-			})
-			tray.SetMenu(menu)
-			tray.PopUpMenu()
-			tray.SetMenu(nil)
-		})
+		// Linux exports this menu over D-Bus; PopUpMenu is a no-op there.
+		// Keep it installed for panel-owned left/right click handling.
+		tray.SetMenu(a.backgroundMenu())
 	}
 	window.OnClose(func(e *mygo.CloseEvent) {
 		if a.interceptWindowClose() {
@@ -216,7 +210,16 @@ func (a *desktop) setupBackground(window *mygo.Window) {
 	}()
 	a.updateTray()
 }
+func (a *desktop) backgroundMenu() *mygo.Menu {
+	return mygo.NewMenu([]*mygo.MenuItem{
+		{Label: "显示主窗口", Click: func(*mygo.MenuItem, *mygo.Window) { a.focusWindow() }},
+		{Label: "暂停桌面通知一小时／恢复", Click: func(*mygo.MenuItem, *mygo.Window) { a.pauseSystemNotices(time.Now()); a.updateTray() }},
+		{Label: "退出 Nightcord", Click: func(*mygo.MenuItem, *mygo.Window) { a.background.quitting = true; mygo.App.Quit() }},
+	})
+}
+
 func (a *desktop) backgroundSettings(c *ui.Context) {
+	a.desktopIntegrationSettings(c)
 	value := "exit"
 	if a.background.closeToTray {
 		value = "background"

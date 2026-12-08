@@ -36,7 +36,11 @@ type textStickerAnimation struct {
 // RichText's object painter accepts bitmaps, not Video elements. Keep bounded,
 // scaled, immutable frames off the UI thread; only the UI updates its bitmap.
 // The decoder retains GIF/APNG/WebP compositing and disposal semantics.
-func decodeTextSticker(ctx context.Context, data []byte) (frames []textStickerFrame, err error) {
+func decodeTextSticker(ctx context.Context, data []byte) ([]textStickerFrame, error) {
+	return decodeStickerFrames(ctx, data, 256)
+}
+
+func decodeStickerFrames(ctx context.Context, data []byte, side int) (frames []textStickerFrame, err error) {
 	defer func() {
 		if recover() != nil {
 			frames, err = nil, errors.New("行内贴纸解码失败")
@@ -67,7 +71,7 @@ func decodeTextSticker(ctx context.Context, data []byte) (frames []textStickerFr
 		if w <= 0 || h <= 0 {
 			return nil, errors.New("行内贴纸尺寸无效")
 		}
-		scale := min(float64(1), 256/float64(w), 256/float64(h))
+		scale := min(float64(1), float64(side)/float64(w), float64(side)/float64(h))
 		w, h = max(1, int(float64(w)*scale)), max(1, int(float64(h)*scale))
 		used += w * h * 4
 		if used > 32<<20 || len(frames) >= 300 {
@@ -157,33 +161,43 @@ func (a *desktop) animateTextStickers(c *ui.Context, element ui.Element, r *rend
 			a.textAnimations[key] = p
 		}
 		if p != nil {
-			if p.pending != nil {
-				select {
-				case frames := <-p.pending:
-					p.frames, p.pending, p.started = frames, nil, c.Now()
-					if len(frames) > 0 {
-						p.bitmap = ui.NewBitmap(frames[0].pixels)
-					}
-				default:
-					c.After(50 * time.Millisecond)
-				}
-			}
-			if len(p.frames) > 0 {
-				position := max(time.Duration(0), c.Now().Sub(p.started)) % p.frames[len(p.frames)-1].end
-				index := 0
-				for p.frames[index].end <= position {
-					index++
-				}
-				if index != p.current {
-					p.bitmap.Update(p.frames[index].pixels)
-					p.current = index
-				}
-				obj.source = p.bitmap
-				if len(p.frames) > 1 {
-					c.After(p.frames[index].end - position)
-				}
+			if src := p.frame(c); src != nil {
+				obj.source = src
 			}
 		}
 		r.objects[at] = obj
 	}
+}
+
+func (p *textStickerAnimation) frame(c *ui.Context) ui.ImageSource {
+	if p.pending != nil {
+		select {
+		case frames := <-p.pending:
+			p.frames, p.pending, p.started = frames, nil, c.Now()
+			if len(frames) > 0 {
+				p.bitmap = ui.NewBitmap(frames[0].pixels)
+			}
+		default:
+			c.After(50 * time.Millisecond)
+		}
+	}
+	if len(p.frames) > 0 {
+		position := max(time.Duration(0), c.Now().Sub(p.started)) % p.frames[len(p.frames)-1].end
+		index := 0
+		for p.frames[index].end <= position {
+			index++
+		}
+		if index != p.current {
+			p.bitmap.Update(p.frames[index].pixels)
+			p.current = index
+		}
+
+		if len(p.frames) > 1 {
+			c.After(p.frames[index].end - position)
+		}
+	}
+	if p.bitmap == nil {
+		return nil
+	}
+	return p.bitmap
 }

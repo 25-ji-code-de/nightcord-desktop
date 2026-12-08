@@ -168,14 +168,7 @@ func (a *desktop) mediaPickerContent(c *ui.Context, state *completionState, sele
 							a.emojiImage(c, o.emoji, 38)
 							return
 						}
-						src, err := a.localOrNetworkImage(c, o.sticker.url, 256)
-						if err != nil {
-							ui.Text(c, "[贴纸]").Size(38, 38).FontSize(10)
-						} else if src != nil {
-							ui.Image(c, src).Size(38, 38).Fit(ui.Contain)
-						} else {
-							ui.Box(c).Size(38, 38)
-						}
+						a.mediaThumbnail(c, o.sticker.url, nil, 38, "[贴纸]")
 					}
 					if grid {
 						ui.Column(c).Fill().AlignItems(ui.Center).Children(func() {

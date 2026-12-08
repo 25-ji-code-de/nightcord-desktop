@@ -525,9 +525,7 @@ func (a *desktop) localMediaSettings(c *ui.Context) {
 		}
 		ui.Column(c.Key(key)).FillWidth().Padding(12).Gap(8).Border(1, a.settingsDividerColor()).Margin(0, 0, 8, 0).Children(func() {
 			ui.Row(c).Gap(12).Children(func() {
-				if src, err := l.image(e); err == nil {
-					ui.Image(c, src).Size(56, 56).Fit(ui.Contain)
-				}
+				a.mediaThumbnail(c, e.URL, &e, 56, "[图片]")
 				ui.Text(c, e.Name+" · "+e.Group).Wrap().Grow(1).MinWidth(0)
 			})
 			ui.Row(c).Wrap().Gap(8).Children(func() {

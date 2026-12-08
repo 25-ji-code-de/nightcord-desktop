@@ -22,6 +22,7 @@ func Run() {
 	width := flag.Int("width", 1200, "window or snapshot width (minimum 760)")
 	height := flag.Int("height", 780, "window or snapshot height (minimum 540)")
 	dataPath := flag.String("data", "", "local state file (default: user config directory)")
+	background := flag.Bool("background", false, "start in the tray when available")
 	demo := flag.Bool("demo", false, "start with offline fixture data for visual review")
 	server := flag.String("server", defaultServerURL, "chat API base URL")
 	room := flag.String("room", "nightcord-default", "chat room")
@@ -104,6 +105,10 @@ func Run() {
 		})
 		a.window = window
 		a.setupBackground(window)
+		a.setupDesktopIntegration()
+		if *background || mygo.App.WasOpenedAtLogin() {
+			a.hideToBackground()
+		}
 		a.mediaNetwork = true
 		if a.live && mygo.NotificationsSupported() {
 			a.systemNotices.backend = showSystemNotice

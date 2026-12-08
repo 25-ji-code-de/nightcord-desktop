@@ -134,6 +134,7 @@ type desktop struct {
 	inlineAnimation                                             *inlineImageAnimation
 	autoAnimations                                              map[uint64]*inlineImageAnimation
 	textAnimations                                              map[textAnimationKey]*textStickerAnimation
+	thumbnails                                                  map[uint64]*mediaThumbnail
 	mobile, drawerOpen                                          bool
 	aiBusy                                                      bool
 	aiSequence                                                  uint64

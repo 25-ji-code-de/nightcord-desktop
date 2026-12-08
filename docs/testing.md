@@ -574,3 +574,8 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round45/native" go test ./internal/desktop -run 
 ```
 
 lite 在 Go 命令增加 `-tags=lite`。网页脚本执行固定 main 实际入口，拦截外网，验证三宽度 × 八组滑动／取消／鼠标边界、兼容点击阻止、输入焦点及草稿，核对 CSS 过渡并保存卡片裁图。原生用 MyGo 的真实触点事件和按钮输入，额外覆盖多指、离卡片抬起、通知替换、弹层／抽屉／后台／换房、下一次手势恢复、过期按钮、正常点按与工具页锚点；像素采样检查悬停／按压中间态、取消恢复和减少动画，检查入场 180ms 终态与中途修改偏好。软件输入测试不能替代 Windows 触屏及 GPU 验收。最终两版全量、专项竞态与构建记录见 PROGRESS 第 45 轮。
+
+
+## 第 46 轮：缩略图与 Linux
+
+`node scripts/capture-thumbnail-autoplay.mjs` 运行固定 main 的 24 组选择器动画／插入／焦点对照；原生 `TestThumbnail` 覆盖三动画格式、三会话、离线收藏、更新、滚动释放、四播放器预算和私有下载取消。Linux 桌面探针、包校验与测试依赖见 [Linux 指南](linux.md)，使用隔离 D-Bus 与配置，不修改当前用户启动项。

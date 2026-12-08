@@ -167,3 +167,7 @@ UI 基准已更新至 `main@21b13ec`；官方图片仍保持原抓取来源，ma
 | Windows lite | 37,199,872 | 35.48 |
 
 SHA256 在 `build/SHA256SUMS-round45.txt`，详细构建命令与源提交在 `.qa/round45/build-results.json`。两版 go vet、Windows 测试程序交叉编译、资源离线校验和包布局测试通过。以上为主程序构建，不含 Opus DLL 的完整便携发布包；最终测试计数见 PROGRESS 第 45 轮。
+
+## Linux 安装包（第 46 轮）
+
+两版均可用 `python3 scripts/package-linux.py`（lite 加 `--lite`）生成 deb 与源码；传入固定 runtime 与 SHA256 可同时构建 AppImage。包共享原生桌面能力与应用 ID，互斥安装，保留配置。构建命令、宿主库需求、包校验和体积限制见 [Linux 指南](linux.md)。完整包额外包含对应源码，因此发布包大小不等同主程序大小。

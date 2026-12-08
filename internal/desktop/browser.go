@@ -36,6 +36,12 @@ func (a *desktop) openLink(c *ui.Context, raw string) {
 		return
 	}
 	target, err := browserURL(raw)
+	if err == nil && a.browser == nil && preferExternalBrowser() {
+		if err := mygo.Shell.OpenExternal(target); err != nil {
+			c.Toast(err.Error())
+		}
+		return
+	}
 	if err == nil && a.browser == nil {
 		if a.window == nil {
 			err = errors.New("浏览窗口尚未准备好")

@@ -3,19 +3,21 @@
 <div align="center">
 
 ![License](https://img.shields.io/badge/license-AGPL--3.0--only-884499?style=flat-square)
-![Platform](https://img.shields.io/badge/platform-Windows_x64-884499?style=flat-square)
+![Platform](https://img.shields.io/badge/platform-Windows_Linux_x64-884499?style=flat-square)
 ![Go](https://img.shields.io/badge/Go-1.27.4-884499?style=flat-square)
 [![CI](https://img.shields.io/github/actions/workflow/status/25-ji-code-de/nightcord-desktop/ci.yml?branch=main&style=flat-square&label=CI&color=884499)](https://github.com/25-ji-code-de/nightcord-desktop/actions/workflows/ci.yml)
 
 </div>
 
-使用 Go + [MyGo](https://github.com/egoist/mygo) 实现的 Nightcord 原生 Windows 客户端，参考 [Nightcord 网页版](https://github.com/25-ji-code-de/nightcord) 的布局、图标和交互。
+使用 Go + [MyGo](https://github.com/egoist/mygo) 实现的 Nightcord 原生桌面客户端，参考 [Nightcord 网页版](https://github.com/25-ji-code-de/nightcord) 的布局、图标和交互。
 
-Native Windows client for Nightcord, built with Go and MyGo.
+Native Windows and Linux client for Nightcord, built with Go and MyGo.
 
 **当前为开发预览，尚未达到完整 1:1。** 当前以线上 `main@21b13ec` 为界面基准，提供公共聊天、房间大厅与用户房、任务、表情／贴纸、SEKAI Pass 登录和基础语音；动态媒体、部分动效、语音质量及生产功能验证仍在推进，见[路线图](docs/roadmap.md)与[本轮进度](PROGRESS.md)。
 
 提供默认**完整版**与 **lite 轻量版**：完整版内置官方图片和贴纸目录，首次离线可用；轻量版使用联网／缓存路径，体积更小，两版 UI 与发送协议相同。轻量构建使用 `go build -tags=lite` 或 `./scripts/build.ps1 -Lite`，产物带 `-lite` 后缀。适用场景、打包命令和验证范围见[构建版本说明](docs/build-variants.md)。
+
+Linux amd64 已提供 `.deb`／AppImage 构建、托盘、后台、自启、全局唤回、通知和系统钥匙串支持；安装与验证范围见 [Linux 指南](docs/linux.md)。Linux 默认使用系统浏览器完成授权和打开外链。
 
 ## 🚀 快速开始
 

@@ -2,7 +2,7 @@
 
 ## 环境
 
-当前支持 Windows x64。Go 最低版本由根目录 `go.mod` 指定；MyGo 自身要求 Go 1.27.3，项目使用 1.27.4。Python 依赖锁定在 `scripts/requirements.txt`。Go 依赖由 `go.mod` / `go.sum` 管理。
+当前提供 Windows x64 与 Linux amd64 开发预览。Linux 构建、运行依赖和桌面验证见 [Linux 指南](linux.md)。Go 最低版本由根目录 `go.mod` 指定；MyGo 自身要求 Go 1.27.3，项目使用 1.27.4。Python 依赖锁定在 `scripts/requirements.txt`。Go 依赖由 `go.mod` / `go.sum` 管理。
 
 构建 Opus 与图标需要 MinGW GCC、windres、objdump、CMake、Ninja 和 Git。默认从 PATH 查找 GCC，也可传入 `-CompilerBin` 指定工具链目录。不依赖某个开发者的绝对路径。
 

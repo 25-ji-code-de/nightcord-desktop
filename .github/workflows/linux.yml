@@ -1,0 +1,57 @@
+name: Linux CI
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: linux-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [embed, lite]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Install native runtime and packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-0t64 libgl1 libegl1 libopus0 libayatana-appindicator3-1 libsecret-1-0 gnome-keyring fonts-noto-cjk fonts-noto-color-emoji xvfb xauth xdotool weston dbus-x11 python3-dbus python3-gi desktop-file-utils squashfs-tools
+      - name: Vet and test
+        run: |
+          args=()
+          if [ '${{ matrix.variant }}' = lite ]; then args+=('-tags=lite'); fi
+          go vet "${args[@]}" ./...
+          go test "${args[@]}" ./... -count=1 -timeout=35m
+          go test "${args[@]}" -race ./internal/desktop -run 'TestThumbnail|TestDesktopIntegration|TestLinuxCredential|TestBackground|TestSystemNot' -count=1 -timeout=10m
+          go test "${args[@]}" -c -o /tmp/nightcord-linux.test ./internal/desktop
+          scripts/probe-linux.sh /tmp/nightcord-linux.test x11
+          GDK_SCALE=2 scripts/probe-linux.sh /tmp/nightcord-linux.test x11
+          scripts/probe-linux.sh /tmp/nightcord-linux.test wayland
+      - name: Build and verify Linux packages
+        run: |
+          mkdir -p .tools/appimage
+          curl -fL --retry 3 https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 -o .tools/appimage/runtime-x86_64
+          args=()
+          if [ '${{ matrix.variant }}' = lite ]; then args+=('--lite'); fi
+          python3 scripts/package-linux.py "${args[@]}" --runtime .tools/appimage/runtime-x86_64 --runtime-sha256 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+          python3 scripts/smoke-linux-package.py "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightcord-linux-amd64-${{ matrix.variant }}
+          path: |
+            dist/*.deb
+            dist/*.AppImage
+            dist/nightcord-desktop-source*.zip
+            dist/SHA256SUMS-linux*.txt
+          if-no-files-found: error

@@ -191,14 +191,5 @@ func (a *desktop) plainMessageBody(c *ui.Context, body string) {
 }
 
 func (a *desktop) emojiImage(c *ui.Context, e *emoji, size float32) {
-	src, err := a.localOrNetworkImage(c, e.url, 128)
-	if err != nil {
-		ui.Text(c, e.unicode).FontSize(size).Size(size, size)
-		return
-	}
-	if src == nil {
-		ui.Box(c).Size(size, size)
-		return
-	}
-	ui.Image(c, src).Size(size, size).Fit(ui.Contain)
+	a.mediaThumbnail(c, e.url, nil, size, e.unicode)
 }

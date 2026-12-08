@@ -208,6 +208,7 @@ func (a *desktop) clearImageMedia() {
 
 func (a *desktop) beginImageMediaFrame(c *ui.Context) {
 	a.mediaFrame++
+	a.sweepThumbnails(c)
 	for key, p := range a.textAnimations {
 		if p.visibility.frame+1 < a.mediaFrame || !a.canAutoAnimate(c, p.scope) {
 			a.stopTextAnimation(key)

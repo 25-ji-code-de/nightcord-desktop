@@ -271,7 +271,7 @@ func (a *desktop) cancelOAuth() {
 }
 
 func (a *desktop) startOAuth(c *ui.Context) {
-	a.startOAuthMode(c, false)
+	a.startOAuthMode(c, preferExternalBrowser())
 }
 
 func (a *desktop) startOAuthMode(c *ui.Context, external bool) {
@@ -305,7 +305,7 @@ func (a *desktop) startOAuthMode(c *ui.Context, external bool) {
 		// Use the application shell, not that window's now-disposed UI context.
 		if err := mygo.Shell.OpenExternal(flow.authorizeURL()); err != nil {
 			a.cancelOAuth()
-			a.authError = "无法打开系统浏览器，请检查 Windows 默认浏览器设置。"
+			a.authError = "无法打开系统浏览器，请检查系统默认浏览器设置。"
 			return
 		}
 	} else if err := a.openOAuthBrowser(flow); err != nil {

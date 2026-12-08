@@ -174,6 +174,7 @@ func (a *desktop) pickerDraft() *dmDraft {
 	return nil
 }
 func (a *desktop) closePrivatePicker() {
+	a.clearThumbnails()
 	source := a.privatePicker.source
 	a.privatePicker = privatePickerState{}
 	if source == "dm" {

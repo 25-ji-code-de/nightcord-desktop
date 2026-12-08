@@ -59,3 +59,5 @@
 - 第 35 轮图片预览 URL、原图加载状态和布局对照 Nightcord main@7883ba7 的 `js/services/media-urls.js`、`js/ui/image-viewer-media.js`、`js/renderer/images.js` 与 `css/image-viewer.css`，AGPL-3.0-only；oracle 在生成期执行真实 main，应用运行时为 Go／MyGo 原生实现，未新增浏览器或图片资源依赖。
 
 - 第 36 轮好友协议、页面与可分享资料卡参考 Nightcord main@21b13ec14292c7ada34e30b6c53932bc8dbbd69d 的 `js/services/friends.js`、`js/ui/friends.js`、`js/ui/profile-card.js`、`css/friends.css`、`backend/src/social.ts`（AGPL-3.0-only）。好友导航 SVG 来自该 main 的 index.html。原生 Go／MyGo 实现，无 HTML／JS 运行时；原官方资源来源与许可证记录保留，仅更新 verified_reference。
+
+Linux AppImage 使用 AppImage/type2-runtime 20251108，MIT 及其静态依赖许可说明见 `licenses/AppImage-type2-runtime-LICENSE.txt` 与 https://github.com/AppImage/type2-runtime/tree/20251108 。runtime SHA256 在 Linux 构建记录中；GTK／GL／Opus／字体等使用宿主系统安装的库。
