@@ -1,6 +1,6 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 第 49 轮（实现与验证完成）
+## 当前状态 · 第 49 轮（已验证并推送）
 
 已 fetch 并快进对齐桌面及网页 main。网页仍为干净的 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，桌面从 `0a9d739` 继续。Linux 托盘改为直接 StatusNotifierItem／D-Bus 菜单与内存高 DPI 图标，补齐点击、激活令牌及 Watcher 重注册；真实窗口开放 320×320。最终验证、构建与推送见文末。
 
@@ -1875,3 +1875,8 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 | AppImage | 131,754,488 B | 15,444,472 B |
 
 产物在 build／dist；`build/SHA256SUMS-round49.txt`、`dist/SHA256SUMS-linux{,-lite}.txt` 为校验和，`.qa/round49/build-results.json` 记录来源、体积与哈希。收尾再次 fetch 网页 main，仍为干净 `21b13ec`。没有发布 GitHub Release，也没有把交叉构建／隔离桌面夹具写成 Windows／GNOME／KDE 实机验收。
+
+
+### 第 49 轮推送收尾
+
+功能 `d38418f` 与验证文档 `98dda75` 已成功推送至 GitHub main，push 返回 `0a9d739..98dda75 main -> main`，工作区干净且 origin/main 同步。收尾桌面 fetch 遇到 TLS 中断，但 HTTP/1.1 push 已实际成功；不将失败 fetch 算通过。本段为推送后的文档记录，产物仍对应已验证的 `d38418f`。
