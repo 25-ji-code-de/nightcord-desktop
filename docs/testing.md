@@ -26,6 +26,15 @@ go test ./internal/desktop -run '^$' -bench '^BenchmarkFoldLongHistory$' -bencht
 
 两种构建运行相同测试，轻量版加 `-tags=lite`；可用 `-race` 验证既有折叠焦点、历史补页和长度校验路径。性能样本只说明本机夹具，缓存有明确数据预算，不能外推所有历史规模或平台帧率。第 51 轮的完整命令、退出码与样本结果在 PROGRESS。
 
+## 语音 FEC（第 55 轮）
+
+```sh
+go test ./internal/desktop -run 'TestVoiceJitter|TestVoiceReceive|TestOpusFEC' -count=1
+go test -race ./internal/desktop -run 'TestVoice|TestOpus|TestBackground|TestSystemNot' -count=1
+```
+
+lite 添加 `-tags=lite`。固定合成语音包由 `python3 scripts/generate-opus-fec.py` 使用官方 libopus 编码，不依赖设备／联网。测试直接调用 C 解码 API 生成期望 PCM，并确认冗余恢复和 PLC 的样本不同，避免只测到回退路径。覆盖接收调度的回绕、乱序、重复、变长丢包、下一包保留、迟到、连续丢包／DTX、损坏数据、重启和 SDP。实际 Windows 音频与网络听感仍待验收。
+
 ## 语音接收连续性（第 54 轮）
 
 ```sh

@@ -1,6 +1,10 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 第 54 轮（已验证）
+## 当前状态 · 第 55 轮（实现完成，验证中）
+
+已 fetch 并核对桌面 main `6212b08` 和网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，网页独立参考干净。接收端新增单包 Opus FEC、变长缺口与损坏数据回退；默认 embed／lite 共用原生实现。最终验证与产物将在文末记录。
+
+## 前轮状态 · 第 54 轮（已验证）
 
 已 fetch 并核对桌面 main `1923477` 和网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，独立网页参考干净。新增原生接收抖动缓冲、定时播放、基本 Opus PLC，以及播放失败／取消时释放闲置网络读取。默认 embed／lite 共用实现，功能提交 `75c9851` 已推送；本轮验证与产物记录见文末。
 
@@ -2130,3 +2134,19 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 产物在 build／dist，SHA256 在 `build/SHA256SUMS-round54.txt` 与 `dist/SHA256SUMS-linux{,-lite}.txt`；`.qa/round54/verified-results.json`、`build-results.json` 保存退出结果、完整终态及来源／哈希。收尾再次 fetch 网页，HEAD／FETCH_HEAD 仍为干净 `21b13ec`。此后只补验证文档，不改变上述产品和产物；没有发布 GitHub Release，也未生成含 Opus DLL 的完整 Windows 便携 ZIP。Windows 实体音频、生产通话、自适应缓冲／FEC 及既有字体、UI 差距仍按文档保留。
 
 功能提交 `75c9851` 已成功推送 GitHub main（`1923477..75c9851 main -> main`）。首次推送等待 45 秒后超时，启用传输超时并重试后成功；验证文档单独提交。
+
+
+## 第 55 轮 · 2026-12-08 · 原生语音前向纠错
+
+### 来源与实现
+
+- 重新 fetch 两个 main，桌面从同步的 `6212b08` 继续；网页第一次请求低速超时后重试成功，HEAD／FETCH_HEAD 同为干净 `21b13ec`，没有使用 dev。
+- 核对真实 `voice-manager.js` 和原生 SDP：网页使用浏览器媒体管线，原生已经声明 `useinbandfec=1`，但此前没有使用 FEC。本轮按官方 Opus API 与 RFC 7587，使用缓冲内已到达的下一包恢复单包丢失，仍保留该包正常播放。
+- RTP 序号确定单包缺口，时间戳差确定缺失时长，覆盖回绕及不同帧长；不额外延迟。连续多包、DTX、已经部分补偿的缺口沿用 PLC，损坏 FEC 失败也回退。入口先有界接收已读数据，避免播放到期时遗漏已经到达的纠错包；取消、队列上限、音量和说话指示策略保留。
+- 默认 embed 与 lite 共用 Go／libopus 实现，没有新增产品 WebView／HTML／JS；后台、托盘、新消息提醒和官方资源包保留。本轮不改变发送端编码参数，不宣称完整浏览器语音管线。
+
+### 验证范围
+
+新增可复现合成语音包，生成器使用官方 libopus，不录音、不联网。直接调用 C API 形成独立逐帧 PCM oracle，确认冗余语音恢复与 PLC 有实质区别；验证无 FEC／CELT 回退、10／20／40／60ms 包变化、损坏数据、迟到／回绕／重启及 SDP。既有本机真实 WebRTC 流程继续验证音量、输入选择、后台／取消、播放失败和离开。
+
+没有新增 UI 像素对照或 Windows 设备／生产网络听感验收。连续丢包的 FEC、发送冗余配置、自适应延迟、时钟漂移、回声消除／降噪和 Linux 音频仍未完成；字体／动效其余缺口继续见路线图。

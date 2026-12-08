@@ -21,6 +21,7 @@ type voicePacket struct {
 
 type voicePlayout struct {
 	payload []byte // nil asks the decoder for packet loss concealment (PLC)
+	fec     []byte // following packet, retained for its own later playout
 	samples int
 	reset   bool
 }
@@ -33,6 +34,8 @@ type voiceJitter struct {
 	nextTimestamp                     uint32
 	nextAt                            time.Time
 	lastSamples, concealed            int
+	lastSequence                      uint16
+	haveSequence                      bool
 }
 
 func voiceSampleTime(samples int) time.Duration {
@@ -47,6 +50,7 @@ func (j *voiceJitter) start(p voicePacket, now time.Time) {
 	j.active, j.priming, j.reset = true, true, true
 	j.nextTimestamp, j.nextAt = p.timestamp, now.Add(voiceJitterDelay)
 	j.lastSamples, j.concealed = p.samples, 0
+	j.haveSequence = false
 	j.queue[p.timestamp] = p
 }
 
@@ -115,12 +119,26 @@ func (j *voiceJitter) pop(now time.Time) (voicePlayout, bool) {
 		f.payload, f.samples = p.payload, p.samples
 		delete(j.queue, j.nextTimestamp)
 		j.lastSamples, j.concealed = p.samples, 0
+		j.lastSequence, j.haveSequence = p.sequence, true
 	} else {
 		// A sender may change packet duration. Do not conceal past the next
 		// known timestamp, and do not synthesize unlimited audio during DTX.
-		for timestamp := range j.queue {
-			if gap := int(int32(timestamp - j.nextTimestamp)); gap > 0 && gap < f.samples {
-				f.samples = gap
+		var next voicePacket
+		for _, p := range j.queue {
+			if int32(p.timestamp-j.nextTimestamp) > 0 && (next.payload == nil || int32(p.timestamp-next.timestamp) < 0) {
+				next = p
+			}
+		}
+		if next.payload != nil {
+			gap := int(int32(next.timestamp - j.nextTimestamp))
+			f.samples = min(f.samples, gap)
+			// Exactly one missing RTP sequence identifies the entire missing
+			// packet duration, even across sequence/timestamp wrap or a change
+			// in packet length. A continuous sequence with a timestamp gap is
+			// DTX; multiple losses have ambiguous durations. Use PLC for both.
+			// Never re-use FEC after part of this gap has already been played.
+			if j.haveSequence && j.concealed == 0 && uint16(next.sequence-j.lastSequence) == 2 && gap <= 5760 {
+				f.fec, f.samples = next.payload, gap
 			}
 		}
 		f.samples = min(f.samples, 5760-j.concealed)
@@ -138,6 +156,7 @@ func (j *voiceJitter) pop(now time.Time) (voicePlayout, bool) {
 				j.active, j.priming, j.reset = true, true, true
 				j.nextTimestamp, j.nextAt = first.timestamp, now.Add(voiceJitterDelay)
 				j.lastSamples, j.concealed = first.samples, 0
+				j.haveSequence = false
 			}
 			return voicePlayout{}, false
 		}
@@ -207,6 +226,22 @@ func receiveVoiceAudio(ctx context.Context, read func() (voicePacket, error), in
 		if ctx.Err() != nil {
 			return nil
 		}
+		// Admit packets already read before a due playout. In particular the
+		// following packet's FEC must be available before concealing a loss.
+		// Bound the drain so a busy sender cannot starve playback/cancellation.
+	drain:
+		for range voiceJitterPackets {
+			select {
+			case p, ok := <-input:
+				if !ok {
+					input = nil
+					break drain
+				}
+				jitter.push(p, time.Now())
+			default:
+				break drain
+			}
+		}
 		if input == nil && len(jitter.queue) == 0 {
 			return nil
 		}
@@ -226,7 +261,10 @@ func receiveVoiceAudio(ctx context.Context, read func() (voicePacket, error), in
 				decoded = err == nil
 			}
 			if f.payload == nil || err != nil {
-				pcm, err = decoder.conceal(f.samples)
+				pcm, err = decoder.recover(f.fec, f.samples)
+				if err != nil && f.fec != nil {
+					pcm, err = decoder.conceal(f.samples)
+				}
 			}
 			if err != nil {
 				return err

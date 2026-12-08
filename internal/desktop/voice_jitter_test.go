@@ -185,11 +185,13 @@ func TestVoiceReceivePlayoutWithRealOpus(t *testing.T) {
 					t.Fatal(err)
 				}
 				packets = append(packets, voicePacket{sequence: uint16(i), timestamp: uint32(i * 960), payload: data})
+			}
+			for i, packet := range packets {
 				var decoded []int16
 				if lost && i == 1 {
-					decoded, err = d.conceal(960)
+					decoded, err = d.recover(packets[2].payload, 960)
 				} else {
-					decoded, err = d.decode(data)
+					decoded, err = d.decode(packet.payload)
 				}
 				if err != nil {
 					t.Fatal(err)

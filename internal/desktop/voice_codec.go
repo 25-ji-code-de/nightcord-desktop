@@ -79,11 +79,28 @@ func opusPacketSamples(packet []byte) int {
 }
 
 func (d *opusDecoder) conceal(samples int) ([]int16, error) {
+	return d.recover(nil, samples)
+}
+
+// The next packet may carry a redundant copy of the missing speech. libopus
+// falls back to PLC when that packet has no FEC (including CELT-only audio).
+// samples is the missing duration, not the duration of the following packet.
+// The caller must subsequently decode that following packet normally.
+func (d *opusDecoder) recover(next []byte, samples int) ([]int16, error) {
 	if samples < 120 || samples > 5760 || samples%120 != 0 {
 		return nil, errors.New("无效的丢包补偿时长")
 	}
+	if len(next) > 8192 {
+		return nil, errors.New("音频包过大")
+	}
+	var data *byte
+	var fec int32
+	if len(next) != 0 {
+		data, fec = &next[0], 1
+	}
 	out := make([]int16, samples*2)
-	n := opusAPI.decode(d.handle, nil, 0, &out[0], int32(samples), 0)
+	n := opusAPI.decode(d.handle, data, int32(len(next)), &out[0], int32(samples), fec)
+	runtime.KeepAlive(next)
 	if n < 0 {
 		return nil, fmt.Errorf("Opus 丢包补偿：%d", n)
 	}
