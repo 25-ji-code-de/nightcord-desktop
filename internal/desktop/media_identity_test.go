@@ -245,26 +245,21 @@ func TestMentionPickerKeyboardAndProfileMetadata(t *testing.T) {
 }
 
 func TestMediaDownloadFailureKeepsLiteralText(t *testing.T) {
+	imageTestCache(t)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) }))
 	defer server.Close()
 	url := server.URL + "/missing.png"
-	deadline := time.Now().Add(3 * time.Second)
-	for {
-		_, err := netimage.Load(nil, url)
-		if err != nil {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("missing image did not fail")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
 	a := newDesktop()
+	defer a.clearImageMedia()
 	body := "[sticker:" + url + "]"
-	tt := ui.NewTester(func(c *ui.Context) { c.SetTheme(a.theme); a.messageBody(c, body) }, 500, 180)
-	if !tt.HasText(body) {
-		t.Fatal("failed sticker became an empty shell")
-	}
+	tt := ui.NewTester(func(c *ui.Context) {
+		c.SetTheme(a.theme)
+		a.beginImageMediaFrame(c)
+		a.messageBody(c, body)
+	}, 500, 180)
+	// Wait for the actual message loader's 404; warming netimage does not
+	// complete the scoped asynchronous preview request.
+	awaitPrivateUI(t, tt, func() bool { return tt.HasText(body) })
 }
 
 func TestMediaReferenceSnapshots(t *testing.T) {
