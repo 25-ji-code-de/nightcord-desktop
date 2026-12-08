@@ -88,7 +88,7 @@ func TestManagedRichImagesAreEphemeral(t *testing.T) {
 		ui.Column(c).Fill().Children(func() { a.privateMessageBody(c, dmMessage{Seq: 2, Text: body}, true) })
 		a.imageDialog(c)
 	}, 760, 640)
-	waitForImage(t, tt, "消息中的图片")
+	awaitAutoPlayer(t, tt, a)
 	name := imageCacheName(server.URL + "/private.gif")
 	if _, err := os.Stat(filepath.Join(root, "nightcord-desktop", "images", name)); !os.IsNotExist(err) {
 		t.Fatal("private attachment persisted", err)

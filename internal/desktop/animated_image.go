@@ -174,8 +174,9 @@ func closeImageAnimation(anim *imageAnimation) {
 	if anim.player != nil {
 		anim.player.Close()
 	} else if anim.pending != nil {
+		pending := anim.pending
 		go func() {
-			for r := range anim.pending {
+			for r := range pending {
 				if r.player != nil {
 					r.player.Close()
 				}
@@ -203,6 +204,7 @@ func (a *desktop) newImageAnimation(source string, private ...bool) *imageAnimat
 	client := mediaClient
 	ctx, cancel := context.WithCancel(context.Background())
 	anim := &imageAnimation{cancel: cancel, pending: make(chan imageAnimationResult, 1)}
+	pending := anim.pending
 	var data []byte
 	for _, original := range []bool{false, true} {
 		if entry := a.imageMedia[imageMediaKey{source, original}]; entry != nil && entry.data != nil {
@@ -211,7 +213,7 @@ func (a *desktop) newImageAnimation(source string, private ...bool) *imageAnimat
 		}
 	}
 	go func() {
-		defer close(anim.pending)
+		defer close(pending)
 		var poster ui.ImageSource
 		var player *ui.VideoPlayer
 		var err error
@@ -221,7 +223,7 @@ func (a *desktop) newImageAnimation(source string, private ...bool) *imageAnimat
 			player, err = loadCachedImageAnimation(ctx, client, source, root, &poster)
 		}
 		select {
-		case anim.pending <- imageAnimationResult{player: player, poster: poster, err: err}:
+		case pending <- imageAnimationResult{player: player, poster: poster, err: err}:
 		case <-ctx.Done():
 			if player != nil {
 				player.Close()

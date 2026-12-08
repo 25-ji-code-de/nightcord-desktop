@@ -17,6 +17,9 @@ type inlineImageAnimation struct {
 }
 
 func (a *desktop) clearInlineAnimation() {
+	for id := range a.autoAnimations {
+		a.stopAutoAnimation(id)
+	}
 	if a.inlineAnimation != nil {
 		closeImageAnimation(a.inlineAnimation.animation)
 		a.inlineAnimation = nil
@@ -52,7 +55,10 @@ func (a *desktop) imageMessage(c *ui.Context, source string, p sekaiPart) {
 			}
 		})
 		id := picture.ID()
+		stopped := ui.Local(picture, "autoplay-stop", func() string { return "" })
+		automatic := a.autoImageAnimation(c, picture, preview, entry, *stopped == source)
 		picture.OnUnmount(func() {
+			a.stopAutoAnimation(id)
 			if a.inlineAnimation != nil && a.inlineAnimation.id == id {
 				a.clearInlineAnimation()
 			}
@@ -79,6 +85,9 @@ func (a *desktop) imageMessage(c *ui.Context, source string, p sekaiPart) {
 			}
 		}
 		active := current != nil && current.id == id
+		if !active && automatic != nil {
+			current, active = automatic, true
+		}
 		picture.Children(func() {
 			if active && current.animation.player != nil {
 				ui.Video(c, current.animation.player).Label("消息中的动图").Fit(ui.Contain).Fill()
@@ -94,7 +103,8 @@ func (a *desktop) imageMessage(c *ui.Context, source string, p sekaiPart) {
 			return
 		}
 		// Keep playback controls outside the preview button so keyboard users
-		// can pause without opening the viewer. Only one list image plays at once.
+		// can pause without opening the viewer. Explicit original-file playback
+		// remains separate from autoplay of already downloaded preview bytes.
 		ui.Row(c).FillWidth().Wrap().Gap(4).AlignItems(ui.Center).Children(func() {
 			label := strings.ToUpper(entry.format)
 			if label == "" {
@@ -127,7 +137,14 @@ func (a *desktop) imageMessage(c *ui.Context, source string, p sekaiPart) {
 				} else if anim.problem == "" {
 					ui.Text(c, "加载中…").FontSize(11).TextColor(a.theme.TextMuted)
 				}
-				ui.Button(c, "停止").Label("停止列表动图").FontSize(12).MinHeight(26).Padding(3, 8).OnClick(a.clearInlineAnimation)
+				ui.Button(c, "停止").Label("停止列表动图").FontSize(12).MinHeight(26).Padding(3, 8).OnClick(func() {
+					*stopped = source
+					if automatic != nil {
+						a.stopAutoAnimation(id)
+					} else {
+						a.clearInlineAnimation()
+					}
+				})
 				if anim.problem != "" || anim.player != nil && anim.player.Err() != nil {
 					ui.Text(c, "播放失败，可停止后重试").FontSize(11).Wrap().TextColor(a.theme.TextMuted)
 				}

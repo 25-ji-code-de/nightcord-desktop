@@ -132,6 +132,7 @@ type desktop struct {
 	imageMedia                                                  map[imageMediaKey]*imageMedia
 	mediaFrame                                                  uint64
 	inlineAnimation                                             *inlineImageAnimation
+	autoAnimations                                              map[uint64]*inlineImageAnimation
 	mobile, drawerOpen                                          bool
 	aiBusy                                                      bool
 	aiSequence                                                  uint64

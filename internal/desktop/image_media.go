@@ -192,6 +192,11 @@ func (a *desktop) clearImageMedia() {
 
 func (a *desktop) beginImageMediaFrame(c *ui.Context) {
 	a.mediaFrame++
+	for id, p := range a.autoAnimations {
+		if p.seen+1 < a.mediaFrame || !a.canAutoAnimate(c, p.scope) {
+			a.stopAutoAnimation(id)
+		}
+	}
 	if p := a.inlineAnimation; p != nil && (p.seen+1 < a.mediaFrame || p.scope != nil && !p.scope.valid(a) || p.scope == nil && a.panel != "chat" || a.imageOpen || a.windowAway || c.Preferences().ReduceMotion) {
 		a.clearInlineAnimation()
 	}

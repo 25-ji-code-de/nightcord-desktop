@@ -56,14 +56,7 @@ func TestInlineImagePlaybackAndSharedPreview(t *testing.T) {
 					ui.Column(c).Fill().Padding(12).Children(func() { a.messageBlock(c, p, "inline") })
 					a.imageDialog(c)
 				}, width, 540)
-				waitForImage(t, tt, "消息中的图片")
-				tt.Advance(200 * time.Millisecond)
-				if pixel := imagePixel(t, tt, "消息中的图片"); pixel.R != 255 || pixel.G != 0 {
-					t.Fatal("missing first poster", format, pixel)
-				}
-				click(t, tt, "播放列表动图")
-				awaitPrivateUI(t, tt, func() bool { return a.inlineAnimation != nil && a.inlineAnimation.animation.player != nil })
-				player := a.inlineAnimation.animation.player
+				player := awaitAutoPlayer(t, tt, a)
 				deadline := time.Now().Add(5 * time.Second)
 				for imagePixel(t, tt, "消息中的动图").R == 255 {
 					if time.Now().After(deadline) {
@@ -97,11 +90,10 @@ func TestInlineImagePlaybackAndSharedPreview(t *testing.T) {
 				click(t, tt, "图片原尺寸")
 				click(t, tt, "关闭图片")
 				tt.Advance(250 * time.Millisecond)
-				click(t, tt, "播放列表动图")
-				awaitPrivateUI(t, tt, func() bool { return a.inlineAnimation != nil && a.inlineAnimation.animation.player != nil })
+				awaitAutoPlayer(t, tt, a)
 				tt.SetPreferences(ui.Preferences{ReduceMotion: true})
 				tt.Frame()
-				if a.inlineAnimation != nil || imagePixel(t, tt, "消息中的图片").R != 255 || !tt.HasText("已减少动画") {
+				if a.inlineAnimation != nil || len(a.autoAnimations) != 0 || imagePixel(t, tt, "消息中的图片").R != 255 || !tt.HasText("已减少动画") {
 					t.Fatal("reduced motion lost poster")
 				}
 				click(t, tt, "播放列表动图")
@@ -151,10 +143,7 @@ func TestInlineImageStopsOutsideList(t *testing.T) {
 	tt := ui.NewTester(a.view, 760, 540)
 	a.list.ScrollTo(0, ui.Start)
 	tt.Frame()
-	waitForImage(t, tt, "播放列表动图")
-	click(t, tt, "播放列表动图")
-	awaitPrivateUI(t, tt, func() bool { return a.inlineAnimation != nil && a.inlineAnimation.animation.player != nil })
-	player := a.inlineAnimation.animation.player
+	player := awaitAutoPlayer(t, tt, a)
 	a.list.ScrollToEnd()
 	tt.Frame()
 	tt.Advance(250 * time.Millisecond)
@@ -162,12 +151,10 @@ func TestInlineImageStopsOutsideList(t *testing.T) {
 	if a.inlineAnimation != nil || player.Playing() {
 		t.Fatal("offscreen player remained active")
 	}
-	waitForImage(t, tt, "播放列表动图")
-	click(t, tt, "播放列表动图")
-	awaitPrivateUI(t, tt, func() bool { return a.inlineAnimation != nil && a.inlineAnimation.animation.player != nil })
+	awaitAutoPlayer(t, tt, a)
 	a.panel = "tasks"
 	tt.Frame()
-	if a.inlineAnimation != nil {
+	if a.inlineAnimation != nil || len(a.autoAnimations) != 0 {
 		t.Fatal("hidden chat retained playback")
 	}
 }
