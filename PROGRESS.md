@@ -1,8 +1,8 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 第 59 轮（实现完成，验证中）
+## 当前状态 · 第 59 轮（已验证并推送）
 
-已 fetch 对齐桌面 main `e89e879` 和网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，独立网页参考干净。本轮补齐原生波形余辉、磁带卷轴播放时钟、待机频谱与传输按钮反馈；默认 embed／lite 共用实现，官方资源保持原包。最终验证与产物见文末。
+已 fetch 对齐桌面 main `e89e879` 和网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，独立网页参考干净。本轮补齐原生波形余辉、磁带卷轴播放时钟、待机频谱与传输按钮反馈；默认 embed／lite 共用实现，官方资源保持原包。最终代码 `93c286e` 的两版全量、专项竞态和构建／包入口已验证，完整结果见文末。
 
 ## 前轮状态 · 第 58 轮（已验证并推送）
 
@@ -2360,3 +2360,35 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 理论历史截断误差不涵盖浏览器逐帧量化、平台抗锯齿与调度相位。Windows／Linux 实体设备、平台字体／阴影、更多格式与流播仍未完成验收。最终测试、构建和推送随后记录。
 
 收尾复核补充定位序号：主线程立即隐藏旧可视化，工作线程仅在完成对应定位后发送同序号快照；已排队及被新定位替换的快照不能重新进入余辉。新增 `TestAudioSeekRejectsLateVisualization`，修正前矩阵保存在 `.qa/round59/before-seek-guard/`，最终矩阵从修正后的源码重跑。
+
+
+### 第 59 轮最终验证与产物
+
+最终源码 `93c286e`（主要功能 `e477561`，随后补定位序号隔离）。下表为最终源码完整结束的矩阵，每个启动用例有终态，命令均退出 0，没有数据竞态。
+
+| 验证 | embed | lite |
+| --- | --- | --- |
+| 普通全量 | 1,912 pass／11 skip／0 fail，145.157s | 1,912 pass／11 skip／0 fail，134.600s |
+| 音频／后台／通知专项竞态 | 93 pass／0 skip／0 fail，31.751s | 93 pass／0 skip／0 fail，31.619s |
+| Linux／Windows go vet、Windows 主程序／测试程序交叉构建 | 通过 | 通过 |
+| Linux deb／AppImage、真实入口和 lite 源码重建 | 通过 | 通过 |
+
+全量命令 `go test [-tags=lite] -json ./... -count=1 -timeout=35m`；专项竞态 `go test [-tags=lite] -race -json ./internal/desktop -run 'TestLinuxAttachment|TestAudio|TestBackground|TestSystemNot' -count=1 -timeout=5m`，没有运行完整全量竞态。全量命令总耗时 156.605／152.871s，并行执行；专项竞态总耗时 33.264／41.823s，顺序执行，不用于版本性能比较。
+
+并发全量／竞态／打包时，首轮竞态的 Linux 私有音频测试一次未在三秒内收到连续半音量 PCM；该次失败保存在 `.qa/round59/concurrent-pcm-timeout/`。未改变音频产品实现或放宽断言，全量结束后两版专项竞态完整重跑通过。定位隔离之前的矩阵和一次中断保存在 `before-seek-guard/`，均不计入上表。11 项跳过沿用可选后端／诊断条件，实际 Linux 音频测试均执行。
+
+五组真实 main Canvas 像素及五组 CSS 状态参考逐字节再生一致；20 张原生截图在 embed／lite 中逐字节一致，生成十组真实 main 布局对照。人工检查 320px 音乐卡片、传输反馈及 2× 余辉，仍保留字体／阴影和稳定散列与随机待机条的差异。584 文件源码集合、模块、包布局与 3,244 URL／3,240 官方原图哈希校验通过，官方 ZIP 原字节未改。
+
+Linux 两版包 build.json 均为 `93c286e`、dirty=false，源码 ZIP 中新增动效、定位隔离、测试、生成器及参考文件与提交逐字节相同。普通／320×320 登录入口、窗口身份／关闭、AppImage 免 FUSE、特殊字符路径菜单安装／移除均实跑通过；lite 源码在无 Git、无官方 media.zip 的临时目录独立构建并渲染通过。
+
+| 产物 | embed | lite |
+| --- | ---: | ---: |
+| Linux 主程序 | 89,567,495 B | 30,593,287 B |
+| Windows 主程序 | 96,961,024 B | 37,974,528 B |
+| deb | 128,539,416 B | 12,428,012 B |
+| AppImage | 131,992,056 B | 15,690,232 B |
+| 源码 ZIP | 60,265,543 B | 2,213,407 B |
+
+产物位于 build／dist，校验和为 `build/SHA256SUMS-round59.txt` 与 `dist/SHA256SUMS-linux{,-lite}.txt`；完整命令、退出码和来源保存在 `.qa/round59/verified-results.json`／`build-results.json`。收尾重新 fetch，网页 HEAD／FETCH_HEAD 仍为干净 `21b13ec`。Windows 仅交叉构建主程序，未生成含 Opus DLL 的完整便携 ZIP；未发布 GitHub Release、执行远程 CI 或新增实体设备验收。剩余视觉／功能边界继续见路线图。
+
+两个产品提交已成功推送 GitHub main（`e89e879..93c286e main -> main`）。首次 `.git` URL 推送低速超时，同仓库无后缀 URL 重试成功。本段验证记录随后独立提交推送，不改变上述已验证产品与产物。

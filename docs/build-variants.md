@@ -200,3 +200,6 @@ SHA256 在 `build/SHA256SUMS-round45.txt`，详细构建命令与源提交在 `.
 
 
 第 58 轮原生 PCM 波形／频谱共用实现，最终构建来源为干净 `7724c5c`：Linux embed／lite 主程序为 89,555,207／30,576,903 B，Windows 为 96,939,008／37,951,488 B。两版 deb、AppImage 和源码 ZIP 已生成并核对来源，lite 源码脱离仓库及官方 media.zip 后重建／渲染通过；校验和为 `build/SHA256SUMS-round58.txt`。两版全量各 1,898 pass／11 skip、专项竞态各 79 pass；完整验证边界见 PROGRESS 第 58 轮。
+
+
+第 59 轮两版共用原生波形余辉与磁带动效，最终产品为干净 `93c286e`。Linux embed／lite 主程序 89,567,495／30,593,287 B，Windows 主程序 96,961,024／37,974,528 B；两版 deb、AppImage、对应源码 ZIP 均已构建并通过实际入口验证，lite 源码无官方图片包独立重建通过。官方原图包保持原字节。两版全量各 1,912 pass／11 skip、专项竞态各 93 pass；体积、SHA256 及失败重跑记录见 PROGRESS 第 59 轮。
