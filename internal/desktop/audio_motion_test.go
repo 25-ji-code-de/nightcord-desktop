@@ -106,7 +106,7 @@ func TestAudioAfterglowLifecycle(t *testing.T) {
 			tt.SetPreferences(ui.Preferences{})
 			tt.Frame()
 			tt.Advance(20 * time.Millisecond)
-			v.playback.seeks = make(chan time.Duration, 1)
+			v.playback.seeks = make(chan audioSeek, 1)
 			v.playback.action("seek", time.Second)
 			tt.Frame()
 			if !bytes.Equal(fresh, tt.Image().Pix) {
@@ -171,7 +171,7 @@ func TestAudioTransportFeedback(t *testing.T) {
 	for _, width := range []int{320, 760} {
 		t.Run(fmt.Sprint(width), func(t *testing.T) {
 			a := newDesktop()
-			p := &attachmentAudio{seeks: make(chan time.Duration, 1)}
+			p := &attachmentAudio{seeks: make(chan audioSeek, 1)}
 			v := audioCardView{title: "配乐", active: true, supported: true, playback: p, local: &audioCardFocus{}, toggle: func() {}, stop: func() {}}
 			v.state.duration = time.Minute
 			v.state.position = 20 * time.Second
@@ -184,7 +184,7 @@ func TestAudioTransportFeedback(t *testing.T) {
 				click(t, tt, direction.label)
 				select {
 				case got := <-p.seeks:
-					if got != direction.want {
+					if got.at != direction.want {
 						t.Fatal("wrong seek", got)
 					}
 				default:
@@ -208,5 +208,30 @@ func TestAudioTransportFeedback(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestAudioSeekRejectsLateVisualization(t *testing.T) {
+	a := newDesktop()
+	p := &attachmentAudio{seeks: make(chan audioSeek, 1), updates: make(chan audioSnapshot, 1)}
+	a.attachmentAudio = p
+	visual := audioVisual{valid: true, rms: .5}
+	p.state.visual = visual
+	p.action("seek", time.Second)
+	if p.state.visual.valid {
+		t.Fatal("seek retained displayed PCM")
+	}
+	p.action("seek", 2*time.Second)
+	seek := <-p.seeks
+	if seek.at != 2*time.Second {
+		t.Fatal("seek was not coalesced")
+	}
+	tt := ui.NewTester(func(c *ui.Context) { a.pollAttachmentAudio(c) }, 200, 100)
+	for _, generation := range []uint64{0, seek.generation - 1, seek.generation} {
+		p.emit(audioSnapshot{audioPosition: audioPosition{visual: visual}, visualGeneration: generation})
+		tt.Frame()
+		if p.state.visual.valid != (generation == seek.generation) {
+			t.Fatal("late seek PCM leaked", generation)
+		}
 	}
 }

@@ -20,11 +20,16 @@ var attachmentAudioGate = make(chan struct{}, 1)
 
 type audioSnapshot struct {
 	audioPosition
-	loading         bool
-	problem         string
-	received, total int64
+	loading          bool
+	problem          string
+	received, total  int64
+	visualGeneration uint64
 }
 type audioAction struct{ kind string }
+type audioSeek struct {
+	at         time.Duration
+	generation uint64
+}
 type attachmentAudio struct {
 	scope            *messageRenderScope
 	source           string
@@ -33,7 +38,7 @@ type attachmentAudio struct {
 	done             chan struct{}
 	updates          chan audioSnapshot
 	actions          chan audioAction
-	seeks            chan time.Duration
+	seeks            chan audioSeek
 	volumes          chan float64
 	initialVolume    float64
 	state            audioSnapshot
@@ -58,7 +63,7 @@ func (a *desktop) startScopedAttachmentAudio(source string, owner uint64, volume
 	}
 	a.clearAttachmentAudio()
 	ctx, cancel := context.WithCancel(context.Background())
-	playback := &attachmentAudio{scope: scope, source: source, owner: owner, cancel: cancel, done: make(chan struct{}), updates: make(chan audioSnapshot, 1), actions: make(chan audioAction, 16), seeks: make(chan time.Duration, 1), volumes: make(chan float64, 1), initialVolume: audioVolume(volume), state: audioSnapshot{loading: true}}
+	playback := &attachmentAudio{scope: scope, source: source, owner: owner, cancel: cancel, done: make(chan struct{}), updates: make(chan audioSnapshot, 1), actions: make(chan audioAction, 16), seeks: make(chan audioSeek, 1), volumes: make(chan float64, 1), initialVolume: audioVolume(volume), state: audioSnapshot{loading: true}}
 	a.attachmentAudio = playback
 	factory := a.audioDeviceFactory
 	if factory == nil {
@@ -96,11 +101,12 @@ func (p *attachmentAudio) emit(s audioSnapshot) {
 func (p *attachmentAudio) action(kind string, at time.Duration) {
 	if kind == "seek" {
 		p.visualGeneration++
+		p.state.visual = audioVisual{}
 		select {
 		case <-p.seeks:
 		default:
 		}
-		p.seeks <- at
+		p.seeks <- audioSeek{at: at, generation: p.visualGeneration}
 		return
 	}
 	select {
@@ -120,6 +126,9 @@ func (a *desktop) pollAttachmentAudio(c *ui.Context) {
 	for {
 		select {
 		case s := <-p.updates:
+			if s.visualGeneration != p.visualGeneration {
+				s.visual = audioVisual{}
+			}
 			p.state = s
 		default:
 			if p.state.problem == "" {
@@ -255,6 +264,7 @@ func (p *attachmentAudio) run(ctx context.Context, client *http.Client, factory 
 	}
 	ticker := time.NewTicker(audioVisualInterval)
 	defer ticker.Stop()
+	generation := uint64(0)
 	for {
 		if ctx.Err() != nil {
 			return
@@ -264,7 +274,7 @@ func (p *attachmentAudio) run(ctx context.Context, client *http.Client, factory 
 			fail(e)
 			return
 		}
-		p.emit(audioSnapshot{audioPosition: state})
+		p.emit(audioSnapshot{audioPosition: state, visualGeneration: generation})
 		select {
 		case <-ctx.Done():
 			return
@@ -282,14 +292,15 @@ func (p *attachmentAudio) run(ctx context.Context, client *http.Client, factory 
 				fail(err)
 				return
 			}
-		case at := <-p.seeks:
+		case seek := <-p.seeks:
 			if ctx.Err() != nil {
 				return
 			}
-			if err := device.Seek(at); err != nil {
+			if err := device.Seek(seek.at); err != nil {
 				fail(err)
 				return
 			}
+			generation = seek.generation
 		case value := <-p.volumes:
 			if ctx.Err() != nil {
 				return

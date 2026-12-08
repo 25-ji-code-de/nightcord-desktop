@@ -292,7 +292,7 @@ func linuxAttachmentWorkerCleanup(t *testing.T) {
 	defer server.Close()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	p := &attachmentAudio{source: server.URL, done: make(chan struct{}), updates: make(chan audioSnapshot, 1), actions: make(chan audioAction, 16), seeks: make(chan time.Duration, 1), volumes: make(chan float64, 1), initialVolume: 1}
+	p := &attachmentAudio{source: server.URL, done: make(chan struct{}), updates: make(chan audioSnapshot, 1), actions: make(chan audioAction, 16), seeks: make(chan audioSeek, 1), volumes: make(chan float64, 1), initialVolume: 1}
 	opened := make(chan string, 1)
 	go p.run(ctx, server.Client(), func(path, format string) (attachmentAudioDevice, error) {
 		opened <- path
