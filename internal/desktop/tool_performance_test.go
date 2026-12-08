@@ -122,35 +122,62 @@ func TestInboxKeepsMainRecentWindow(t *testing.T) {
 }
 
 func BenchmarkFoldHistoryArrival(b *testing.B) {
-	for _, managed := range []bool{false, true} {
-		for _, repeated := range []bool{false, true} {
-			b.Run(fmt.Sprintf("managed=%t/repeated=%t", managed, repeated), func(b *testing.B) {
-				a := newDesktop()
-				defer a.shutdown()
-				rows := make([]message, 2000)
-				scope := "public:benchmark"
-				if managed {
-					scope = "managed:benchmark"
-				}
-				for i := range rows {
-					body := fmt.Sprintf("今晚完成第 %d 段作品", i)
-					if repeated {
-						body = "今晚一起完成作品"
-					}
-					timestamp := int64(1795000000000 + i*1000)
-					id := int(timestamp)
+	for _, count := range []int{2000, 10000} {
+		for _, managed := range []bool{false, true} {
+			for _, repeated := range []bool{false, true} {
+				b.Run(fmt.Sprintf("rows=%d/managed=%t/repeated=%t", count, managed, repeated), func(b *testing.B) {
+					a := newDesktop()
+					defer a.shutdown()
+					rows := make([]message, count)
+					scope := "public:benchmark"
 					if managed {
-						id = i + 1
-						a.managedChat.messages = append(a.managedChat.messages, managedMessage{dmMessage: dmMessage{Seq: int64(id), Timestamp: timestamp}})
+						scope = "managed:benchmark"
 					}
-					rows[i] = message{id: id, body: body, author: member{id: fmt.Sprint(i % 4)}}
-				}
-				b.ResetTimer()
-				for b.Loop() {
-					a.folds.signature = 0
-					a.prepareFolds(scope, rows)
-				}
-			})
+					for i := range rows {
+						body := fmt.Sprintf("今晚完成第 %d 段作品", i)
+						if repeated {
+							body = "今晚一起完成作品"
+						}
+						timestamp := int64(1795000000000 + i*1000)
+						id := int(timestamp)
+						if managed {
+							id = i + 1
+							a.managedChat.messages = append(a.managedChat.messages, managedMessage{dmMessage: dmMessage{Seq: int64(id), Timestamp: timestamp}})
+						}
+						rows[i] = message{id: id, body: body, author: member{id: fmt.Sprint(i % 4)}}
+					}
+					b.ResetTimer()
+					for b.Loop() {
+						a.folds.signature = 0
+						a.prepareFolds(scope, rows)
+					}
+				})
+			}
 		}
+	}
+
+}
+
+// Neither workload reaches the four-sender/eight-arrival threshold. Their
+// recent-window accounting must not rescan the entire accumulated group.
+func BenchmarkFoldInactiveHistory(b *testing.B) {
+	for _, sparse := range []bool{false, true} {
+		b.Run(fmt.Sprintf("sparse=%t", sparse), func(b *testing.B) {
+			a := newDesktop()
+			defer a.shutdown()
+			rows := make([]message, 10000)
+			for i := range rows {
+				step, actor := 1, "one-sender"
+				if sparse {
+					step, actor = 10000, fmt.Sprint(i%4)
+				}
+				rows[i] = message{id: 1000000 + i*step, body: "一直发来的同一条消息", author: member{id: actor}}
+			}
+			b.ResetTimer()
+			for b.Loop() {
+				a.folds.signature = 0
+				a.prepareFolds("public:benchmark", rows)
+			}
+		})
 	}
 }

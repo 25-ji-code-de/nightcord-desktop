@@ -21,9 +21,10 @@ await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const origin=`http://127.0.0.1:${server.address().port}`;
 let browser;
 const metrics=[];
+const pickerOnly=process.env.NIGHTCORD_DM_PICKER_ONLY==='1';
 try {
  browser=await chromium.launch(browserOptions());
- for (const width of [320,360,760,1200]) {
+ for (const width of (pickerOnly?[320,360,520,521,760,1200]:[320,360,760,1200])) {
   const page=await browser.newPage({viewport:{width,height:640},locale:'zh-CN',timezoneId:'Asia/Shanghai',serviceWorkers:'block',reducedMotion:'reduce'});
   await page.route('**/*',route=>{
    const url=new URL(route.request().url());
@@ -50,7 +51,8 @@ try {
    dmView.open();
    if(document.querySelector('#navigation-dm').disabled)throw Error('on mode remained disabled');
   });
-  for(const state of ['list','thread','request','hidden','read-only','menu','off','pending','picker','reply']) {
+  if(pickerOnly)await page.emulateMedia({reducedMotion:'no-preference'});
+  for(const state of (pickerOnly?['picker']:['list','thread','request','hidden','read-only','menu','off','pending','picker','reply'])) {
    await page.evaluate(state=>{
     const v=dmView,m=v.manager;
     v.settings?.removeAttribute('open');
@@ -65,6 +67,15 @@ try {
     if(state==='reply'){v.autocomplete.hideList();v.input.value='';v.log.querySelector('.dm-reply-button').click();}
     if(state==='off'){m.mode='off';v.render();if(!document.querySelector('#navigation-dm').disabled)throw Error('off mode enabled');}
    },state);
+   if(state==='picker') {
+    const grid=await page.evaluate(()=>{
+     const panel=dmView.pickerPanel, style=getComputedStyle(panel), items=[...panel.querySelectorAll('.picker-grid-item')];
+     const first=items[0].getBoundingClientRect();
+     return {columns:items.filter(el=>Math.abs(el.getBoundingClientRect().top-first.top)<1).length,animation:style.animationName,transition:style.transitionDuration};
+    });
+    if(grid.columns!==(width<=520?4:5)||grid.animation!=='none'||grid.transition!=='0s')throw Error('main picker changed '+JSON.stringify({width,...grid}));
+    metrics.push({width,picker:grid});
+   }
    await page.mouse.move(width-1,639);if(state!=='picker')await page.evaluate(()=>document.activeElement?.blur());
    await page.screenshot({path:resolve(out,`dm-${state}-${width}.png`)});
    metrics.push(await page.evaluate(({state,width})=>({state,width,items:[...document.querySelectorAll('.dm-layout,.dm-sidebar,.dm-thread-header,.dm-conversation,.dm-composer,.dm-input,.dm-message,.dm-picker')].filter(el=>el.getBoundingClientRect().width).map(el=>{const r=el.getBoundingClientRect();return {label:el.className,x:r.x,y:r.y,w:r.width,h:r.height}})}),{state,width}));

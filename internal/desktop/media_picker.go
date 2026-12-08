@@ -49,17 +49,15 @@ func (a *desktop) mediaPicker(c *ui.Context) {
 	if a.completion.query != "" {
 		width = 280
 	}
+	viewport, _ := c.Size()
+	width = min(width, viewport-32)
 	ui.Column(c.Key("media-picker")).Bind(&a.alerts.completion).Label("输入补全").Absolute().Left(a.mobileSize(16, 12)).Bottom(a.mobileSize(85, 76)).Width(width).Radius(a.radius(4)).Background(ui.Hex("#2F3136")).Border(1, ui.Hex("#202225")).Shadow(0, -4, 12, 0, ui.RGBA(0, 0, 0, .3)).Children(func() {
 		a.mediaPickerContent(c, &a.completion, &a.pickerCategory, &a.pickerList, &a.completionReveal, func(o completionOption) { a.chooseCompletion(o, c) })
 	})
 }
 func (a *desktop) mediaPickerContent(c *ui.Context, state *completionState, selectedCategory *string, list *ui.ListState, reveal *bool, choose func(completionOption)) {
-	ui.Button(c, "本地表情与贴纸").OnClick(func() {
-		a.closePrivatePicker()
-		a.completion = completionState{}
-		a.openSettings()
-		a.selectSettingsPage(len(settingsPages) - 1)
-	})
+	// The local library remains in Settings. Keep this popup's full height
+	// for the same category strip and media grid as main.
 	mainDM := !a.devFeatures && a.privatePicker.open && a.privatePicker.source == "dm"
 	categoryHeight := float32(30)
 	if mainDM {
@@ -93,7 +91,7 @@ func (a *desktop) mediaPickerContent(c *ui.Context, state *completionState, sele
 		ui.ScrollHorizontal(c.Key("media-categories")).Height(categoryHeight+17).Shrink(0).Padding(8).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGBA(255, 255, 255, .08)).Children(func() {
 			ui.Row(c).Gap(4).Children(func() {
 				for index, category := range categories {
-					b := ui.ButtonBase(c.Key(category)).Label("分类 "+mediaCategoryName(category)).Shrink(0).Height(categoryHeight).Padding(5, 9).Radius(a.radius(4)).Center()
+					b := ui.ButtonBase(c.Key(category)).Label("分类 "+mediaCategoryName(category)).Shrink(0).Height(categoryHeight).Padding(5, 9).Radius(a.radius(4)).TextColor(ui.Hex("#B9BBBE")).Center()
 					if mainDM {
 						b.TabStop(category == *selectedCategory).AccessSelected(category == *selectedCategory)
 						if category == *selectedCategory && a.privatePicker.focus {
@@ -112,7 +110,7 @@ func (a *desktop) mediaPickerContent(c *ui.Context, state *completionState, sele
 						b.OnShortcut(0, ui.KeyEnd, func() { selectCategory(len(categories) - 1) })
 					}
 					if category == *selectedCategory || b.Hovered() {
-						b.Background(ui.Hex("#40444B"))
+						b.Background(ui.Hex("#40444B")).TextColor(ui.Hex("#FFFFFF"))
 					}
 					b.OnClick(func() { *selectedCategory = category; state.selected = 0; list.ScrollTo(0, ui.Start) }).Children(func() { ui.Text(c, mediaCategoryName(category)).FontSize(12).SingleLine() })
 				}
@@ -127,6 +125,9 @@ func (a *desktop) mediaPickerContent(c *ui.Context, state *completionState, sele
 	rowHeight := float32(52)
 	if grid {
 		columns = 5
+		if width, _ := c.Size(); width <= 520 {
+			columns = 4 // main css/app-shell/autocomplete.css viewport breakpoint
+		}
 		rowHeight = 70
 	}
 	rows := (len(options) + columns - 1) / columns
@@ -157,9 +158,9 @@ func (a *desktop) mediaPickerContent(c *ui.Context, state *completionState, sele
 					value = "[" + o.sticker.code + "]"
 					label = "贴纸 "
 				}
-				b := ui.ButtonBase(c.Key(value)).Label(label+value).Tooltip(value).Grow(1).Basis(0).MinWidth(0).Height(rowHeight-4).Padding(4).Radius(a.radius(4)).Border(1, ui.Transparent)
+				b := ui.ButtonBase(c.Key(value)).Label(label+value).Tooltip(value).Grow(1).Basis(0).MinWidth(0).Height(rowHeight-4).Padding(4).Radius(a.radius(4)).Border(1, ui.Transparent).TextColor(ui.Hex("#B9BBBE"))
 				if b.Hovered() || i == state.selected {
-					b.Background(ui.Hex("#40444B")).BorderColor(ui.RGBA(255, 255, 255, .08))
+					b.Background(ui.Hex("#40444B")).BorderColor(ui.RGBA(255, 255, 255, .08)).TextColor(ui.Hex("#FFFFFF"))
 				}
 				b.OnClick(func() { choose(o) }).Children(func() {
 					picture := func() {

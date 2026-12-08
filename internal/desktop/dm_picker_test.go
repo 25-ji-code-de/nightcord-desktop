@@ -2,11 +2,68 @@ package desktop
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
 )
+
+func TestMediaPickerResponsiveGrid(t *testing.T) {
+	for _, source := range []string{"public", "dm"} {
+		for _, width := range []int{320, 360, 520, 521, 760, 1200} {
+			t.Run(fmt.Sprintf("%s-%d", source, width), func(t *testing.T) {
+				a := newDesktop()
+				if source == "dm" {
+					a.shutdown()
+					a = mainDMFixture()
+				}
+				defer a.shutdown()
+				tt := ui.NewTester(a.view, width, 640)
+				tt.SetPreferences(ui.Preferences{ReduceMotion: true})
+				label, category := "输入补全", "smileys_&_emotion"
+				if source == "dm" {
+					click(t, tt, "私信输入框")
+					tt.Type("保留文字")
+					click(t, tt, "选择表情")
+					label = "会话表情选择器"
+				} else {
+					click(t, tt, "消息输入框")
+					tt.Type("::")
+				}
+				tt.Frame()
+				panel, ok := tt.Find(label)
+				if !ok || panel.X < 0 || panel.X+panel.W > float32(width) {
+					t.Fatalf("picker outside viewport: %+v", panel)
+				}
+				columns := 5
+				if width <= 520 {
+					columns = 4
+				}
+				options := a.pickerOptions("emoji", "", category)
+				first, ok := tt.Find("表情 " + options[0].label)
+				if !ok {
+					t.Fatal("first item missing")
+				}
+				for i := 1; i <= columns; i++ {
+					r, ok := tt.Find("表情 " + options[i].label)
+					if !ok || r.X < panel.X || r.X+r.W > panel.X+panel.W || (i < columns && math.Abs(float64(r.Y-first.Y)) > 1) || (i == columns && r.Y <= first.Y) {
+						t.Fatalf("item %d does not follow %d-column grid: %+v first=%+v", i, columns, r, first)
+					}
+				}
+				capturePrivateRound(t, tt, fmt.Sprintf("%s-picker-grid-%d", source, width))
+				click(t, tt, "表情 "+options[columns].label)
+				if source == "dm" {
+					if a.dmDraft().Text != "保留文字"+options[columns].insertion || !tt.Focused("私信输入框") {
+						t.Fatal("second-row choice lost draft or focus")
+					}
+				} else if a.draft != options[columns].insertion || !tt.Focused("消息输入框") {
+					t.Fatal("second-row choice lost insertion or focus", a.draft)
+				}
+			})
+		}
+	}
+}
 
 func TestMainDMPickerBoundsKeyboardAndScope(t *testing.T) {
 	for _, size := range [][2]int{{320, 640}, {360, 640}, {760, 640}, {1200, 640}, {760, 320}} {
