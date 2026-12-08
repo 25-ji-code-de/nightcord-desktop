@@ -191,3 +191,6 @@ SHA256 在 `build/SHA256SUMS-round45.txt`，详细构建命令与源提交在 `.
 
 
 第 53 轮产品 `6b1a841` 的两版 Linux deb／AppImage 与 Windows 主程序已重建；两版共用原生输入设备页／Windows 设备选择，默认官方媒体保持原包、lite 编译时排除大图片 ZIP。Linux 包来源为该提交且 dirty=false，实际入口／免 FUSE／特殊路径／320×320 登录入口与 lite 独立源码重建通过。体积、SHA256、测试矩阵和实机边界见 PROGRESS 第 53 轮。
+
+
+第 56 轮产品为 `7d92530`，默认 embed／lite 共用新增 Linux 原生 libpulse 语音，官方图片包原字节保留。两版 Linux deb／AppImage、独立源码包及 Windows 主程序已构建；lite 源码在无官方 media.zip 的独立目录重建并渲染通过。完整测试、产物尺寸和实际窗口验证见 PROGRESS 第 56 轮，SHA256 位于 build／dist；Windows 产物为交叉构建主程序，不包含完整 Opus 便携包或实机验收。

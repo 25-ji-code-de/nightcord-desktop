@@ -1,8 +1,8 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 第 56 轮（实现完成，验证中）
+## 当前状态 · 第 56 轮（已验证并推送）
 
-已 fetch 并快进核对桌面 main `1783ae1` 与网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，网页独立参考干净。Linux 原生 libpulse 采集／播放、真实输入选择及取消清理已接入，默认 embed／lite 共用实现；验证与产物记录见文末。
+已 fetch 并快进核对桌面 main `1783ae1` 与网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，网页独立参考干净。Linux 原生 libpulse 采集／播放、真实输入选择及取消清理已接入，修正 2.5ms 短帧节流；默认 embed／lite 共用实现。最终功能提交 `7d92530` 已推送，两版全量、专项竞态、构建和包验证通过，结果见文末。
 
 ## 前轮状态 · 第 55 轮（已验证）
 
@@ -2200,4 +2200,34 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 
 实际 main 四宽度语音页已复核，原生共用 UI／焦点／动效回归与截图继续执行。未使用宿主麦克风或扬声器，不将虚拟设备的 PCM 往返当作听感验收。Linux／Windows 实体设备、PipeWire 实机、生产通话、回声消除／降噪／自动增益、时钟漂移及既有视觉差距仍未完成。
 
-收尾审查修正短帧播放节流：2.5ms Opus 包不再每包固定等待 4ms，仅在设备缓冲不可写时等待。真实音频服务回归要求连续 400ms 正确 PCM，旧循环五秒内无法满足（150 帧），修正后通过；前后日志在 `.qa/round56/short-packets-{before,after}.log`。前一版完整矩阵和产物单独保留于 `before-short-packets`，最终矩阵与产物从修正提交重新生成，不混算结果。
+收尾审查修正短帧播放节流：2.5ms Opus 包不再每包固定等待 4ms，仅在设备缓冲不可写时等待。真实音频服务回归要求连续 400ms 正确 PCM，旧循环五秒内无法满足（150 帧），修正后通过；前后日志在 `.qa/round56/short-packets-{before,after}.log`。前一版完整矩阵和打包日志单独保留于 `.qa/round56/before-short-packets`，最终矩阵与产物从修正提交重新生成，不混算结果。
+
+
+### 第 56 轮最终验证与产物
+
+最终产品提交 `7d92530`（实现 `1a66f51`，短帧修正 `7d92530`）。以下两版测试均在短帧修正后重跑；各命令完整退出码为 0，每个运行测试均有终态，无失败和数据竞态。首轮外层执行器终止的记录与修正前结果均不混入本表。
+
+| 验证 | embed | lite |
+| --- | --- | --- |
+| 普通全量 | 1,875 pass／11 skip／0 fail，109.655s | 1,875 pass／11 skip／0 fail，87.714s |
+| Linux 音频／语音／Opus／后台／通知专项竞态 | 118 pass／0 skip／0 fail，38.327s | 118 pass／0 skip／0 fail，31.500s |
+| Linux／Windows go vet、Windows 主程序／测试程序交叉构建 | 通过 | 通过 |
+| Linux deb／AppImage 构建及实际入口 smoke | 通过 | 通过 |
+
+普通全量为 `go test [-tags=lite] -json ./... -count=1 -timeout=35m`；专项竞态为 `-race -run 'TestLinuxVoice|TestVoice|TestOpus|TestBackground|TestSystemNot' -count=1 -timeout=5m`，没有运行完整全量竞态。普通全量命令总耗时 121.799／93.730s，专项竞态总耗时 68.074／42.106s；部分检查并行，不将耗时用于比较版本性能。11 项跳过沿用可选后端与诊断条件，本轮 Linux 音频用例全部执行。
+
+模块、574 文件源码集合、包布局与官方 3,244 URL／3,240 原图哈希校验通过，官方 ZIP 字节未改。实际 main 四宽度语音交互、原生输入设备／焦点／触控／动效回归通过；`comparison.html` 收集 44 组共用场景，人工查看 320／760px 设备页。原生额外刷新入口、平台字体／焦点环／阴影及窗口按钮仍有差异，不宣称整窗像素一致。
+
+两版 Linux 包 build.json 均为 `7d92530`、dirty=false；包中源码逐字节核对语音后端、测试、构建标签、打包与 CI 配置。实际启动普通和 320×320 登录入口、应用身份／最小尺寸／关闭、AppImage 免 FUSE 及特殊路径菜单安装／移除通过。lite 源码 ZIP 在无 Git 元数据、无官方 media.zip 的临时目录重新构建和离线渲染通过。两版 Windows 主程序从最终干净提交交叉构建；未生成含 Opus DLL 的完整 Windows 便携 ZIP，也未进行实体设备验收。
+
+| 产物 | embed | lite |
+| --- | ---: | ---: |
+| Linux 主程序 | 89,428,231 B | 30,449,927 B |
+| Windows 主程序 | 96,902,656 B | 37,915,136 B |
+| deb | 128,478,508 B | 12,347,284 B |
+| AppImage | 131,901,944 B | 15,596,024 B |
+| 对应源码 ZIP | 60,238,603 B | 2,186,467 B |
+
+产物位于 build／dist，校验和为 `build/SHA256SUMS-round56.txt` 与 `dist/SHA256SUMS-linux{,-lite}.txt`；`.qa/round56/verified-results.json`、`build-results.json` 保存完整命令、退出码、计数、来源与哈希。收尾再次 fetch 确认网页 HEAD／FETCH_HEAD 均为干净 `21b13ec`。本轮没有发布 GitHub Release。
+
+两个功能提交已成功推送 GitHub main（`1783ae1..7d92530 main -> main`）；本段验证记录随后独立提交推送，不改变上述已验证产品。Linux／Windows 实体音频、PipeWire 实机、生产通话、回声消除／降噪／自动增益、时钟漂移与既有字体／动效差距继续见路线图。
