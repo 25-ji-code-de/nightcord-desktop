@@ -504,3 +504,15 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round39/native" go test ./internal/desktop -run 
 资料卡测试用 loopback HTTP 验证匿名查询、503 后实际按钮重试、缺失／错误目标响应、首次账号恢复、离开时取消以及已排队响应不重新弹出。既有房间目的地回归继续验证登录、邀请预览、明确确认加入与密钥不落盘。启动参数覆盖入口逻辑；Windows 真实第二进程 IPC、系统浏览器链接接管和实际账号未因此视为已验收。
 
 本轮没有新增产品 WebView／HTML／JS；浏览器核对夹具只用于离线验证固定 main，输出在 `.qa/round39/web`。原生资料卡先经过好友查询页，网页直接打开资料弹层；不将这些截图描述为整窗像素相同。完整矩阵与构建以 PROGRESS 第 39 轮最终记录为准。
+
+
+## 第 40 轮：保留原页面的资料分享弹层
+
+```sh
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round40/web node scripts/capture-shared-profile.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round40/native" go test ./internal/desktop -run 'TestNative|TestSharedProfile|TestFriends|TestFriendProfile|TestProfile' -count=1
+```
+
+lite 版在 Go 命令后增加 `-tags=lite`。网页脚本加载固定 main 的真实入口和 `FriendsView`，拦截外网，核对匿名分享资料在原聊天弹出、查询目标清除、好友页保持隐藏以及关闭后不导航。原生覆盖三宽度与 360×240 矮窗、加载／错误／成功、503 后按钮重试、Escape 与关闭按钮、焦点返回、未保存房间表单、原页面／草稿／好友搜索保留；取消 HTTP、已排队响应、目标替换、换房／会话／服务器、退出和首次登录六状态有独立回归。公共资料 401 不会注销当前账号。
+
+原生加载与错误弹层是可取消／可重试反馈，网页版查询阶段不出现同一弹层。成功资料截图可核对相同字段与按钮；背景内容、字体、徽标及模糊差异不视为像素一致。完整两版矩阵、构建和跳过项见 PROGRESS 第 40 轮。

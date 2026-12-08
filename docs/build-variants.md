@@ -103,3 +103,15 @@ UI 基准已更新至 `main@21b13ec`；官方图片仍保持原抓取来源，ma
 | `nightcord-desktop-lite.exe` | 36,962,304 | 35.25 |
 
 完整图片包未改；Windows lite 主程序小约 61.48%。完整测试结果见 PROGRESS 第 39 轮。
+
+
+第 40 轮 `f861c63` 使用 Go 1.27.4、amd64、`CGO_ENABLED=0` 直接构建；两版 vet、四目标主程序和 Windows 两版测试程序交叉编译完成。当前 `build/` 中主程序对应本轮，附 `SHA256SUMS-round40.txt`：
+
+| 平台／版本 | 字节数 | MiB |
+| --- | ---: | ---: |
+| `nightcord-desktop-linux` | 94,623,474 | 90.24 |
+| `nightcord-desktop.exe` | 95,955,968 | 91.51 |
+| `nightcord-desktop-lite-linux` | 35,636,559 | 33.99 |
+| `nightcord-desktop-lite.exe` | 36,964,864 | 35.25 |
+
+官方内置图片包和资源交付规则未改；Windows lite 主程序小约 61.48%。完整验证结果见 PROGRESS 第 40 轮；未在 Linux 中执行 Windows 实机或完整便携 ZIP 验收。
