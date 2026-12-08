@@ -146,6 +146,11 @@ type desktop struct {
 	voiceState                                                  voiceUpdate
 	voiceVolume                                                 int
 	voiceScreen                                                 string
+	voiceMember                                                 string
+	voiceMemberFocus                                            string
+	voiceMemberVolumes                                          map[string]int
+	voiceMemberSlider                                           ui.Handle
+	voiceMemberBack                                             ui.Handle
 	slips                                                       []taskSlip
 	nextSlipID, selectedSlip                                    int
 	redPaper                                                    bool

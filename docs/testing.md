@@ -26,6 +26,16 @@ go test ./internal/desktop -run '^$' -bench '^BenchmarkFoldLongHistory$' -bencht
 
 两种构建运行相同测试，轻量版加 `-tags=lite`；可用 `-race` 验证既有折叠焦点、历史补页和长度校验路径。性能样本只说明本机夹具，缓存有明确数据预算，不能外推所有历史规模或平台帧率。第 51 轮的完整命令、退出码与样本结果在 PROGRESS。
 
+## 语音成员音量（第 52 轮）
+
+```sh
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_SOURCE=.qa/web-main NIGHTCORD_WEB_OUT=.qa/voice/web node scripts/capture-voice.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/voice/native" go test ./internal/desktop -run 'TestVoice|TestOpus' -count=1
+go test -race ./internal/desktop -run 'TestVoice|TestOpus|TestBackground|TestSystemNot' -count=1
+```
+
+轻量版同样运行，添加 `-tags=lite`。浏览器加载实际 main 的 VoiceUI，并注入本机状态／音量管理夹具，验证成员音量的 5% 步长、端点、独立值、Escape／返回及离开焦点；四宽度保存成员音量与长姓名截图。原生另验证 320×320 触控和焦点滚动、150ms 淡入中间态／减少动画、PCM 饱和、UI 到播放增益绑定及并发。既有真实本地 WebRTC／Opus 测试在接收音频时检查多个成员／总音量组合的回调值，不使用实体麦克风或扬声器，不代表 Windows 听感验收。
+
 ## 真实 Windows 窗口
 
 ```powershell
@@ -160,7 +170,7 @@ python scripts/compare-screenshots.py --root .qa/voice
 
 说话指示测试使用本地合成 PCM 与真实 Opus／Pion WebRTC：验证服务端 MID 对应成员、本地与远端同时活动、停止收包后的到期清除、恢复收包与静音；不依赖真人讲话。检测按每帧 PCM 的归一化 RMS 大于 0.02 点亮，保留 350ms，约每 100ms 更新；它显示音量活动，不区分人声、音乐和背景噪音。并发回归验证 PCM 写入、界面读取和连接代际替换，覆盖成员静音／离开、取消、未知与重复 MID、控制请求等待期间活动到期。
 
-新增四组 `voice-speaking-*` 网页／原生截图（320／360／760／1200×640），验证两名成员的光圈、“您”标记、12px 标签、头像配色与设备入口。头像颜色沿用网页的 Unicode 码点哈希，包含非拉丁名字与大写展开测试；普通成员栏头像保持原有配色。暂未实现的每成员音量入口仍显示麦克风状态图标。
+新增四组 `voice-speaking-*` 网页／原生截图（320／360／760／1200×640），验证两名成员的光圈、“您”标记、12px 标签、头像配色与设备入口。头像颜色沿用网页的 Unicode 码点哈希，包含非拉丁名字与大写展开测试；普通成员栏头像保持原有配色。第 52 轮已将其他成员行改为音量入口与右箭头，接入独立音量页。
 
 ## 账号功能本地联调
 

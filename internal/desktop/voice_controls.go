@@ -34,7 +34,7 @@ func (a *desktop) voiceOutputControls(c *ui.Context) {
 			}{{"down", "降低输出音量", "−", -10}, {"up", "提高输出音量", "+", 10}} {
 				b := a.voiceSmallKey(c, spec.key, spec.label).OnClick(func() { a.setVoiceVolume(a.voiceVolume + spec.delta) })
 				// Keep endpoint controls focusable so keyboard users can reverse.
-				if a.voiceVolume == 0 && spec.delta < 0 || a.voiceVolume == 100 && spec.delta > 0 {
+				if a.voiceVolume == 0 && spec.delta < 0 || a.voiceVolume == 200 && spec.delta > 0 {
 					b.TextColor(ui.Hex("#666666"))
 				}
 				b.Children(func() { ui.Text(c, spec.text).FontSize(18) })

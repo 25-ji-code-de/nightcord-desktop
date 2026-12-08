@@ -36,7 +36,26 @@ func (a *desktop) voiceMemberRow(c *ui.Context, member voiceMember) {
 		on = a.voiceState.Microphone
 	}
 	speaking := a.voiceState.Joined && on && slices.Contains(a.voiceState.Speaking, member.MemberID)
-	ui.Row(c.Key(member.MemberID)).Label("语音成员 " + member.MemberID).MinHeight(44).Shrink(0).Padding(4).Gap(8).AlignItems(ui.Center).Children(func() {
+	var row ui.Element
+	if !self {
+		row = ui.ButtonBase(c.Key(member.MemberID)).Row().Label(member.User.Name + "，调整收听音量").FocusRingColor(a.theme.AccentHover).FocusRingOffset(-2).OnClick(func() {
+			if !a.voiceState.Joined {
+				return
+			}
+			a.voiceMember, a.voiceScreen = member.MemberID, "member"
+			a.voiceMemberFocus = "slider"
+		})
+		if a.voiceMemberFocus == member.MemberID {
+			row.Focus()
+			a.voiceMemberFocus = ""
+		}
+		if row.Hovered() {
+			row.Background(alpha(a.theme.Text, .05))
+		}
+	} else {
+		row = ui.Row(c.Key(member.MemberID)).Label("语音成员 " + member.MemberID)
+	}
+	row.MinHeight(44).Shrink(0).Padding(4).Gap(8).AlignItems(ui.Center).Radius(a.radius(4)).Children(func() {
 		initial, color := voiceIdentity(member.User)
 		face := ui.Box(c).Label("语音头像 "+member.MemberID).Size(28, 28).Shrink(0).Radius(a.radius(14)).Background(color).Center()
 		if speaking {
@@ -67,12 +86,7 @@ func (a *desktop) voiceMemberRow(c *ui.Context, member voiceMember) {
 			ui.Text(c, label).FontSize(12).LineHeight(1.5).TextColor(ink)
 		})
 		if !self {
-			// Keep the existing microphone status until per-member volume is implemented.
-			icon := "voice-mic-off"
-			if on {
-				icon = "voice-mic"
-			}
-			ui.Icon(c, icons[icon]).Size(14, 14).Shrink(0).TextColor(ui.Hex("#9C9C9C"))
+			ui.Icon(c, icons["voice-chevron"]).Size(14, 14).Shrink(0).TextColor(ui.Hex("#9C9C9C"))
 		}
 	})
 }

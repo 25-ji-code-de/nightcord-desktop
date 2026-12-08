@@ -78,6 +78,7 @@ drained:
 	}
 	a.profileWasOpen = a.profileOpen
 	if a.voiceWasOpen && !a.voiceOpen {
+		a.voiceScreen, a.voiceMember, a.voiceMemberFocus = "", "", ""
 		a.voiceRestore = true
 	}
 	a.voiceWasOpen = a.voiceOpen

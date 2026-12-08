@@ -82,6 +82,7 @@ type voiceClient struct {
 	micMu                 sync.Mutex
 	micCancel             context.CancelFunc
 	volume                atomic.Int32
+	memberVolumes         sync.Map // member ID -> percent; shared with UI and playback workers
 	localMeter            *voiceMeter
 	remoteMeters          map[string]*voiceMeter
 	activitySnapshot      atomic.Pointer[voiceActivitySnapshot]
@@ -176,6 +177,7 @@ func (v *voiceClient) run() {
 		v.cancel()
 		v.stopPublisher(false)
 		v.stopReceiver()
+		v.memberVolumes.Clear()
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if v.memberID != "" {
@@ -437,7 +439,8 @@ func (v *voiceClient) reconcile() {
 	}
 	v.remoteMeters = meters
 	pc.OnTrack(func(track *webrtc.TrackRemote, receiver *webrtc.RTPReceiver) {
-		go v.playTrack(ctx, pc, track, meters[voiceReceiverMember(pc, receiver, mapping)])
+		id := voiceReceiverMember(pc, receiver, mapping)
+		go v.playTrack(ctx, pc, track, id, meters[id])
 	})
 	pc.OnConnectionStateChange(func(state webrtc.PeerConnectionState) {
 		if state == webrtc.PeerConnectionStateFailed {
@@ -466,7 +469,7 @@ func (v *voiceClient) reconcile() {
 	}
 	v.signature = key
 }
-func (v *voiceClient) playTrack(ctx context.Context, pc *webrtc.PeerConnection, track *webrtc.TrackRemote, meter *voiceMeter) {
+func (v *voiceClient) playTrack(ctx context.Context, pc *webrtc.PeerConnection, track *webrtc.TrackRemote, memberID string, meter *voiceMeter) {
 	if meter != nil {
 		defer meter.last.Store(0)
 	}
@@ -480,7 +483,12 @@ func (v *voiceClient) playTrack(ctx context.Context, pc *webrtc.PeerConnection, 
 	playbackCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	go func() {
-		if err := v.playback(playbackCtx, packets, func() float64 { return float64(v.volume.Load()) / 100 }); err != nil {
+		if err := v.playback(playbackCtx, packets, func() float64 {
+			if playbackCtx.Err() != nil {
+				return 0
+			}
+			return v.playbackVolume(memberID)
+		}); err != nil {
 			if ctx.Err() == nil {
 				v.enqueue(voiceCommand{kind: "playback-failed", peer: pc, err: err})
 			}

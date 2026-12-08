@@ -34,7 +34,7 @@ func voiceToolbarLabel(state voiceUpdate) string {
 func (a *desktop) voiceTrigger(c *ui.Context, button ui.Element, key string) {
 	button.OnClick(func() {
 		a.voiceOpen = true
-		a.voiceScreen = ""
+		a.voiceScreen, a.voiceMember, a.voiceMemberFocus = "", "", ""
 		a.voiceReturn, a.voiceRestore = key, false
 	})
 	if a.voiceRestore && a.voiceReturn == key {

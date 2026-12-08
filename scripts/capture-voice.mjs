@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import {webReference, browserOptions} from './web-reference.mjs';
 // Compare the real VoiceUI with local state fixtures; no microphone or network calls.
 import {createServer} from 'node:http';
@@ -41,6 +42,7 @@ try {
    const texts=['今晚也一起完成新的作品。','第一行文字\n第二行：夜の作業を続けよう。','@K 收到，稍后回复你。','**加粗** 与普通文字，检查基线。'];
    texts.forEach((message,i)=>events.emit('message:received',{name:users[i%3].displayName,user:users[i%3],message,timestamp:new Date('2026-11-18T20:00:00+08:00').getTime()+i*60000}));
    window.manager={state:{available:true,members:[],outputVolume:1},chat:{roomname:'很长的房间名称：夜の作業を続けよう'},volumes:new Map()};
+   manager.setVolume=(id,value)=>manager.volumes.set(id,Math.max(0,Math.min(1,value)));
    window.voice=new VoiceUI(manager,events);
    document.querySelector('#messageInput').value='保留草稿';
   });
@@ -80,6 +82,33 @@ try {
   });
   await page.locator('[data-voice-toggle]').click();
   await page.screenshot({path:resolve(out,`voice-speaking-${width}.png`)});
+  await page.evaluate(()=>{
+   manager.state.speaking=[];
+   manager.state.members.push({memberId:'ena',user:{id:'ena',displayName:'えななん · 一起完成今晚的新作品'},microphone:true});
+   events.emit('voice:changed',manager.state);
+  });
+  const member=page.locator('[data-voice-member="yuki"]');
+  await member.focus(); await page.keyboard.press('Enter');
+  const volume=page.locator('[data-voice-volume]');
+  assert.equal(await volume.evaluate(el=>el===document.activeElement),true);
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await volume.inputValue(),'0.95');
+  await page.keyboard.press('Home'); assert.equal(await volume.inputValue(),'0');
+  await page.keyboard.press('End'); assert.equal(await volume.inputValue(),'1');
+  await volume.fill('0.5');
+  await page.screenshot({path:resolve(out,`voice-volume-${width}.png`)});
+  metrics.push(await volume.evaluate((el,width)=>{const r=el.getBoundingClientRect();return {width,memberVolume:el.value,step:el.step,x:r.x,y:r.y,w:r.width,h:r.height};},width));
+  await page.keyboard.press('Escape');
+  assert.equal(await member.evaluate(el=>el===document.activeElement),true);
+  await page.locator('[data-voice-member="ena"]').click();
+  assert.equal(await volume.inputValue(),'1');
+  await page.screenshot({path:resolve(out,`voice-volume-long-${width}.png`)});
+  await page.locator('[data-voice-back]').click();
+  await member.click(); assert.equal(await volume.inputValue(),'0.5');
+  await volume.focus();
+  await page.evaluate(()=>{manager.state.members=manager.state.members.filter(m=>m.memberId!=='yuki');events.emit('voice:changed',manager.state);});
+  assert.equal(await page.locator('[data-voice-settings]').evaluate(el=>el===document.activeElement),true);
+  assert.equal(await page.locator('#voice-panel').getAttribute('data-voice-screen'),'call');
   await page.close();
  }
  await writeFile(resolve(out,'voice-metrics.json'),JSON.stringify(metrics,null,2));

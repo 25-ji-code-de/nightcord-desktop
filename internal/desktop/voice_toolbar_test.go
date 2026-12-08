@@ -141,10 +141,10 @@ func TestVoiceDeviceBackCancelAndShortWindow(t *testing.T) {
 	if a.voiceVolume != 60 {
 		t.Fatal("mute discarded listening volume", a.voiceVolume)
 	}
-	a.setVoiceVolume(100)
+	a.setVoiceVolume(200)
 	tt.Frame()
 	click(t, tt, "提高输出音量")
-	if a.voiceVolume != 100 || !tt.Focused("提高输出音量") {
+	if a.voiceVolume != 200 || !tt.Focused("提高输出音量") {
 		t.Fatal("endpoint changed volume or focus")
 	}
 	tt.SetSize(320, 280)

@@ -235,9 +235,7 @@ func playPCM(ctx context.Context, packets <-chan []int16, volume func() float64)
 			}
 			n := min(len(pcm), len(b.samples))
 			level := volume()
-			for i := 0; i < n; i++ {
-				b.samples[i] = int16(float64(pcm[i]) * level)
-			}
+			scaleVoicePCM(b.samples[:n], pcm[:n], level)
 			b.header.Length = uint32(n * 2)
 			if err := waveCall("waveOutWrite", handle, b.address, unsafe.Sizeof(waveHeader{})); err != nil {
 				return err

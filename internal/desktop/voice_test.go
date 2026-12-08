@@ -265,6 +265,7 @@ func TestVoiceLocalPublishReceiveMuteLeave(t *testing.T) {
 			}
 		}
 	}
+	gains := make(chan float64, 32)
 	v.playback = func(ctx context.Context, packets <-chan []int16, volume func() float64) error {
 		for {
 			select {
@@ -273,6 +274,10 @@ func TestVoiceLocalPublishReceiveMuteLeave(t *testing.T) {
 			case pcm := <-packets:
 				if len(pcm) > 0 {
 					packetsPlayed.Add(1)
+					select {
+					case gains <- volume():
+					default:
+					}
 				}
 			}
 		}
@@ -295,6 +300,31 @@ func TestVoiceLocalPublishReceiveMuteLeave(t *testing.T) {
 	waitState(func(u voiceUpdate) bool {
 		return u.Joined && !u.Busy && slices.Contains(u.Speaking, "remote") && u.SelfID == "local"
 	})
+	waitGain := func(want float64) {
+		t.Helper()
+		for {
+			select {
+			case got := <-gains:
+				if got == want {
+					return
+				}
+			case <-ctx.Done():
+				t.Fatalf("playback never applied gain %v", want)
+			}
+		}
+	}
+	waitGain(1)
+	v.memberVolumes.Store("remote", 25)
+	v.volume.Store(200)
+	waitGain(.5)
+	v.memberVolumes.Store("remote", 0)
+	waitGain(0)
+	v.memberVolumes.Store("remote", 75)
+	waitGain(1.5)
+	v.volume.Store(0)
+	waitGain(0)
+	v.volume.Store(100)
+	waitGain(.75)
 	v.microphone(true)
 	waitState(func(u voiceUpdate) bool {
 		return u.Microphone && !u.Busy && slices.Contains(u.Speaking, "remote") && slices.Contains(u.Speaking, "local")
