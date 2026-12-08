@@ -475,3 +475,18 @@ go test ./internal/desktop -run '^$' -bench 'BenchmarkToolHistoryFrame|Benchmark
 `node scripts/generate-media-urls.mjs`、`generate-resource-urls.mjs`、`generate-image-download-names.mjs` 分别执行固定 main 的 URL、资源解析和文件名实现，生成 Go 对照夹具。`scripts/capture-image-originals.mjs` 通过真实 index 加载新版媒体组件，拦截一切外部请求，以本机 SVG 和不可解码 HEIC 字节捕获五宽度／四状态；原生 `TestImageOriginalLayoutAndCapture` 使用同一尺寸与图片。
 
 `TestImageOriginal*`／`TestImageDownload*` 验证预览规格、解码完成后切换、失败与取消、私有清理、键盘／焦点、原文件单次 GET、响应文件名、HTTP 错误、重复请求、原子写入和交错修订。`TestResource*` 覆盖旧 UUID 身份和离线本地原图，不连接生产。真实保存窗口、HEIC 平台解码能力、Windows 设备与浏览器／原生自然字体差异没有因此视为通过；最终两版全量结果见 PROGRESS 本轮结尾。
+
+
+## 第 38 轮：折叠窗口与响应式选择器
+
+固定 main 的分组 oracle 包含 29 组原始输入与输出，公共／用户房同时核对分组编号、激活及摘要人数。性能基准包含 2,000／10,000 条历史、稀疏重复和单人密集消息。截图仍是本机软件验证。
+
+```sh
+node scripts/generate-fold-groups.mjs
+go test ./internal/desktop -run 'TestMainFoldGroupOracle|TestManagedFold|TestRepeatedFold|TestMediaPickerResponsiveGrid|TestMainDMPicker' -count=1
+go test ./internal/desktop -run '^$' -bench 'BenchmarkFoldHistoryArrival|BenchmarkFoldInactiveHistory' -benchmem -count=1
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round38/web NIGHTCORD_DM_PICKER_ONLY=1 node scripts/capture-dm.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round38/native" go test ./internal/desktop -run 'TestMediaPickerResponsiveGrid|TestMainDMPicker' -count=1
+```
+
+轻量版在 Go 命令中增加 `-tags=lite`。六个视口包括 520／521px 断点；点击第二行真实选项并核对草稿和输入焦点。浏览器使用 main 实际组件，在未启用减少动画时验证直接开合；外部图片请求被拦截，截图占位不作为图片像素一致证据。全量普通／竞态仍使用两版 `-timeout=35m -count=1`，结果见 PROGRESS。

@@ -79,3 +79,15 @@ go test -tags=lite -race ./... -timeout=35m -count=1
 Windows 轻量版减少 58,987,520 字节，约 61.62%；Linux 减少 58,988,803 字节，约 62.49%。完整图片包保持不变，此差值来自编译时排除官方图片、目录与 manifest。构建指令和 SHA256 保存在 `.qa/round34/build-results.json`，前轮体积保留于 PROGRESS 历史记录。
 
 UI 基准已更新至 `main@21b13ec`；官方图片仍保持原抓取来源，manifest 另外记录新基准兼容核查。两版构建方式不变。
+
+
+第 38 轮 `1da14c7` 使用相同 Go 1.27.4／amd64／CGO_ENABLED=0 构建参数，两版主程序及 Windows 测试程序交叉构建完成；主程序复制到忽略的 `build/`，该目录另有本轮 SHA256 清单。官方内置资源未修改。
+
+| 平台／版本 | 字节数 | MiB |
+| --- | ---: | ---: |
+| `nightcord-desktop-linux` | 94,611,335 | 90.23 |
+| `nightcord-desktop.exe` | 95,945,216 | 91.50 |
+| `nightcord-desktop-lite-linux` | 35,622,548 | 33.97 |
+| `nightcord-desktop-lite.exe` | 36,956,672 | 35.24 |
+
+这些是主程序，未在本 Linux 环境生成含 Opus DLL 的 Windows 便携 ZIP，也未执行 Windows 实机启动。
