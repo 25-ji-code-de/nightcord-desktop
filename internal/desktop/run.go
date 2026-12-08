@@ -23,7 +23,7 @@ func Run() {
 	height := flag.Int("height", 780, "window or snapshot height (minimum 540)")
 	dataPath := flag.String("data", "", "local state file (default: user config directory)")
 	demo := flag.Bool("demo", false, "start with offline fixture data for visual review")
-	server := flag.String("server", "https://chat.nightcord.de5.net", "chat API base URL")
+	server := flag.String("server", defaultServerURL, "chat API base URL")
 	room := flag.String("room", "nightcord-default", "chat room")
 	oauthClient := flag.String("oauth-client", defaultOAuthClient, "registered SEKAI Pass OAuth client")
 	oauthRedirect := flag.String("oauth-redirect", defaultOAuthRedirect, "registered native application callback URI (must match exactly)")

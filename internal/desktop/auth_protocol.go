@@ -16,6 +16,8 @@ func (a *desktop) protocolArguments(args []string) {
 		u, err := url.Parse(arg)
 		if err == nil && u.Scheme == oauthProtocol {
 			a.receiveOAuthURL(arg)
+		} else {
+			a.openNativeLink(arg)
 		}
 	}
 }

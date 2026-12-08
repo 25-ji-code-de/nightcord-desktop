@@ -124,12 +124,17 @@ func profileCardLink(p roomProfile) string {
 	return accountOrigin + "/?profile=" + url.QueryEscape(p.ID)
 }
 func sharedProfileID(raw string) string {
-	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u.Scheme != "https" || u.Host != "nightcord.de5.net" || u.User != nil || u.Path != "/" {
+	target, err := browserURL(raw)
+	if err != nil {
 		return ""
 	}
-	id := u.Query().Get("profile")
-	if !socialID(id) {
+	u, err := url.Parse(target)
+	if err != nil || u.Scheme != "https" || u.Host != "nightcord.de5.net" || u.User != nil || (u.Path != "" && u.Path != "/") || u.Fragment != "" {
+		return ""
+	}
+	q, err := url.ParseQuery(u.RawQuery)
+	id := q.Get("profile")
+	if err != nil || len(q) != 1 || len(q["profile"]) != 1 || !socialID(id) {
 		return ""
 	}
 	return id

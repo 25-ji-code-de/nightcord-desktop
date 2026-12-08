@@ -19,6 +19,8 @@ func (a *desktop) enterRoomDestination(id, secret string) {
 	}
 	a.captureReading()
 	a.persist()
+	a.profileOpen = false
+	a.closeProfileCard()
 	a.closeManagedChat()
 	r := &a.rooms
 	if r.job != nil {

@@ -33,6 +33,7 @@ type friendsState struct {
 	scroll                                ui.ScrollState
 	profile                               *friendPerson
 	resolved                              bool
+	sharedID                              string
 	nav, input                            ui.Handle
 	focus                                 bool
 }
@@ -77,6 +78,7 @@ func (a *desktop) openFriends() {
 }
 func (a *desktop) closeFriendsPanel() {
 	previous := a.friends.previous
+	a.friends.sharedID = ""
 	if a.friends.job != nil {
 		a.friends.job.cancel()
 		a.friends.job = nil
@@ -165,6 +167,17 @@ func (a *desktop) pollFriends(c *ui.Context) {
 		return
 	}
 	job := f.job
+	if f.sharedID != "" && f.resolved && !a.profileOpen && !a.loginOpen && (job == nil || job.kind != "shared") {
+		f.sharedID = ""
+	}
+	if f.sharedID != "" && a.panel != "friends" {
+		f.sharedID = ""
+		if job != nil && job.kind == "shared" {
+			job.cancel()
+			f.job = nil
+			return
+		}
+	}
 	if job == nil {
 		return
 	}
@@ -219,6 +232,8 @@ func (a *desktop) pollFriends(c *ui.Context) {
 		case "shared":
 			if out.value.Profile != nil && out.value.Profile.ID == job.person.Profile.ID {
 				a.showSocialProfile(*out.value.Profile)
+			} else {
+				f.status = friendError("").Error()
 			}
 		}
 	default:
@@ -247,9 +262,11 @@ func replaceFriend(people []friendPerson, p friendPerson, add bool) []friendPers
 }
 func (a *desktop) searchFriends() {
 	if id := sharedProfileID(a.friends.query); id != "" {
+		a.friends.sharedID = id
 		a.friendsDo("shared", friendPerson{Profile: roomProfile{ID: id}}, "")
 		return
 	}
+	a.friends.sharedID = ""
 	q := strings.TrimSpace(a.friends.query)
 	if q == "" || len(utf16.Encode([]rune(q))) > 134 {
 		a.friends.status = friendError("invalid_query").Error()
@@ -361,6 +378,7 @@ func (a *desktop) friendsPanel(c *ui.Context) {
 							for _, tab := range []struct{ id, label string }{{"friends", "我的好友"}, {"requests", "好友请求"}, {"search", "添加好友"}} {
 								b := ui.ButtonBase(c.Key(tab.id)).Label(tab.label).MinHeight(48).Padding(10, 0).OnClick(func() {
 									f.tab = tab.id
+									f.sharedID = ""
 									f.status = ""
 									f.confirm = ""
 									f.scroll.ScrollTo(0, 0, ui.Animation{})
@@ -397,6 +415,7 @@ func (a *desktop) friendsPanel(c *ui.Context) {
 							ui.Text(c, label).FontSize(14)
 							ui.Row(c).FillWidth().Gap(12).Children(func() {
 								ui.TextInput(c, &f.query).Label(label).Placeholder("输入 ID、@用户名或个人资料卡链接").Bind(&f.input).Grow(1).MinWidth(0).MinHeight(44).Padding(10, 12).FontSize(16).Radius(12).Background(a.colors.composer).Border(1, a.settingsDividerColor()).OnChange(func() {
+									f.sharedID = ""
 									if f.job != nil {
 										f.job.cancel()
 										f.job = nil

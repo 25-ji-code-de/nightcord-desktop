@@ -59,6 +59,10 @@ func (a *desktop) bindAccountFeatures(user serverUser) {
 		return
 	}
 	var destination *roomDestination
+	sharedID := ""
+	if a.pass == nil && a.panel == "friends" && a.friends.server == a.serverURL && (!a.friends.resolved || a.profileOpen || a.loginOpen) {
+		sharedID = a.friends.sharedID
+	}
 	if a.pass == nil && a.panel == "rooms" && a.roomDestination != nil && a.roomDestination.server == server {
 		destination = a.roomDestination
 	}
@@ -68,7 +72,11 @@ func (a *desktop) bindAccountFeatures(user serverUser) {
 	a.pass = &passSession{server: server, oauth: a.oauth, profile: roomProfile{ID: user.ID, DisplayName: user.Name, Username: user.Username, AvatarURL: user.AvatarURL, Bio: user.Bio, Authenticated: true}}
 	a.ensureDM()
 	if !a.devFeatures {
-		a.friendsDo("register", friendPerson{}, "")
+		if sharedID != "" {
+			a.openSharedProfileDestination(sharedID)
+		} else {
+			a.friendsDo("register", friendPerson{}, "")
+		}
 	}
 }
 

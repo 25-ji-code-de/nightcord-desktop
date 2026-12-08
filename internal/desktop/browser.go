@@ -32,6 +32,9 @@ func browserURL(raw string) (string, error) {
 }
 
 func (a *desktop) openLink(c *ui.Context, raw string) {
+	if a.openNativeLink(raw) {
+		return
+	}
 	target, err := browserURL(raw)
 	if err == nil && a.browser == nil {
 		if a.window == nil {

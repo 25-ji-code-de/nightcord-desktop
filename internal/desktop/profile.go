@@ -49,6 +49,9 @@ func (a *desktop) ownProfile(m member) bool {
 }
 func (a *desktop) showProfile(snapshot member, fromMessage bool) {
 	a.ensureFriends()
+	if a.friends.sharedID != snapshot.id {
+		a.friends.sharedID = ""
+	}
 	a.friends.profile = nil
 	a.friends.resolved = false
 	resolved, current, known := snapshot, false, false

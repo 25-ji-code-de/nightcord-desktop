@@ -223,7 +223,7 @@ type desktop struct {
 
 func newDesktop() *desktop {
 	a := &desktop{
-		updates: make(chan func(), 256), nickname: "K", roomName: "nightcord-default", serverURL: "https://chat.nightcord.de5.net",
+		updates: make(chan func(), 256), nickname: "K", roomName: "nightcord-default", serverURL: defaultServerURL,
 		stop: make(chan struct{}), scopes: make(map[string]savedScope), guestSessions: make(map[string]savedGuest),
 		revealed:    make(map[string]bool),
 		aiEndpoint:  "https://nako.nightcord.de5.net/api/chat",
