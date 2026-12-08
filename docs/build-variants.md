@@ -194,3 +194,6 @@ SHA256 在 `build/SHA256SUMS-round45.txt`，详细构建命令与源提交在 `.
 
 
 第 56 轮产品为 `7d92530`，默认 embed／lite 共用新增 Linux 原生 libpulse 语音，官方图片包原字节保留。两版 Linux deb／AppImage、独立源码包及 Windows 主程序已构建；lite 源码在无官方 media.zip 的独立目录重建并渲染通过。完整测试、产物尺寸和实际窗口验证见 PROGRESS 第 56 轮，SHA256 位于 build／dist；Windows 产物为交叉构建主程序，不包含完整 Opus 便携包或实机验收。
+
+
+第 57 轮产品 `6d82273` 的 embed／lite 共用 Linux 原生音频附件；默认仍内置 3,244 URL／3,240 原图，lite 排除官方媒体 ZIP。两版 Linux deb／AppImage、源码 ZIP 和 Windows 主程序已从干净提交构建；实际包入口及 lite 无 Git／无官方图片包的独立重建通过。两版全量各 1,880 pass／11 skip／0 fail，专项竞态各 145 pass。体积与 SHA256 见 PROGRESS 第 57 轮和 build／dist；不是 Windows 完整便携包或实体音频验收。

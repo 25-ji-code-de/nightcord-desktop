@@ -1,8 +1,8 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 第 57 轮（验证中）
+## 当前状态 · 第 57 轮（已验证并推送）
 
-已 fetch 并对齐桌面 main `c50248a` 与网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，网页独立参考干净。启用 Linux 原生音频附件，共用 MyGo 播放器与卡片；默认 embed／lite 保留官方资源和桌面能力。最终验证与产物稍后补于文末。
+已 fetch 并对齐桌面 main `c50248a` 与网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，网页独立参考干净。启用 Linux 原生音频附件，共用 MyGo 播放器与卡片；默认 embed／lite 保留官方资源和桌面能力。功能提交 `6d82273` 已推送；两版全量、专项竞态、构建和包验证通过，完整结果见文末。
 
 ## 前轮状态 · 第 56 轮（已验证并推送）
 
@@ -2249,3 +2249,35 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 ### 验证边界
 
 8kHz 单声道／44.1kHz 双声道生成 PCM 验证 0／50／100% 音量、暂停、定位后声音改变、结束／重播；另测 MP3、不可用输出后的重试、服务断连、默认卡片播放入口、焦点、取消后临时文件和正常空闲输出释放。实际 main 与原生五种尺寸复核音频卡片。工具包共用输出正常空闲五秒后关闭，设备排队短尾音可能继续播放；服务长时间挂起、实体 PulseAudio／PipeWire／ALSA、Windows 听感与 GPU 仍待实机。真实波形／频谱、流播、更多格式和既有 UI 差距继续保留。
+
+
+### 第 57 轮最终验证与产物
+
+最终产品提交 `6d82273`，测试使用同一产品／测试源码，构建从该干净提交完成。命令均退出 0，JSON 每个运行测试均有终态，无失败或数据竞态。
+
+| 验证 | embed | lite |
+| --- | --- | --- |
+| 普通全量 | 1,880 pass／11 skip／0 fail，120.468s | 1,880 pass／11 skip／0 fail，109.690s |
+| 音频／Linux 语音／Opus／后台／通知专项竞态 | 145 pass／0 skip／0 fail，67.889s | 145 pass／0 skip／0 fail，55.392s |
+| Linux／Windows go vet、Windows 主程序／测试程序交叉构建 | 通过 | 通过 |
+| Linux deb／AppImage 构建及实际入口 smoke | 通过 | 通过 |
+
+普通全量命令为 `go test [-tags=lite] -json ./... -count=1 -timeout=35m`；专项竞态为 `-race -run 'TestLinuxAttachment|TestAudio|TestLinuxVoice|TestVoice|TestOpus|TestBackground|TestSystemNot' -count=1 -timeout=5m`，没有执行完整全量竞态。普通全量命令总耗时 128.682／110.924s，专项竞态总耗时 90.098／66.389s；并行执行，不用于版本性能比较。11 项跳过沿用可选后端／诊断条件，Linux 附件和语音的实际服务测试均执行。子进程内部额外断言不另加入 JSON 用例计数。
+
+新增夹具首次使用了 Tester 不存在的 Close 方法，随后简单卡片的停止入口误作可见按钮；已修正为应用清理及真实右键菜单操作。原失败日志保留，不混入上表最终全量／竞态结果。没有因此修改产品交互。
+
+模块、576 文件源码集合、包布局和官方 3,244 URL／3,240 原图哈希校验通过；官方 ZIP 原字节不变。实际 main 五种尺寸的普通／音乐卡片与原生共 10 组对照已生成，人工查看 320px 音乐、760px 普通卡片。默认／lite 的这 10 张原生截图逐字节一致；字体、普通卡片宽度和阴影仍有差异，不宣称整窗像素一致。
+
+两版 Linux 包 build.json 来源均为 `6d82273`、dirty=false，包中源码逐字节核对平台入口、播放器、卡片、测试和 CI。实际普通及 320×320 登录入口、窗口身份／最小尺寸／关闭、AppImage 免 FUSE 和特殊路径菜单安装／移除全部通过；lite 源码 ZIP 在无 Git、无官方 media.zip 的独立目录重建和渲染通过。
+
+| 产物 | embed | lite |
+| --- | ---: | ---: |
+| Linux 主程序 | 89,526,535 B | 30,544,135 B |
+| Windows 主程序 | 96,902,656 B | 37,915,136 B |
+| deb | 128,498,438 B | 12,397,282 B |
+| AppImage | 131,947,000 B | 15,649,272 B |
+| 对应源码 ZIP | 60,245,668 B | 2,193,532 B |
+
+产物位于 build／dist，SHA256 为 `build/SHA256SUMS-round57.txt` 与 `dist/SHA256SUMS-linux{,-lite}.txt`。`.qa/round57/verified-results.json`、`build-results.json` 保存命令退出码、测试终态、来源及哈希。Windows 是交叉构建主程序，不是含 Opus DLL 的完整便携 ZIP；未发布 GitHub Release，未执行远程 CI 或实体设备验收。后续字体／动效、真实波形／频谱、流播及各平台实机范围继续见路线图。
+
+功能提交已成功推送 GitHub main（`c50248a..6d82273 main -> main`）；本段最终验证随后独立提交推送，不改变上述已验证产物。
