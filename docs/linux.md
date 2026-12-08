@@ -39,7 +39,7 @@ chmod +x dist/nightcord-desktop-0.1.0-x86_64.AppImage
 
 ## X11、Wayland、字体与 DPI
 
-保持 GTK 的后端、IME 和缩放选择，不强制 X11，也不修改用户的字体设置。可用 `GDK_BACKEND=x11`／`wayland` 定位问题；`GDK_SCALE=2` 可核查整数高 DPI。字体沿用网页族顺序与已有 Arial 后备；deb 推荐 Noto CJK、彩色 emoji，AppImage 使用系统 fontconfig。未通过拉伸位图或强裁剪行框掩盖字体差异。
+保持 GTK 的后端、IME 和缩放选择，不强制 X11，也不修改用户的字体设置。可用 `GDK_BACKEND=x11`／`wayland` 定位问题；`GDK_SCALE=2` 可核查 X11 整数高 DPI；Wayland 以 compositor 输出缩放为准，探针会同步设置 Weston `--scale=2` 并断言截图为 1520×1080。字体沿用网页族顺序与已有 Arial 后备；deb 推荐 Noto CJK、彩色 emoji，AppImage 使用系统 fontconfig。未通过拉伸位图或强裁剪行框掩盖字体差异。
 
 本机 Xvfb 与 Weston headless 的 760×540 DIP 窗口分别产生 760×540 和 1520×1080 PNG，已检查中日文、输入框和窗口控制。Weston 无输入 seat 的警告、退出时 GTK scale-factor 警告保存在日志；没有作为 GPU 或输入法实测证据。真实 GNOME／KDE、分数缩放、跨显示器 DPI、IME 候选窗、Wayland portal 同意／重绑定与实际音频设备仍待验收。
 

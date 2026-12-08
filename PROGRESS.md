@@ -1762,3 +1762,12 @@ embed 首次普通全量的包事件已结束，但外层返回 143、缺少最�
 本轮没有新增产品 HTML／JS／WebView；默认 embed 保留官方原始资源，lite 不携带大型官方图片 ZIP。普通全量、专项竞态、包构建与实际会话的最终结果在收尾记录补齐。日志保留在 `.qa/round47/`。
 
 Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警告仍保留。真实显卡、GNOME／KDE 面板、真实 portal 授权 UI 与激活令牌、分数／跨屏 DPI、IME、音频设备与生产账号未新增实机验收。字体自然行框与长 URL 换行等既有网页差距继续有效，不宣称全面 1:1。
+
+
+### 第 47 轮验证记录
+
+产品提交为 `e81a667`。两版普通全量各 **1,525 pass／11 skip／0 fail**，各 1,536 个 run 均有结束事件；embed 89.244s、lite 85.833s。两版桌面集成／后台／系统通知／凭据专项竞态各 **46 pass／0 skip／0 fail**，embed 9.131s、lite 9.783s。四组最终退出码均为 0、stderr 为空、无竞态警告；未运行完整全量竞态。首次 embed 全量虽有包 PASS，但外层退出 143，不计最终通过，改用独立进程完整重跑。汇总为 `.qa/round47/verified-results.json`。
+
+两版 vet、模块校验、550 文件源码检查和既有包布局测试通过。两版 Linux deb／AppImage 及 Windows 主程序构建通过；包入口的离线截图、实际 X11 窗口、WM_CLASS 和原生关闭按钮通过。lite 源码 ZIP 在全新无 Git／无官方图片 ZIP 目录重新构建 deb 并启动窗口通过，build.json 维持 source／dirty=null。
+
+最终截图复查发现只设置 GDK_SCALE 的 Wayland 重显窗口仍可使用 compositor 的 100% 输出，先前没有尺寸断言的探针不能算 200% 通过。已同步设置 Weston 输出缩放并加入 PNG 物理尺寸断言，重新运行后 200% Wayland 正确为 1520×1080，100% 为 760×540；X11 同样断言。此修正只涉及测试工具，不改变产品字体／缩放策略。高 DPI 托盘的 0／1／9／99／99+ 和三种状态预览已检查；字体行框与复杂文字差距保留。

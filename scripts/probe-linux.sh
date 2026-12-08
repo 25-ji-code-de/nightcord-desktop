@@ -17,7 +17,9 @@ cleanup() {
 trap cleanup EXIT INT TERM
 if [ "$backend" = wayland ]; then
     export WAYLAND_DISPLAY=nightcord-probe
-    weston --backend=headless-backend.so --socket="$WAYLAND_DISPLAY" --idle-time=0 --width=1600 --height=1200 --log="$probe_tmp/weston.log" &
+    # Wayland uses the compositor output scale after a surface is remapped;
+    # GDK_SCALE alone can silently return to 1 after hide/show.
+    weston --backend=headless-backend.so --socket="$WAYLAND_DISPLAY" --idle-time=0 --width=1600 --height=1200 --scale="$GDK_SCALE" --log="$probe_tmp/weston.log" &
     weston_pid=$!
     count=0
     while [ ! -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; do

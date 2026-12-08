@@ -6,9 +6,11 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"image/png"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
@@ -152,11 +154,20 @@ func linuxDesktopProbe() error {
 				failure = fmt.Errorf("notification action missing")
 				return
 			}
+			screenshot, err := w.CapturePage()
+			if err != nil {
+				failure = err
+				return
+			}
+			config, err := png.DecodeConfig(bytes.NewReader(screenshot))
+			scale, _ := strconv.Atoi(os.Getenv("GDK_SCALE"))
+			scale = max(1, scale)
+			if err != nil || config.Width != 760*scale || config.Height != 540*scale {
+				failure = fmt.Errorf("capture at scale %d: %dx%d, want %dx%d (%v)", scale, config.Width, config.Height, 760*scale, 540*scale, err)
+				return
+			}
 			if path := os.Getenv("NIGHTCORD_CAPTURE_DIR"); path != "" {
-				png, err := w.CapturePage()
-				if err == nil {
-					err = os.WriteFile(filepath.Join(path, "linux-"+os.Getenv("GDK_BACKEND")+"-"+os.Getenv("GDK_SCALE")+".png"), png, 0600)
-				}
+				err = os.WriteFile(filepath.Join(path, "linux-"+os.Getenv("GDK_BACKEND")+"-"+os.Getenv("GDK_SCALE")+".png"), screenshot, 0600)
 				if err != nil {
 					failure = err
 					return
