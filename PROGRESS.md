@@ -1,8 +1,8 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 第 55 轮（实现完成，验证中）
+## 当前状态 · 第 55 轮（已验证）
 
-已 fetch 并核对桌面 main `6212b08` 和网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，网页独立参考干净。接收端新增单包 Opus FEC、变长缺口与损坏数据回退；默认 embed／lite 共用原生实现。最终验证与产物将在文末记录。
+已 fetch 并核对桌面 main `6212b08` 和网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，网页独立参考干净。接收端新增单包 Opus FEC、变长缺口与损坏数据回退；默认 embed／lite 共用原生实现。功能提交 `48a2aa5` 已推送，两版全量、专项竞态、构建和包验证通过；最终结果见文末。
 
 ## 前轮状态 · 第 54 轮（已验证）
 
@@ -2150,3 +2150,31 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 新增可复现合成语音包，生成器使用官方 libopus，不录音、不联网。直接调用 C API 形成独立逐帧 PCM oracle，确认冗余语音恢复与 PLC 有实质区别；验证无 FEC／CELT 回退、10／20／40／60ms 包变化、损坏数据、迟到／回绕／重启及 SDP。既有本机真实 WebRTC 流程继续验证音量、输入选择、后台／取消、播放失败和离开。
 
 没有新增 UI 像素对照或 Windows 设备／生产网络听感验收。连续丢包的 FEC、发送冗余配置、自适应延迟、时钟漂移、回声消除／降噪和 Linux 音频仍未完成；字体／动效其余缺口继续见路线图。
+
+
+### 第 55 轮最终验证与产物
+
+最终产品提交 `48a2aa5`。测试使用与该提交相同的产品及测试源码，构建从干净提交完成，各命令退出码均为 0，JSON 中每个运行测试都有终态。
+
+| 验证 | embed | lite |
+| --- | --- | --- |
+| 普通全量 | 1,866 pass／11 skip／0 fail，90.360s | 1,866 pass／11 skip／0 fail，97.330s |
+| 语音／Opus／后台／通知专项竞态 | 109 pass／0 fail，24.402s | 109 pass／0 fail，23.940s |
+| Linux／Windows go vet、Windows 主程序／测试程序交叉构建 | 通过 | 通过 |
+| Linux deb／AppImage 构建及实际入口 smoke | 通过 | 通过 |
+
+普通全量命令为 `go test [-tags=lite] -json ./... -count=1 -timeout=35m`；专项竞态为 `-race -run 'TestVoice|TestOpus|TestBackground|TestSystemNot' -count=1 -timeout=5m`。完整命令普通全量 98.523／103.791s、专项竞态 46.971／34.299s；没有运行完整全量竞态或远程 CI。11 项跳过沿用可选后端／诊断条件。
+
+模块校验、572 文件源码检查、包布局及官方 3,244 URL／3,240 原图哈希验证通过；官方资源 ZIP 原字节未改。两版 Linux 包 build.json 均为 `48a2aa5`、dirty=false，源码 ZIP 的接收调度／编解码／平台实现和 FEC 夹具／测试／生成器与提交逐字节一致。实际启动普通和 320×320 登录窗口、应用身份／最小尺寸／关闭、AppImage 免 FUSE 入口与特殊字符路径菜单安装／移除通过。lite 源码在独立临时目录、无 Git 元数据或官方 media.zip 的条件下重建并离线渲染通过。
+
+| 产物 | embed | lite |
+| --- | ---: | ---: |
+| Linux 主程序 | 89,399,559 B | 30,421,255 B |
+| Windows 主程序 | 96,902,656 B | 37,915,136 B |
+| deb | 128,450,660 B | 12,322,410 B |
+| AppImage | 131,873,272 B | 15,563,256 B |
+| 对应源码 ZIP | 60,226,380 B | 2,174,244 B |
+
+产物在 build／dist，SHA256 在 `build/SHA256SUMS-round55.txt` 与 `dist/SHA256SUMS-linux{,-lite}.txt`；`.qa/round55/verified-results.json` 和 `build-results.json` 保存完整退出码、测试终态、构建来源与哈希。收尾再次 fetch 网页，HEAD／FETCH_HEAD 均为干净 `21b13ec`。此后仅更新验证文档；没有发布 GitHub Release，也未生成含 Opus DLL 的完整 Windows 便携 ZIP。Windows 实体音频／生产网络听感、Linux 音频设备及既有 UI 差距继续保留。
+
+功能提交 `48a2aa5` 已成功推送 GitHub main（`6212b08..48a2aa5 main -> main`），最终验证文档随后单独提交。
