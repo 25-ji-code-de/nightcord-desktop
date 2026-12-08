@@ -1,6 +1,6 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 2026-12-09 · 第 48 轮（Linux 通知激活与入口验证，已完成验证）
+## 当前状态 · 2026-12-09 · 第 48 轮（Linux 通知激活与入口验证，已推送）
 
 已重新 fetch 两个 main：网页独立参考 HEAD／FETCH_HEAD 仍为干净的 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，桌面从同步的 `1415a4c` 继续。新增 Linux 原生通知适配，补齐 Wayland 激活令牌、应用身份、服务重启隔离及取消清理；托盘恢复改用真实 D-Bus 菜单事件验证。最终构建、提交与推送见文末。日期按 Asia/Shanghai，工具日志 UTC 仍为 12-08。
 
@@ -1829,3 +1829,8 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 | AppImage | 130,411,000 B | 14,096,888 B |
 
 产物在 build／dist，校验和为 `build/SHA256SUMS-round48.txt`、`dist/SHA256SUMS-linux{,-lite}.txt`。`.qa/round48/verified-results.json` 汇总完整退出的四批测试，`build-results.json` 记录包内元数据、字节与哈希。测试启动时 HEAD 为 `1415a4c` 加本轮改动，产品代码随后原样提交为 `edea16d`；全量后仅增强探针及文档，专项竞态与真实会话使用最终源码。官方资源字节未改，收尾远端网页 main 仍为 `21b13ec`。
+
+
+### 第 48 轮推送收尾
+
+功能 `edea16d` 与验证文档 `64ba19b` 已成功推送到 GitHub main，push 返回 `1415a4c..64ba19b main -> main`，本地 origin/main 已同步。最初推送发生 TLS 中断及超时，使用 HTTP/1.1 重试成功；之前失败未计作成功。本段只记录最终推送，不改变已验证代码或包内来源。未发布 GitHub Release。
