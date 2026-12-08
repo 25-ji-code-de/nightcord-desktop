@@ -235,8 +235,11 @@ func linuxAttachmentControls(t *testing.T) {
 	}
 	linuxAudioAwait(t, d, func(s audioPosition) bool { return s.ended && s.duration > 0 })
 	d.Close()
-	// The toolkit releases its shared output after five idle seconds.
-	deadline := time.Now().Add(7 * time.Second)
+	// MyGo counts five seconds of submitted silent PCM, not wall time.
+	// Scheduling/device stalls can stretch this under concurrent build load;
+	// keep a bounded deadline without assuming a two-second scheduling margin.
+	idleStarted := time.Now()
+	deadline := idleStarted.Add(15 * time.Second)
 	for {
 		cmd := exec.Command("pactl", "list", "short", "sink-inputs")
 		out, err := cmd.CombinedOutput()
@@ -244,6 +247,7 @@ func linuxAttachmentControls(t *testing.T) {
 			t.Fatal(err, string(out))
 		}
 		if strings.TrimSpace(string(out)) == "" {
+			t.Logf("output closed after %s wall time", time.Since(idleStarted))
 			break
 		}
 		if time.Now().After(deadline) {
