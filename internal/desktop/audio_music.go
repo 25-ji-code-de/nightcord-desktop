@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"hash/fnv"
 	"math"
 	"time"
 
@@ -10,13 +11,12 @@ import (
 func (a *desktop) musicCard(c *ui.Context, p sekaiPart, v audioCardView) {
 	width, _ := c.Size()
 	compact := width <= 600
-	if v.local.positionAt.IsZero() || v.local.position != v.state.position {
-		v.local.position, v.local.positionAt = v.state.position, c.Now()
+	if !v.active || v.local.reelPlayback != v.playback {
+		v.local.transportUntil = nil
 	}
-	position := v.state.position
-	if v.state.playing {
-		position += min(200*time.Millisecond, max(time.Duration(0), c.Now().Sub(v.local.positionAt)))
-	}
+	// The web reel is a CSS animation on .playing, independent of the seek
+	// position; removing that class resets it, and resuming starts at zero.
+	angle := v.local.reelAngle(c.Now(), v.playback, v.state.playing && !c.Preferences().ReduceMotion)
 	frame := ui.Row(c).Label("音乐播放器 "+v.title).FillWidth().MinWidth(0).MinHeight(122).Radius(a.radius(6)).Background(ui.Hex("#1E1E24")).Border(1, ui.Hex("#333333")).Shadow(0, 4, 6, 0, ui.RGBA(0, 0, 0, .1)).Clip().Font(referenceMono())
 	if compact {
 		frame.Wrap()
@@ -82,9 +82,9 @@ func (a *desktop) musicCard(c *ui.Context, p sekaiPart, v audioCardView) {
 					for i := 0; i < 2; i++ {
 						reel := ui.Box(c.Key(i)).Size(56, 56).Shrink(0).Radius(28).Border(4, ui.Hex("#444444"))
 						if !c.Preferences().ReduceMotion {
-							reel.Rotate(float32(math.Mod(float64(position)/float64(4*time.Second)*360, 360)))
+							reel.Rotate(angle)
 							if v.state.playing {
-								c.After(time.Second / 20)
+								c.After(time.Second / 60)
 							}
 						}
 						reel.Children(func() {
@@ -95,7 +95,7 @@ func (a *desktop) musicCard(c *ui.Context, p sekaiPart, v audioCardView) {
 				})
 				ui.Row(c).Label("音乐频谱 " + v.title).Gap(2).Height(30).AlignItems(ui.End).Children(func() {
 					for i := 0; i < 32; i++ {
-						height := float32(3 + (i * 7 % 5))
+						height := audioIdleBarHeight(v.title, i)
 						color := ui.Hex("#333333")
 						if v.state.visual.valid && !c.Preferences().ReduceMotion {
 							// main retains each bar's initial scaleY while changing
@@ -128,7 +128,15 @@ func (a *desktop) musicCard(c *ui.Context, p sekaiPart, v audioCardView) {
 				{"音频快退 5 秒 " + v.title, "audio-rw", func() { v.seek(-5 * time.Second) }},
 				{"音频快进 10 秒 " + v.title, "audio-ff", func() { v.seek(10 * time.Second) }},
 			} {
-				button := ui.ButtonBase(c.Key(item.icon)).Label(item.label).Tooltip(item.label).FillWidth().MinHeight(24).Grow(1).Radius(2).Background(ui.Hex("#333333")).TextColor(ui.Hex("#888888")).Disabled(!v.active || v.state.loading || v.state.opening).OnClick(item.action).Transition(hoverMotion(100)).FocusRingColor(ui.Hex("#D1C1F2"))
+				button := ui.ButtonBase(c.Key(item.icon)).Label(item.label).Tooltip(item.label).FillWidth().MinHeight(24).Grow(1).Radius(2).Background(ui.Hex("#333333")).TextColor(ui.Hex("#888888")).Disabled(!v.active || v.state.loading || v.state.opening).OnClick(func() {
+					item.action()
+					if item.icon != "audio-stop" {
+						if v.local.transportUntil == nil {
+							v.local.transportUntil = make(map[string]time.Time)
+						}
+						v.local.transportUntil[item.icon] = c.Now().Add(150 * time.Millisecond)
+					}
+				}).Transition(hoverMotion(100)).FocusRingColor(ui.Hex("#D1C1F2"))
 				if compact {
 					button.MinWidth(0).Basis(0).MinHeight(44)
 				}
@@ -138,11 +146,42 @@ func (a *desktop) musicCard(c *ui.Context, p sekaiPart, v audioCardView) {
 				if button.Hovered() {
 					button.Background(ui.Hex("#444444")).TextColor(ui.Hex("#FFFFFF"))
 				}
-				if button.Pressed() {
+				feedback := v.active && c.Now().Before(v.local.transportUntil[item.icon])
+				if feedback {
+					c.After(v.local.transportUntil[item.icon].Sub(c.Now()))
+				}
+				if button.Pressed() || feedback {
 					button.Background(ui.Hex("#FF5500")).TextColor(ui.Hex("#000000"))
 				}
 				button.Children(func() { ui.Icon(c, icons[item.icon]).Size(14, 14) })
 			}
 		})
 	})
+}
+
+func (s *audioCardFocus) reelAngle(now time.Time, playback *attachmentAudio, playing bool) float32 {
+	if !playing || s.reelPlayback != playback {
+		s.reelStart = time.Time{}
+	}
+	s.reelPlayback = playback
+	if !playing {
+		return 0
+	}
+	if s.reelStart.IsZero() {
+		s.reelStart = now
+	}
+	return float32(math.Mod(float64(now.Sub(s.reelStart))/float64(4*time.Second)*360, 360))
+}
+
+// main picks a static scale in [0.1, 0.3) for each 30px bar. A stable seed
+// gives each attachment that irregular silhouette without flickering on rebuild.
+func audioIdleBarHeight(source string, index int) float32 {
+	h := fnv.New32a()
+	h.Write([]byte(source))
+	h.Write([]byte{byte(index)})
+	n := h.Sum32()
+	n ^= n >> 16
+	n *= 0x7feb352d
+	n ^= n >> 15
+	return 3 + 6*float32(n&0xffff)/65536
 }

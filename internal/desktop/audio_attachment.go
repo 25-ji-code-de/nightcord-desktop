@@ -26,17 +26,18 @@ type audioSnapshot struct {
 }
 type audioAction struct{ kind string }
 type attachmentAudio struct {
-	scope         *messageRenderScope
-	source        string
-	owner         uint64
-	cancel        context.CancelFunc
-	done          chan struct{}
-	updates       chan audioSnapshot
-	actions       chan audioAction
-	seeks         chan time.Duration
-	volumes       chan float64
-	initialVolume float64
-	state         audioSnapshot
+	scope            *messageRenderScope
+	source           string
+	owner            uint64
+	cancel           context.CancelFunc
+	done             chan struct{}
+	updates          chan audioSnapshot
+	actions          chan audioAction
+	seeks            chan time.Duration
+	volumes          chan float64
+	initialVolume    float64
+	state            audioSnapshot
+	visualGeneration uint64 // UI-owned: discard the old trail even if seek completes between frames.
 }
 
 func (a *desktop) clearAttachmentAudio() {
@@ -94,6 +95,7 @@ func (p *attachmentAudio) emit(s audioSnapshot) {
 }
 func (p *attachmentAudio) action(kind string, at time.Duration) {
 	if kind == "seek" {
+		p.visualGeneration++
 		select {
 		case <-p.seeks:
 		default:

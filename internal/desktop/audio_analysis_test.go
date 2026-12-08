@@ -103,7 +103,7 @@ func TestAudioVisualCardStates(t *testing.T) {
 				playing := append([]byte(nil), tt.Image().Pix...)
 				capturePrivateRound(t, tt, fmt.Sprintf("audio-measured-%t-%d", music, width))
 				p.state.visual = audioVisual{valid: true}
-				tt.Frame()
+				tt.Advance(time.Second / 60)
 				if bytes.Equal(playing, tt.Image().Pix) {
 					t.Fatal("PCM did not change rendered card")
 				}

@@ -41,11 +41,12 @@ func audioPartDuration(p sekaiPart) time.Duration {
 }
 
 type audioCardFocus struct {
-	toggle     ui.Handle
-	restore    bool
-	volume     float64
-	position   time.Duration
-	positionAt time.Time
+	toggle         ui.Handle
+	restore        bool
+	volume         float64
+	reelStart      time.Time
+	reelPlayback   *attachmentAudio
+	transportUntil map[string]time.Time
 }
 
 type audioCardView struct {
@@ -278,9 +279,7 @@ func (a *desktop) simpleAudioCard(c *ui.Context, v audioCardView) {
 		a.audioToggle(c, v, false)
 		ui.Column(c).Grow(1).MinWidth(0).FillHeight().Padding(0, 14).Justify(ui.Center).Children(func() {
 			ui.Row(c).FillWidth().MinWidth(0).Height(14).Margin(0, 0, 6, 0).AlignItems(ui.End).Children(func() {
-				ui.Box(c).Grow(1).MinWidth(0).Height(20).Margin(0, 8, 0, 0).Label("音频波形 " + v.title).Draw(func(painter *ui.Painter, r ui.Rect) {
-					drawAudioWave(painter, r, v.state.visual, v.state.playing && !c.Preferences().ReduceMotion)
-				})
+				audioWave(c, v)
 				ui.Text(c, v.timeLabel()).Label("音频时间 " + v.title).Font(referenceMono()).FontSize(11).FontWeight(500).TextColor(ui.RGBA(255, 255, 255, .5)).SingleLine().Shrink(0)
 			})
 			a.audioProgress(c, v, false)

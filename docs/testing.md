@@ -676,3 +676,10 @@ lite 在 Go 命令增加 `-tags=lite`。网页脚本执行固定 main 实际入�
 ## 第 53 轮：语音输入设备
 
 语音命令沿用上面的 `TestVoice|TestOpus` 与两版专项竞态。`TestVoiceInput*` 覆盖稳定身份／设备重排、失踪不回退、读取失败／迟到结果、窄窗触控、选择器分层 Escape、150ms 中间帧／减少动画和取消旧开启。`TestVoiceLocalPublishReceiveMuteLeave` 在真实本机 WebRTC／Opus 流中验证设备身份传递、等待采集启动时取消、设备失败与重新开启。`capture-voice.mjs` 增加实际 main 四宽度设备页、选择保留、切换静音、待开启取消和设备移除 oracle。平台限制及 API 来源见 [语音说明](voice.md)。
+
+
+## 第 59 轮：音频余辉与磁带动效
+
+`generate-audio-motion.mjs` 从固定干净 main 执行实际音频 renderer／Canvas 和音乐 CSS，生成 `testdata/audio-motion.json`；可设置 `NIGHTCORD_TEST_CHROMIUM` 指定本地 Chromium。夹具只注入合成分析值、假音频和确定性 RAF，不播放到设备、不访问外网。`TestAudioAfterglowBrowserOracle` 对照五种状态的真实 Canvas 像素，容许 5 个颜色单位的平台绘制差异。
+
+`TestAudioAfterglowLifecycle` 在 1×／2× 验证暂停、减少动画、定位请求、无效采样及替换；`TestAudioReelPlaybackClock` 验证四秒周期、暂停复位、跳转及替换；`TestAudioTransportFeedback` 在 320／760 DIP 验证快退／快进的实际动作、150ms 高亮和到期。上述用例属于现有 `TestAudio` 专项竞态范围；`BenchmarkAudioAfterglow` 仅测软件绘制，不是设备帧率。
