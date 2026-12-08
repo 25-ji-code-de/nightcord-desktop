@@ -26,7 +26,10 @@ class Portal(dbus.service.Object):
         self.objects, self.session, self.shortcut = [], '', ''
         self.bindings = 0
     @dbus.service.method('org.freedesktop.host.portal.Registry', in_signature='sa{sv}', out_signature='')
-    def Register(self, app_id, options): self.received.append('portal-register')
+    def Register(self, app_id, options):
+        if str(app_id) != 'nightcord-desktop':
+            self.errors.append('wrong portal application identity: '+str(app_id))
+        self.received.append('portal-register')
     @dbus.service.method('org.freedesktop.DBus.Properties', in_signature='ss', out_signature='v')
     def Get(self, interface, prop):
         if interface == SHORTCUTS and prop == 'version': return dbus.UInt32(1)

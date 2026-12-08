@@ -4,6 +4,7 @@ import hashlib
 from pathlib import Path
 import os
 import signal
+import shutil
 import sys
 import time
 import subprocess
@@ -74,6 +75,20 @@ with tempfile.TemporaryDirectory(prefix='nightcord-package-') as tmp:
                     '--window-child', str(executable), *(['--login-child'] if login else []), timeout=45)
     desktop(binary)
     if appimage.exists():
+        # Exercise the runtime's APPIMAGE path, not its temporary mount path.
+        # A percent in the filename catches Gio's pre-expansion executable check.
+        portable = tmp / 'Nightcord 空 格 % $ `.AppImage'
+        shutil.copy2(appimage, portable)
+        menu_env = dict(env, XDG_DATA_HOME=str(tmp/'menu-data'))
+        run(str(portable), '--appimage-extract-and-run', '-desktop-menu', 'install', env=menu_env, timeout=60)
+        menu_entry = tmp/'menu-data/applications/nightcord-desktop.desktop'
+        run('desktop-file-validate', str(menu_entry))
+        if str(portable).replace('%', '%%') not in menu_entry.read_text().replace('\\\\$', '$').replace('\\\\`', '`'):
+            raise SystemExit('AppImage menu did not preserve persistent executable path')
+        run('/usr/bin/python3', '-c', 'import sys; from gi.repository import Gio; assert Gio.DesktopAppInfo.new_from_filename(sys.argv[1])', str(menu_entry))
+        run(str(portable), '--appimage-extract-and-run', '-desktop-menu', 'remove', env=menu_env, timeout=60)
+        if menu_entry.exists(): raise SystemExit('AppImage menu removal failed')
+        print('PASS: AppImage application menu install/remove at a path with spaces and percent')
         run(str(appimage),'--appimage-extract',cwd=tmp,stdout=subprocess.DEVNULL,timeout=60)
         extracted=tmp/'squashfs-root'
         run('desktop-file-validate',str(extracted/'nightcord-desktop.desktop'))

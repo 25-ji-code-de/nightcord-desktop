@@ -33,6 +33,7 @@ func TestMain(m *testing.M) {
 }
 
 func linuxDesktopProbe() error {
+	preparePlatformDesktop()
 	a := newDesktop()
 	width, _ := strconv.Atoi(os.Getenv("NIGHTCORD_PROBE_WIDTH"))
 	if width == 0 {

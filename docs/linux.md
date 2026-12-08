@@ -27,7 +27,15 @@ chmod +x dist/nightcord-desktop-0.1.0-x86_64.AppImage
 ./dist/nightcord-desktop-0.1.0-x86_64.AppImage --appimage-extract-and-run
 ```
 
-将 AppImage 放在固定位置后开启自启／系统浏览器登录。MyGo 注册持久路径时使用 `APPIMAGE`，不保存临时挂载路径。Wayland 快捷键 portal 要求已安装的 desktop entry，优先使用 deb；仅运行 AppImage 不会自动往用户应用目录安装启动器。
+将 AppImage 放在固定位置后，可在“应用与推送通知”中点击“添加到应用菜单”，然后重新打开应用并开启全局快捷键；登录自启单独开启。普通运行不会自动安装菜单入口。移动 AppImage 后重新添加入口，并关闭再开启自启以更新路径。也可使用以下不打开窗口的命令：
+
+```sh
+./nightcord-desktop-0.1.0-x86_64.AppImage -desktop-menu install
+./nightcord-desktop-0.1.0-x86_64.AppImage -desktop-menu remove
+# 没有 FUSE 时在前面加 --appimage-extract-and-run
+```
+
+菜单入口位于 `$XDG_DATA_HOME/applications/nightcord-desktop.desktop`（默认 `~/.local/share`），图标写入用户的 hicolor 图标目录。添加／移除不会修改通知偏好、登录自启或默认 URL 处理器；已有其他来源的同名用户入口会保留并显示错误，deb 系统入口不受影响。路径引用使用持久的 `APPIMAGE`，支持中文、空格、百分号、引号和反斜杠；换行和等号路径会明确拒绝。入口以 `/usr/bin/env --` 执行，不经过 shell。
 
 ## 桌面行为
 
@@ -105,3 +113,14 @@ NIGHTCORD_PROBE_WIDTH=320 GDK_SCALE=2 scripts/probe-linux.sh .qa/linux.test x11
 ```
 
 无 Watcher／有 Watcher 无面板、X11、Weston 和 portal 均为隔离会话。没有有效 compositor 激活令牌、真实 GNOME／KDE 面板、真实输入 seat／IME、分数及跨屏 DPI 或 GPU 验收；这些限制与字体自然度量差距继续保留。
+
+
+## 第 50 轮：AppImage 应用菜单与自启身份
+
+原生设置和 `-desktop-menu install|remove` 共用应用菜单实现；默认 embed／lite 一致。菜单文件采用原子替换，只更新由本应用创建的入口；移除保留自定义图标、配置和独立自启项。自启入口沿用安装包既有 ID，保留系统 `Hidden`／禁用标记的读取。老版本特殊路径的自启项可通过关闭再开启更新。
+
+Linux 在首次 portal 请求之前统一使用 `nightcord-desktop.desktop` 身份，避免从自启／OAuth 回调入口打开时误用另一个 desktop 文件名。首次添加 AppImage 菜单后需重新打开应用再请求快捷键，因为 MyGo 的 portal 注册在进程内只执行一次。普通 X11 注册成功时也会明确显示“已注册”，不再一直显示“已请求”。这不等于已经取得 Wayland 授权，拒绝／改键仍由 portal 回调显示。
+
+依据：[Desktop Entry 的 Exec 转义规则](https://specifications.freedesktop.org/desktop-entry/latest/exec-variables.html)、[XDG 自启规则](https://specifications.freedesktop.org/autostart/latest/)、[portal Registry 应用身份](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.host.portal.Registry.html)。Gio 回归实际启动含特殊字符路径的记录程序，分别检查 URL 和登录参数；包验证另外执行真实 AppImage runtime 的添加／移除命令。
+
+本轮继续以 Xvfb／Weston 隔离会话核验托盘、通知、后台恢复、X11 按键、portal 拒绝／重试／改键与 200% 渲染。测试 portal 不具备真实授权窗口和有效 compositor 令牌；GNOME／KDE、分数／跨屏 DPI、IME 和实际 GPU 仍待实机验收。字体自然行框差距见 [字体记录](font-metrics.md)。

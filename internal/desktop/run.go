@@ -15,6 +15,7 @@ import (
 // Run starts the native desktop application on the calling OS thread.
 func Run() {
 	snapshot := flag.String("snapshot", "", "render the native view to a PNG without opening a window")
+	desktopMenu := flag.String("desktop-menu", "", "Linux AppImage application menu: install or remove")
 	panel := flag.String("panel", "chat", "initial panel: chat, search, inbox, tasks, help, settings, emoji, mentions, profile, voice")
 	palette := flag.String("palette", "gray-purple", "palette: gray (gray-purple) indigo or plum-orchid")
 	square := flag.Bool("square", false, "disable rounded corners")
@@ -29,6 +30,13 @@ func Run() {
 	oauthClient := flag.String("oauth-client", defaultOAuthClient, "registered SEKAI Pass OAuth client")
 	oauthRedirect := flag.String("oauth-redirect", defaultOAuthRedirect, "registered native application callback URI (must match exactly)")
 	flag.Parse()
+	if *desktopMenu != "" {
+		if err := manageDesktopMenu(*desktopMenu); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	preparePlatformDesktop()
 	if *width < 320 || *height < 320 {
 		log.Fatal("minimum window/snapshot size is 320x320")
 	}

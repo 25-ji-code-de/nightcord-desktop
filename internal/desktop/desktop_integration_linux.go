@@ -32,6 +32,7 @@ func trayHostPresent(conn *dbus.Conn) bool {
 
 func (a *desktop) setupPlatformIntegration() {
 	d := &a.background.integration
+	a.setupAppImageMenu()
 	available := false
 	d.trayAvailable = func() bool { return available }
 	conn, err := dbus.ConnectSessionBus()

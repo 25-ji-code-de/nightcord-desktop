@@ -14,6 +14,8 @@ type desktopIntegration struct {
 	shortcutStatus, loginStatus                     string
 	shortcutGeneration                              uint64
 	shortcutUnbound                                 bool
+	launcherPath, launcherStatus                    string
+	launcherInstalled                               bool
 	register                                        func(string, mygo.GlobalShortcutOptions, func()) error
 	unregister                                      func(string)
 	setLogin                                        func(bool) error
@@ -83,6 +85,9 @@ func (a *desktop) setWindowShortcut(enabled bool) {
 		return
 	}
 	d.registered, d.shortcutEnabled = true, true
+	if d.shortcutStatus == "已请求 Ctrl+Shift+Space；如桌面弹出授权，请选择允许。" {
+		d.shortcutStatus = "已注册 Ctrl+Shift+Space；如桌面弹出授权，请选择允许。"
+	}
 	a.persist()
 }
 
@@ -130,6 +135,7 @@ func (a *desktop) desktopIntegrationSettings(c *ui.Context) {
 	if !d.ready {
 		return
 	}
+	a.platformDesktopSettings(c)
 	value := "off"
 	if d.openAtLogin {
 		value = "on"

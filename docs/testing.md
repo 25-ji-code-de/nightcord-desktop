@@ -594,3 +594,10 @@ lite 在 Go 命令增加 `-tags=lite`。网页脚本执行固定 main 实际入�
 `TestLinuxTrayDBusLifecycle` 使用真实私有 D-Bus 验证注册、面板掉线、拒绝／重试、Watcher 换 owner、图标激活及菜单完整查询／事件；`TestLinuxTrayPixmapAndSignals` 验证 32／64px、ARGB 顺序与透明度、更新信号；`TestLinuxTrayActivationTokenScope` 覆盖令牌发送方隔离、单次消费、过期与关闭。`TestWindowControlsAcrossRoutesAndDialogs` 覆盖 1200×780、760×780、360×780、320×540、320×320、760×320 的页面与弹层控制。两版共享测试，专项竞态不是完整全量竞态。
 
 `probe-linux.sh` 在真实 GTK X11／Weston 窗口通过导出的 D-Bus 图标／菜单唤回，Watcher 更换连接后再次恢复；设置 `NIGHTCORD_PROBE_WIDTH=320` 验证窄窗，`GDK_SCALE=2` 验证物理尺寸翻倍。`smoke-linux-package.py --desktop` 同时验证宽窗正常启动和 320×320 登录入口、最小尺寸提示及关闭。
+
+
+## 第 50 轮：AppImage 启动器
+
+`TestLinuxLauncher` 覆盖原生按钮与 320／760／1200px 截图、Gio 实际执行的特殊字符路径与 URL／登录标记、移动后的更新、无效路径、第三方入口与符号链接保护、系统禁用自启、移除与 portal 身份。Gio 用例需要 `/usr/bin/python3` 和 `python3-gi`，缺失时明确跳过；Linux CI 已安装并执行。所有写入限制在测试临时 XDG 目录。
+
+`smoke-linux-package.py --desktop` 额外将真实 AppImage 复制到中文／空格／百分号路径，经 runtime 运行菜单安装／移除并由 Gio 读取；继续核对两种包的普通窗口、320×320 登录入口、免 FUSE 渲染、主程序一致和源码资源变体。`probe-linux-portal.py` 现在检查 Registry 的应用身份，避免只验证快捷键事件而漏掉入口名称错误。
