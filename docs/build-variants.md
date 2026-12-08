@@ -115,3 +115,13 @@ UI 基准已更新至 `main@21b13ec`；官方图片仍保持原抓取来源，ma
 | `nightcord-desktop-lite.exe` | 36,964,864 | 35.25 |
 
 官方内置图片包和资源交付规则未改；Windows lite 主程序小约 61.48%。完整验证结果见 PROGRESS 第 40 轮；未在 Linux 中执行 Windows 实机或完整便携 ZIP 验收。
+
+
+第 41 轮（预览自动播放）四目标主程序：
+
+| 目标 | embed | lite |
+| --- | ---: | ---: |
+| Linux amd64 | 94,639,735 字节 | 35,650,300 字节 |
+| Windows amd64 | 95,973,376 字节 | 36,985,344 字节 |
+
+产物保存在 `build/`，哈希清单为 `SHA256SUMS-round41.txt`；默认官方媒体 ZIP 原字节未改，Windows lite 减少约 61.46%。两版普通全量各 1,392 pass／11 skip／0 fail；媒体／后台专项竞态、两版 vet 和 Windows 测试程序交叉构建通过，本轮未重新运行完整全量竞态。不是包含 Opus DLL 的 Windows 便携 ZIP，也没有新增 Windows 实机验收。

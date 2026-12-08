@@ -516,3 +516,17 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round40/native" go test ./internal/desktop -run 
 lite 版在 Go 命令后增加 `-tags=lite`。网页脚本加载固定 main 的真实入口和 `FriendsView`，拦截外网，核对匿名分享资料在原聊天弹出、查询目标清除、好友页保持隐藏以及关闭后不导航。原生覆盖三宽度与 360×240 矮窗、加载／错误／成功、503 后按钮重试、Escape 与关闭按钮、焦点返回、未保存房间表单、原页面／草稿／好友搜索保留；取消 HTTP、已排队响应、目标替换、换房／会话／服务器、退出和首次登录六状态有独立回归。公共资料 401 不会注销当前账号。
 
 原生加载与错误弹层是可取消／可重试反馈，网页版查询阶段不出现同一弹层。成功资料截图可核对相同字段与按钮；背景内容、字体、徽标及模糊差异不视为像素一致。完整两版矩阵、构建和跳过项见 PROGRESS 第 40 轮。
+
+
+## 第 41 轮：可见预览自动播放
+
+实际 main 的图片／自定义贴纸使用预览 URL 的原生 img 动画；以下脚本在 360／760／1200px 拦截为本机夹具、连续截图确认换帧，并检查没有请求原文件：
+
+```sh
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round41/web node scripts/capture-image-autoplay.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round41/native" go test ./internal/desktop -run 'TestAutoplay|TestInlineImage|TestImageSpoiler|TestCompressedPreview|TestManagedRich' -count=1
+```
+
+原生覆盖 GIF／APNG／WebP 的真实换帧、暂停／继续／停止、关闭查看器后恢复、离屏／卸载／切换页面释放、失焦时无需下一帧即可取消、四播放器上限、等待解码时取消、预览不冒充原图、用户房权限撤销与私有缓存。两版专项竞态与普通全量、构建结果见 PROGRESS 第 41 轮。本轮没有重新执行完整全量竞态，前轮结果不当作本轮结果。
+
+截图仅证明软件渲染行为；原生图片仍保留额外播放控制条，行内富文本／私信贴纸仍静态，四播放器上限和后台／减少动画策略是桌面资源管理差异。Windows GPU、真实托盘／通知／IME／DPI 与生产附件没有新增实机验收。
