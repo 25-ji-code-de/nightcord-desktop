@@ -453,6 +453,11 @@ func playPCM(ctx context.Context, packets <-chan []int16, volume func() float64)
 			}
 			pending = pending[n:]
 		}
+		// Short Opus packets can arrive every 2.5ms. Only wait when the
+		// device applies backpressure; a per-packet 4ms wait would underrun.
+		if len(pending) == 0 {
+			continue
+		}
 		select {
 		case <-ctx.Done():
 			return ctx.Err()

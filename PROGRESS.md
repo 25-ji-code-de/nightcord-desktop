@@ -2199,3 +2199,5 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 真实独立 PulseAudio 使用临时 Unix socket、null sink／remap source 与生成 PCM，验证枚举、默认／指定输入、0／50／100／200% 音量及饱和、设备移除、空闲／未完成握手取消、服务断连、消费者错误及资源释放。首轮夹具误将 remap 模块自身的 source-output 当作泄漏，已改为与启动时基线比较；原始失败日志保留，不计为通过。
 
 实际 main 四宽度语音页已复核，原生共用 UI／焦点／动效回归与截图继续执行。未使用宿主麦克风或扬声器，不将虚拟设备的 PCM 往返当作听感验收。Linux／Windows 实体设备、PipeWire 实机、生产通话、回声消除／降噪／自动增益、时钟漂移及既有视觉差距仍未完成。
+
+收尾审查修正短帧播放节流：2.5ms Opus 包不再每包固定等待 4ms，仅在设备缓冲不可写时等待。真实音频服务回归要求连续 400ms 正确 PCM，旧循环五秒内无法满足（150 帧），修正后通过；前后日志在 `.qa/round56/short-packets-{before,after}.log`。前一版完整矩阵和产物单独保留于 `before-short-packets`，最终矩阵与产物从修正提交重新生成，不混算结果。

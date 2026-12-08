@@ -8,7 +8,7 @@ Linux 设备页现在提供系统默认麦克风和音频服务返回的真实�
 
 通过 purego 动态加载宿主 `libpulse.so.0`，不启动外部录音程序，也不主动启动音频服务。每条流由单独工作线程驱动非阻塞事件循环；连接和流建立各最多等待五秒，枚举总时限为五秒，取消时释放流、连接和循环。缺少库、音频服务不可用、连接失败和设备移除会返回错误，可重新开启。指定输入禁止服务自动移动到其他设备；系统默认输入遵循桌面声音设置。
 
-采集为 48kHz 单声道 S16LE，将服务提供的碎片组合成 20ms 帧，空洞补零；播放为 48kHz 双声道，按可写空间分段提交，使用已有成员／总输出增益及饱和处理。服务端请求 40ms 播放目标、20ms 采集碎片、200ms 缓冲上限，实际设备延迟由服务和硬件决定。结束通话立即断开并丢弃设备队列；没有声称这是端到端延迟。原有 Opus、接收抖动缓冲、FEC／PLC 与后台通话复用。
+采集为 48kHz 单声道 S16LE，将服务提供的碎片组合成 20ms 帧，空洞补零；播放为 48kHz 双声道，按可写空间分段提交，仅在设备缓冲满时等待，避免 2.5ms 短包被固定轮询间隔拖慢，使用已有成员／总输出增益及饱和处理。服务端请求 40ms 播放目标、20ms 采集碎片、200ms 缓冲上限，实际设备延迟由服务和硬件决定。结束通话立即断开并丢弃设备队列；没有声称这是端到端延迟。原有 Opus、接收抖动缓冲、FEC／PLC 与后台通话复用。
 
 实现依据 PulseAudio 的 [异步 API](https://www.freedesktop.org/software/pulseaudio/doxygen/async.html)、[主循环](https://www.freedesktop.org/software/pulseaudio/doxygen/mainloop_8h.html)、[音频流](https://www.freedesktop.org/software/pulseaudio/doxygen/stream_8h.html) 与 [设备查询](https://www.freedesktop.org/software/pulseaudio/doxygen/introspect_8h.html)。PipeWire-Pulse 通过相同服务协议接入；本轮实测的是独立 PulseAudio 服务，未执行 PipeWire 实机验收。
 

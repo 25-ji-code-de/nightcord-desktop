@@ -178,10 +178,14 @@ func TestLinuxVoicePCMThroughNativeServer(t *testing.T) {
 			sendDone := make(chan struct{})
 			go func() {
 				defer close(sendDone)
-				tick := time.NewTicker(20 * time.Millisecond)
+				frames := 960
+				if level == 1 {
+					frames = 120
+				} // Real 2.5ms Opus cadence.
+				tick := time.NewTicker(time.Duration(frames) * time.Second / 48000)
 				defer tick.Stop()
 				for {
-					pcm := make([]int16, 1920)
+					pcm := make([]int16, frames*2)
 					for i := range pcm {
 						pcm[i] = 20000
 					}
@@ -199,8 +203,8 @@ func TestLinuxVoicePCMThroughNativeServer(t *testing.T) {
 			}()
 			expected := int16(min(32767, int(20000*level)))
 			found := false
-			frames := 0
-			deadline := time.NewTimer(3 * time.Second)
+			frames, consecutive := 0, 0
+			deadline := time.NewTimer(5 * time.Second)
 		loop:
 			for {
 				select {
@@ -212,7 +216,16 @@ func TestLinuxVoicePCMThroughNativeServer(t *testing.T) {
 							matches++
 						}
 					}
-					if matches > 900 && (level != 0 || frames > 20) {
+					if matches > 900 {
+						consecutive++
+					} else {
+						consecutive = 0
+					}
+					required := 1
+					if level == 1 {
+						required = 20
+					} // Continuous 400ms, beyond startup buffering.
+					if consecutive >= required && (level != 0 || frames > 20) {
 						found = true
 						break loop
 					}
