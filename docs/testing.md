@@ -542,3 +542,15 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round42/native-final" go test ./internal/desktop
 lite 版加 `-tags=lite`。网页脚本加载实际 main 入口，拦截 CDN 为本机动态夹具，分别裁图验证图片、自定义贴纸、普通整块贴纸与私信独立贴纸自动换帧。原生使用 loopback HTTP 验证 GIF／APNG／WebP、120px 宽与 180px 高度限制、503 后实际按钮重试、查看器返回、后台／减少动画、隐藏／切换／退出及待加载取消；公共房转私信相同 URL 单独覆盖，私有文件不进入公共缓存。测试发现并修复关闭查看器后反复清理贴纸缓存的问题。
 
 原生样本覆盖 360／760／1200px，软件截图的字体、时间区、头像和窗口控制差异不视为像素一致。官方包中目前全部为静态原图，动画夹具不加入发布资源；行内动态贴纸、真实 Windows GPU／托盘／通知／IME／DPI 继续待验证。完整普通测试、专项竞态与产物以 PROGRESS 本轮结果为准。
+
+
+## 第 43 轮：文字中的动态贴纸
+
+```sh
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round43/web node scripts/capture-image-autoplay.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round43/native" go test ./internal/desktop -run 'TestTextSticker|TestStickerAutoplay|TestAutoplay' -count=1
+```
+
+lite 版加 `-tags=lite`。新增回归检查公共／Markdown／用户房／私信行内 GIF／APNG／WebP 实际像素、播放中 Ctrl+A／Ctrl+C 保留原协议文本、查看器返回、公共／私有相同 URL、404 回退、退出取消下载、四播放器混用、长段落内离屏释放、减少动画／后台清理与 32 MiB 帧预算。尺寸覆盖 360、480、481、600、601、760、1200px。网页脚本额外验证实际 main 的公共／自定义／私信行内贴纸三宽度自然播放，不访问生产 CDN。
+
+行内解码帧缩小至最长边 256px，以原生 RichText 位图绘制，布局不拆成独立视频控件；超过 300 帧／32 MiB RGBA 时保留静态首帧。完整测试结果见 PROGRESS 本轮，不将专项竞态描述为完整全量竞态。Windows 实机仍待验证。

@@ -135,3 +135,13 @@ UI 基准已更新至 `main@21b13ec`；官方图片仍保持原抓取来源，ma
 | Windows amd64 | 95,969,792 字节 | 36,982,784 字节 |
 
 四个主程序保存在 `build/`，附 `SHA256SUMS-round42.txt`。两版 Windows 测试程序交叉编译和 go vet 通过，官方媒体包保持原字节；没有生成带 Opus DLL 的便携 ZIP。验证最终结果见 PROGRESS 第 42 轮。
+
+
+第 43 轮产品代码 `e264ea5`（原生行内贴纸播放与响应式尺寸）四目标主程序：
+
+| 目标 | embed | lite |
+| --- | ---: | ---: |
+| linux amd64 | 94,814,314 字节 | 35,826,655 字节 |
+| windows amd64 | 96,142,848 字节 | 37,165,568 字节 |
+
+产物已校验复制到 `build/`，附 `SHA256SUMS-round43.txt`；沿用 Go 1.27.4／amd64／CGO_ENABLED=0。两版 Windows 测试程序交叉编译、go vet 和 go mod verify 通过。官方资源包保持原字节。测试矩阵见 PROGRESS 第 43 轮；没有生成含 Opus DLL 的便携 ZIP，也没有新增 Windows 实机验收。
