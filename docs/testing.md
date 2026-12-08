@@ -554,3 +554,13 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round43/native" go test ./internal/desktop -run 
 lite 版加 `-tags=lite`。新增回归检查公共／Markdown／用户房／私信行内 GIF／APNG／WebP 实际像素、播放中 Ctrl+A／Ctrl+C 保留原协议文本、查看器返回、公共／私有相同 URL、404 回退、退出取消下载、四播放器混用、长段落内离屏释放、减少动画／后台清理与 32 MiB 帧预算。尺寸覆盖 360、480、481、600、601、760、1200px。网页脚本额外验证实际 main 的公共／自定义／私信行内贴纸三宽度自然播放，不访问生产 CDN。
 
 行内解码帧缩小至最长边 256px，以原生 RichText 位图绘制，布局不拆成独立视频控件；超过 300 帧／32 MiB RGBA 时保留静态首帧。完整测试结果见 PROGRESS 本轮，不将专项竞态描述为完整全量竞态。Windows 实机仍待验证。
+
+
+## 第 44 轮：本地收藏更新
+
+```sh
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round44/native" go test ./internal/desktop -run 'TestLocalMedia|TestResource|TestOfficial' -count=1
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round44/web node scripts/capture-image-autoplay.mjs
+```
+
+lite 在 Go 命令增加 `-tags=lite`。本机 HTTP 夹具验证 PNG 收藏更新成 GIF／APNG／WebP 后实际文字像素换帧、第二次更新释放旧播放器、动画更新回静态、离线原文件播放、503／损坏数据／索引写入失败后的保留和按钮重试。通过实际按钮删除／移动／取消，并验证换身份与旧任务晚于新任务返回；签名不同的资源和预览／原文件缓存有隔离回归。默认版另验证“恢复内置副本”只用原包字节；lite 不具备此入口。原生截图为 360／760／1200px 收藏管理，属于桌面扩展，不作为网页像素一致性证据。网页脚本另复核实际 main 三宽度消息自动播放。完整矩阵和限制见 PROGRESS 本轮。
