@@ -67,6 +67,11 @@ func TestStickerAutoplayDMFormatsAndViewer(t *testing.T) {
 			tt := ui.NewTester(a.view, width, 640)
 			player := awaitAutoPlayer(t, tt, a)
 			awaitStickerFrameChange(t, tt, "私信中的动态贴纸")
+			iw, ih := player.Size()
+			box, ok := tt.Find("贴纸 fixture/animated")
+			if !ok || box.W != 120 || box.H != min(float32(180), 120*float32(ih)/float32(iw)) {
+				t.Fatal("DM sticker differs from main's fixed width/height cap", box)
+			}
 			capturePrivateRound(t, tt, "dm-animated-"+format)
 			if requests.Load() != 1 {
 				t.Fatal("sticker decoded by downloading twice", requests.Load())

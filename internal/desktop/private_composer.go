@@ -304,6 +304,14 @@ func (a *desktop) privateMessageBody(c *ui.Context, m dmMessage, managed bool, t
 			return
 		}
 		w, h := stickerSize(src, true, true)
+		if !managed && !a.devFeatures {
+			// main's .dm-sticker fixes width, while the public sticker library
+			// fixes height. Keep portrait images inside its 180px height cap.
+			w, h = 120, 120
+			if iw, ih := ui.ImageSize(src); iw > 0 && ih > 0 {
+				h = min(float32(180), w*ih/iw)
+			}
+		}
 		box := ui.ButtonBase(c).Label("贴纸 "+m.Text).Tooltip("查看贴纸 · "+m.Text).Size(w, h).Transition(ui.ElementTransition{Duration: 150 * time.Millisecond})
 		trigger := ui.Local(box, "viewer-focus", func() ui.Handle { return ui.Handle{} })
 		box.Bind(trigger).OnClick(func() { a.openMessageImage(scope, srcURL, *trigger) })
