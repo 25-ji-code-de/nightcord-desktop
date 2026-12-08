@@ -3,8 +3,44 @@ package desktop
 import (
 	"fmt"
 	"github.com/egoist/mygo/ui"
+	"math/rand/v2"
+	"strings"
 	"testing"
 )
+
+// Long, unrelated messages in the same minute exercise fuzzy comparisons,
+// while close copies exercise the successful path. Both occur in real history
+// pages and were missing from the short-message arrival benchmarks.
+func BenchmarkFoldLongHistory(b *testing.B) {
+	for _, workload := range []string{"unrelated", "similar", "rich-repeated"} {
+		b.Run(workload, func(b *testing.B) {
+			a := newDesktop()
+			defer a.shutdown()
+			rng := rand.New(rand.NewPCG(51, 1))
+			rows := make([]message, 256)
+			base := strings.Repeat("今晚一起完成新的作品并讨论旋律和编曲的细节", 20)
+			for i := range rows {
+				body := base + fmt.Sprint(i)
+				switch workload {
+				case "unrelated":
+					var text strings.Builder
+					for j := 0; j < 512; j++ {
+						text.WriteByte(byte('a' + rng.IntN(26)))
+					}
+					body = text.String()
+				case "rich-repeated":
+					body = "<$SEKAI:format:style=bold:" + base + ">"
+				}
+				rows[i] = message{id: 1000000 + i, body: body, author: member{id: fmt.Sprint(i % 4)}}
+			}
+			b.ResetTimer()
+			for b.Loop() {
+				a.folds.signature = 0
+				a.prepareFolds("public:benchmark", rows)
+			}
+		})
+	}
+}
 
 func BenchmarkToolHistoryFrame(b *testing.B) {
 	for _, panel := range []string{"search", "inbox"} {

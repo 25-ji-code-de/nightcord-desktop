@@ -44,8 +44,9 @@ type foldCandidateKey struct {
 	content string
 }
 type foldCandidates struct {
-	exact map[foldCandidateKey][]*repeatFold
-	long  map[int64]map[*repeatFold]struct{}
+	exact      map[foldCandidateKey][]*repeatFold
+	long       map[int64]map[*repeatFold]struct{}
+	similarity foldSimilarity
 }
 
 func (index *foldCandidates) add(g *repeatFold) {
@@ -99,7 +100,7 @@ func (index *foldCandidates) find(content string, units int, timestamp int64) *r
 		}
 		if units >= 40 {
 			for g := range index.long[minute] {
-				if eligible(g) && float64(min(units, g.units))/float64(max(units, g.units)) >= .9 && similarMessages(g.content, content) {
+				if eligible(g) && float64(min(units, g.units))/float64(max(units, g.units)) >= .9 && index.similarity.similar(g.content, content) {
 					best = g
 				}
 			}
@@ -261,33 +262,6 @@ func messageFingerprint(text string) string {
 	}
 	return value
 }
-func similarMessages(a, b string) bool {
-	if a == "" || b == "" {
-		return false
-	}
-	if a == b {
-		return true
-	}
-	left, right := utf16.Encode([]rune(a)), utf16.Encode([]rune(b))
-	if min(len(left), len(right)) < 40 || float64(min(len(left), len(right)))/float64(max(len(left), len(right))) < .9 {
-		return false
-	}
-	grams := func(s []uint16) map[[3]uint16]bool {
-		m := map[[3]uint16]bool{}
-		for i := 0; i+2 < len(s); i++ {
-			m[[3]uint16{s[i], s[i+1], s[i+2]}] = true
-		}
-		return m
-	}
-	x, y := grams(left), grams(right)
-	overlap := 0
-	for g := range x {
-		if y[g] {
-			overlap++
-		}
-	}
-	return float64(2*overlap)/float64(len(x)+len(y)) >= .92
-}
 func (a *desktop) prepareFolds(scope string, rows []message) {
 	f := &a.folds
 	if f.scope != scope {
@@ -311,12 +285,25 @@ func (a *desktop) prepareFolds(scope string, rows []message) {
 	f.signature = signature
 	f.groups = map[int]*repeatFold{}
 	index := foldCandidates{exact: map[foldCandidateKey][]*repeatFold{}, long: map[int64]map[*repeatFold]struct{}{}}
+	// A history page often repeats the same rich body. Cache only during this
+	// rebuild, with a limit for unrelated histories; never retain private text
+	// in an application-wide analysis cache.
+	fingerprints := map[string]string{}
+	fingerprintBytes := 0
 	groupCount := 0
 	for _, m := range rows {
 		if m.system || m.id <= 0 || m.sender != nil || m.author.id == "" || f.groups[m.id] != nil {
 			continue
 		}
-		content := messageFingerprint(m.body)
+		content, cached := fingerprints[m.body]
+		if !cached {
+			content = messageFingerprint(m.body)
+			cost := len(m.body) + len(content)
+			if len(fingerprints) < foldAnalysisEntries && fingerprintBytes+cost <= foldAnalysisBytes {
+				fingerprints[m.body] = content
+				fingerprintBytes += cost
+			}
+		}
 		if content == "" {
 			continue
 		}

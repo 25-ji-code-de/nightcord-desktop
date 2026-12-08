@@ -16,6 +16,16 @@ python scripts/check-source.py
 
 测试覆盖原生交互、任务状态、消息解析、缓存、OAuth、DPAPI、WebSocket、上传、AI SSE 和语音传输。网络协议使用本机服务，音频使用生成的 PCM，不采集实体麦克风或向公共房间发消息。
 
+第 51 轮增加密集长消息性能样本和真实 main 相似度 oracle。`TestMainFoldSimilarityOracle` 同时验证正常缓存、缓存耗尽、重复和反向比较；`TestMainFoldGroupOracle` 在公共／用户房验证同一批分组。期望值由干净网页源码生成，不由原生算法生成。可复核：
+
+```sh
+NIGHTCORD_WEB_SOURCE=.qa/web-main node scripts/generate-fold-groups.mjs
+go test ./internal/desktop -run 'TestMainFold|TestFoldSimilarity|TestUTF16Length' -count=1
+go test ./internal/desktop -run '^$' -bench '^BenchmarkFoldLongHistory$' -benchtime=3x -count=1 -benchmem
+```
+
+两种构建运行相同测试，轻量版加 `-tags=lite`；可用 `-race` 验证既有折叠焦点、历史补页和长度校验路径。性能样本只说明本机夹具，缓存有明确数据预算，不能外推所有历史规模或平台帧率。第 51 轮的完整命令、退出码与样本结果在 PROGRESS。
+
 ## 真实 Windows 窗口
 
 ```powershell

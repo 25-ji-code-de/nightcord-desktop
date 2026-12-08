@@ -7,7 +7,16 @@ import (
 	"unicode/utf16"
 )
 
-func utf16Length(text string) int { return len(utf16.Encode([]rune(text))) }
+func utf16Length(text string) int {
+	length := 0
+	for _, r := range text {
+		length++
+		if r > 0xffff {
+			length++
+		}
+	}
+	return length
+}
 func (a *desktop) post(fn func()) {
 	select {
 	case <-a.stop:
