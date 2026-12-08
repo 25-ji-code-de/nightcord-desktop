@@ -490,3 +490,17 @@ NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round38/native" go test ./internal/desktop -run 
 ```
 
 轻量版在 Go 命令中增加 `-tags=lite`。六个视口包括 520／521px 断点；点击第二行真实选项并核对草稿和输入焦点。浏览器使用 main 实际组件，在未启用减少动画时验证直接开合；外部图片请求被拦截，截图占位不作为图片像素一致证据。全量普通／竞态仍使用两版 `-timeout=35m -count=1`，结果见 PROGRESS。
+
+
+## 第 39 轮：原生房间与资料卡链接
+
+基准保持干净的 main@21b13ec。`TestNativeRoomLinksAndProtocolArguments` 通过实际消息链接／卡片点击及单实例参数入口检查原生分流、草稿和登录返回；`TestNativeLinksValidationAndServerIsolation` 覆盖域名、参数歧义与自建服务隔离。`TestNativeLinksGuardUnsavedRoom` 验证取消、放弃修改和退出账号清理。
+
+```sh
+# lite 版在 go test 后增加 -tags=lite。
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round39/native" go test ./internal/desktop -run 'TestNative.*Link|TestSharedProfileDestination|TestRoomDestination|TestFriends|TestWebLinks' -count=1
+```
+
+资料卡测试用 loopback HTTP 验证匿名查询、503 后实际按钮重试、缺失／错误目标响应、首次账号恢复、离开时取消以及已排队响应不重新弹出。既有房间目的地回归继续验证登录、邀请预览、明确确认加入与密钥不落盘。启动参数覆盖入口逻辑；Windows 真实第二进程 IPC、系统浏览器链接接管和实际账号未因此视为已验收。
+
+本轮没有新增产品 WebView／HTML／JS；浏览器核对夹具只用于离线验证固定 main，输出在 `.qa/round39/web`。原生资料卡先经过好友查询页，网页直接打开资料弹层；不将这些截图描述为整窗像素相同。完整矩阵与构建以 PROGRESS 第 39 轮最终记录为准。

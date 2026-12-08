@@ -91,3 +91,15 @@ UI 基准已更新至 `main@21b13ec`；官方图片仍保持原抓取来源，ma
 | `nightcord-desktop-lite.exe` | 36,956,672 | 35.24 |
 
 这些是主程序，未在本 Linux 环境生成含 Opus DLL 的 Windows 便携 ZIP，也未执行 Windows 实机启动。
+
+
+第 39 轮 `e60559c` 沿用同一 Go 版本和构建参数；四目标主程序、Windows 两版测试程序及两版 vet 完成。当前 `build/` 保存本轮主程序与 `SHA256SUMS-round39.txt`，不包含完整便携 ZIP：
+
+| 平台／版本 | 字节数 | MiB |
+| --- | ---: | ---: |
+| `nightcord-desktop-linux` | 94,620,675 | 90.24 |
+| `nightcord-desktop.exe` | 95,949,824 | 91.50 |
+| `nightcord-desktop-lite-linux` | 35,627,880 | 33.98 |
+| `nightcord-desktop-lite.exe` | 36,962,304 | 35.25 |
+
+完整图片包未改；Windows lite 主程序小约 61.48%。完整测试结果见 PROGRESS 第 39 轮。
