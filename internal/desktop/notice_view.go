@@ -58,17 +58,19 @@ func (a *desktop) noticeAvatar(c *ui.Context, n *alertNotice, size, font float32
 		ui.Text(c, string([]rune(name)[:1])).FontSize(font).LineHeight(0).FontWeight(600).TextColor(a.theme.Text)
 	})
 }
-func noticeMotion() ui.ElementTransition {
-	return ui.ElementTransition{Duration: 180 * time.Millisecond, Enter: &ui.Motion{Y: -6, Opacity: 0}}
-}
 func (a *desktop) messageNoticeCard(c *ui.Context, n *alertNotice) {
 	w, _ := c.Size()
-	card := ui.Row(c.Key("main-alert-card")).Label("消息提醒卡片").Role(ui.RoleStatus).Absolute().Right(16).Top(72).ZIndex(10).Width(min(float32(380), w-32)).Padding(4).AlignItems(ui.Start).Radius(a.radius(12)).Background(a.settingsPanelColor()).BorderWidth(2, 1, 1, 1).BorderColor(alpha(a.settingsLineColor(), .16)).Shadow(0, 8, 28, 0, ui.RGBA(0, 0, 0, .24)).Transition(noticeMotion())
+	card := ui.Row(c.Key("main-alert-card")).Label("消息提醒卡片").Role(ui.RoleStatus).Absolute().Right(16).ZIndex(10).Width(min(float32(380), w-32)).Padding(4).AlignItems(ui.Start).Radius(a.radius(12)).Background(a.settingsPanelColor()).BorderWidth(2, 1, 1, 1).BorderColor(alpha(a.settingsLineColor(), .16)).Shadow(0, 8, 28, 0, ui.RGBA(0, 0, 0, .24))
 	if a.panel == "search" || a.panel == "inbox" || a.panel == "tasks" || a.panel == "help" {
-		card.Top(ui.Auto).Bottom(20)
+		card.Bottom(20)
+	} else {
+		card.Top(72)
 	}
+	noticeEntrance(c, card)
+	a.noticeSwipe(c, card, n)
+	background := a.settingsPanelColor()
 	if card.Hovered() || card.FocusWithin() {
-		card.Background(mix(a.settingsPanelColor(), a.theme.Accent, .1))
+		background = mix(background, a.theme.Accent, .1)
 	}
 	card.OnShortcut(0, ui.KeyEscape, func() { a.dismissMainNotice(c, n, false) })
 	card.Children(func() {
@@ -105,11 +107,12 @@ func (a *desktop) messageNoticeCard(c *ui.Context, n *alertNotice) {
 		if close.Hovered() || close.FocusVisible() {
 			ink = a.theme.Text
 		}
-		close.Children(func() { ui.Icon(c, icons["close"]).Size(18, 18).TextColor(ink) })
+		close.Children(func() { ui.Icon(c, icons["close"]).Size(18, 18).TextColor(noticeColor(c, close, "ink", ink)) })
 		if open.Pressed() || close.Pressed() {
-			card.Background(mix(a.settingsPanelColor(), a.theme.Accent, .2))
+			background = mix(a.settingsPanelColor(), a.theme.Accent, .2)
 		}
 	})
+	card.Background(noticeColor(c, card, "background", background))
 	a.noticeLifetime(c, n, card, false)
 }
 func (a *desktop) replyNoticeCard(c *ui.Context, n *alertNotice) {
@@ -163,23 +166,27 @@ func (a *desktop) replyNoticeCard(c *ui.Context, n *alertNotice) {
 				minSize = 44
 			}
 			open := ui.ButtonBase(c.Key("reply-open")).Label("查看回复消息").MinHeight(minSize).MinWidth(minSize).Padding(6, 14).Radius(a.radius(999)).Background(alpha(a.theme.Accent, .12)).FocusRingColor(a.theme.Accent).FocusRingOffset(2).OnClick(func() { a.dismissMainNotice(c, n, true) })
+			openBackground := alpha(a.theme.Accent, .12)
 			if open.Hovered() {
-				open.Background(alpha(a.theme.Accent, .23))
+				openBackground = alpha(a.theme.Accent, .23)
 			}
 			open.Children(func() {
 				ui.Text(c, "查看").FontSize(13).LineHeight(1.5).FontWeight(600).TextColor(a.theme.AccentHover)
 			})
 			close := ui.ButtonBase(c.Key("reply-close")).Label("关闭回复提醒").MinHeight(minSize).MinWidth(minSize).Padding(0).Radius(a.radius(6)).Center().FocusRingColor(a.theme.Accent).FocusRingOffset(2).OnClick(func() { a.dismissMainNotice(c, n, false) })
+			closeBackground := ui.Transparent
 			if close.Hovered() {
-				close.Background(alpha(a.settingsLineColor(), .1))
+				closeBackground = alpha(a.settingsLineColor(), .1)
 			}
 			close.Children(func() { ui.Text(c, "×").FontSize(22).LineHeight(1).TextColor(a.theme.TextMuted) })
 			if open.Pressed() {
-				open.Background(alpha(a.theme.Accent, .3))
+				openBackground = alpha(a.theme.Accent, .3)
 			}
 			if close.Pressed() {
-				close.Background(alpha(a.theme.Accent, .3))
+				closeBackground = alpha(a.theme.Accent, .3)
 			}
+			open.Background(noticeColor(c, open, "background", openBackground))
+			close.Background(noticeColor(c, close, "background", closeBackground))
 			fraction := max(float32(0), min(float32(1), float32(n.Remaining)/float32(8*time.Second)))
 			if c.Preferences().ReduceMotion {
 				fraction = 1

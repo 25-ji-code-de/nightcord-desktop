@@ -66,6 +66,9 @@ func (a *desktop) backgroundTick() {
 // the room anew. Preserve unread, pending anchors and bottom-follow state.
 func (a *desktop) setWindowAway(away bool) {
 	if away && !a.windowAway {
+		if a.alerts.notice != nil {
+			a.alerts.notice.swipeID = 0
+		}
 		a.clearInlineAnimation()
 		a.captureReading()
 		a.flushManagedReading()

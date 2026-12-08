@@ -63,6 +63,7 @@ type alertNotice struct {
 	Scope, Source, Title, Body, Kind string
 	ID                               int
 	Remaining                        time.Duration
+	swipeID                          uint64
 }
 type presenceChange struct {
 	Name   string

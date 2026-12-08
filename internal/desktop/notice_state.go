@@ -107,7 +107,7 @@ func (a *desktop) showMainNotice(scope, source string, id int, name, body, kind 
 	a.alerts.notice = n
 }
 func (a *desktop) dismissMainNotice(c *ui.Context, n *alertNotice, open bool) {
-	if n == nil {
+	if n == nil || a.alerts.notice != n && a.alerts.reply != n {
 		return
 	}
 	valid := n.Scope == a.currentAlertScope()
@@ -157,6 +157,9 @@ func (a *desktop) noticeComposerFocus(c *ui.Context) {
 }
 func (a *desktop) noticeLifetime(c *ui.Context, n *alertNotice, card ui.Element, hidden bool) {
 	now := c.Now()
+	if hidden || a.windowAway || a.background.hidden {
+		n.swipeID = 0
+	}
 	if !n.mounted {
 		n.mounted = true
 		for _, h := range []ui.Handle{a.composer, a.managedChat.composer, a.dm.composer, a.searchInput} {
