@@ -61,6 +61,11 @@ func (a *desktop) clearManagedMessageMedia() {
 }
 
 func (a *desktop) clearDMMessageMedia() {
+	for key, p := range a.textAnimations {
+		if p.scope != nil && p.scope.dm != "" {
+			a.stopTextAnimation(key)
+		}
+	}
 	for id, p := range a.autoAnimations {
 		if p.scope != nil && p.scope.dm != "" {
 			a.stopAutoAnimation(id)

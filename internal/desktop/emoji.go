@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/url"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/egoist/mygo/transfer"
@@ -59,6 +60,9 @@ type inlineImage struct {
 	url        string
 	source     ui.ImageSource
 	inset      float32
+	media      *imageMedia
+	visibility *textStickerVisibility
+	frame      uint64
 }
 
 type renderedMessage struct {
@@ -136,6 +140,12 @@ func (r renderedMessage) draw(p *ui.Painter, at int, rect ui.Rect) {
 	if obj, ok := r.objects[at]; ok && obj.decoration != nil {
 		obj.decoration.paint(p, rect)
 	} else if ok && obj.source != nil {
+		if v := obj.visibility; v != nil {
+			if v.frame+1 < obj.frame || v.frame == 0 {
+				p.After(time.Millisecond)
+			}
+			v.frame = obj.frame
+		}
 		rect.X += obj.inset
 		rect.W -= 2 * obj.inset
 		p.Image(obj.source, rect, ui.Contain)

@@ -31,24 +31,55 @@ func stickerSize(src ui.ImageSource, single, library bool) (w, h float32) {
 	return
 }
 
+// Main uses different responsive breakpoints for legacy library and SEKAI stamps.
+func textStickerSize(c *ui.Context, src ui.ImageSource, single, library bool) (w, h float32) {
+	width, _ := c.Size()
+	limit := float32(600)
+	if library {
+		limit = 480
+	}
+	h = 60
+	if width <= limit {
+		h = 48
+	}
+	singleSize := float32(120)
+	if width <= 480 {
+		singleSize = 80
+	}
+	if single {
+		h = singleSize
+	}
+	iw, ih := ui.ImageSize(src)
+	if iw <= 0 || ih <= 0 {
+		return h, h
+	}
+	w = h * iw / ih
+	if library && w > 180 {
+		w = singleSize
+		h = w * ih / iw
+	}
+	return
+}
+
 func (a *desktop) stickerInline(c *ui.Context, p sekaiPart) renderedMessage {
 	source := stampResource(p)
 	preview := source
 	if descBool(p, "custom") {
 		preview = mediaURL(source, "", 480, false)
 	}
-	src, err := a.localOrNetworkImage(c, preview, 2048)
+	entry := a.loadImageMedia(c, preview, false)
+	src, err := entry.poster, entry.err
 	if source == "" || err != nil {
 		return a.renderMessageSized(p.raw, messageFontSize(c), c)
 	}
-	w, h := stickerSize(src, false, descBool(p, "library"))
+	w, h := textStickerSize(c, src, false, descBool(p, "library"))
 	inset := float32(4)
 	if descBool(p, "library") {
 		inset = 0
 	}
 	return renderedMessage{
 		spans:   []ui.Span{{Text: "\ufffc", ObjectWidth: w + inset*2, ObjectHeight: h/2 + 4, ObjectDescent: h/2 - 4}},
-		objects: map[int]inlineImage{0: {url: source, source: src, inset: inset}}, originals: []string{p.raw},
+		objects: map[int]inlineImage{0: {url: preview, source: src, inset: inset, media: entry}}, originals: []string{p.raw},
 	}
 }
 
@@ -134,7 +165,9 @@ func (a *desktop) mediaParagraph(c *ui.Context, body string, parts []sekaiPart) 
 		}
 		return transfer.TextData(strings.Join(texts, "\n"))
 	}).Children(func() {
-		ui.RichText(c, r.spans...).Label(body).FontSize(messageFontSize(c)).LineHeight(1.6).DrawObjects(r.draw)
+		element := ui.RichText(c, r.spans...).Label(body).FontSize(messageFontSize(c)).LineHeight(1.6)
+		a.animateTextStickers(c, element, &r)
+		element.DrawObjects(r.draw)
 	})
 	return true
 }
@@ -143,8 +176,10 @@ func (a *desktop) mediaParagraph(c *ui.Context, body string, parts []sekaiPart) 
 // exposing a real keyboard action, rather than a separately laid-out button.
 func (a *desktop) inlineStamp(c *ui.Context, p sekaiPart) {
 	r := a.stickerInline(c, p)
+	element := ui.RichText(c, r.spans...).Label(p.raw).Tooltip(p.text)
+	a.animateTextStickers(c, element, &r)
 	a.collectInline(r)
-	element := ui.RichText(c, r.spans...).Label(p.raw).Tooltip(p.text).DrawObjects(r.draw)
+	element.DrawObjects(r.draw)
 	if !descBool(p, "custom") || len(r.objects) == 0 {
 		return
 	}

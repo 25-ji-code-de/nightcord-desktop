@@ -266,7 +266,7 @@ func loadImageAnimation(ctx context.Context, client *http.Client, source string,
 	return decodeImageAnimation(ctx, data, posters...)
 }
 
-func decodeImageAnimation(ctx context.Context, data []byte, posters ...*ui.ImageSource) (*ui.VideoPlayer, error) {
+func imageAnimationDecoder(ctx context.Context, data []byte) (ui.VideoDecoder, error) {
 	format, err := animationFormat(data)
 	if err != nil {
 		return nil, err
@@ -285,7 +285,16 @@ func decodeImageAnimation(ctx context.Context, data []byte, posters ...*ui.Image
 	if err != nil {
 		return nil, errors.New("动图解码失败，可打开原图查看。")
 	}
-	if format == "webp" && len(posters) > 0 {
+	return decoder, nil
+}
+
+func decodeImageAnimation(ctx context.Context, data []byte, posters ...*ui.ImageSource) (*ui.VideoPlayer, error) {
+	decoder, err := imageAnimationDecoder(ctx, data)
+	if err != nil {
+		return nil, err
+	}
+	webp := len(data) >= 12 && string(data[8:12]) == "WEBP"
+	if webp && len(posters) > 0 {
 		frame, e := decoder.Next()
 		if e != nil {
 			return nil, errors.New("动图解码失败，可打开原图查看。")

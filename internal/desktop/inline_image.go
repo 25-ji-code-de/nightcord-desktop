@@ -17,6 +17,9 @@ type inlineImageAnimation struct {
 }
 
 func (a *desktop) clearInlineAnimation() {
+	for key := range a.textAnimations {
+		a.stopTextAnimation(key)
+	}
 	for id := range a.autoAnimations {
 		a.stopAutoAnimation(id)
 	}

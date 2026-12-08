@@ -35,7 +35,7 @@ func (a *desktop) autoImageAnimation(c *ui.Context, element ui.Element, source s
 		a.stopAutoAnimation(id)
 		return nil
 	}
-	if p == nil && entry.format != "" && entry.data != nil && len(a.autoAnimations) < maxAutoAnimations {
+	if p == nil && entry.format != "" && entry.data != nil && len(a.autoAnimations)+len(a.textAnimations) < maxAutoAnimations {
 		// Autoplay must never turn a static compressed preview into an original
 		// download, nor reread a public cache for an account-bound attachment.
 		ctx, cancel := context.WithCancel(context.Background())

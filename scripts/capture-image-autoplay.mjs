@@ -99,6 +99,34 @@ try {
       await page.screenshot({path:resolve(out, `${kind}-autoplay-${width}.png`)});
       results.push({width, kind, animated:true, node:await target.evaluate(n => ({src:n.src, width:n.clientWidth, height:n.clientHeight}))});
     }
+    // Text keeps the real main renderer's inline layout and selection.
+    for (const kind of ['public-inline', 'custom-inline', 'dm-inline']) {
+      await page.evaluate(({kind, media}) => {
+        if (kind === 'dm-inline') {
+          const id = 'a'.repeat(64);
+          dmView.manager.messages.set(id, [{seq:2, senderId:'sekai:peer', timestamp:1795910400000, kind:'text', text:'前文 [fixture_animated] 后文'}]);
+          dmView.open(id);
+        } else {
+          dmView.close();
+          const message = kind === 'custom-inline' ? `前文 <$SEKAI:Stamp:custom=true:${media}> 后文` : '前文 [fixture_animated] 后文';
+          ui.eventBus.emit('message:received', {name:'雪', user:{id:'yuki', displayName:'雪'}, message, timestamp:Date.now()});
+        }
+      }, {kind, media});
+      const target = kind === 'dm-inline' ? page.locator('.dm-message-content .sticker-inline')
+        : kind === 'custom-inline' ? page.locator('.sekai-sticker-inline').last() : page.locator('#messages .sticker-inline').last();
+      await target.scrollIntoViewIfNeeded();
+      await target.evaluate(n => n.complete && n.naturalWidth ? undefined : new Promise((resolve, reject) => {
+        n.addEventListener('load', resolve, {once:true}); n.addEventListener('error', reject, {once:true});
+      }));
+      const frames = [];
+      for (let i = 0; i < 6; i++) {
+        frames.push(await target.screenshot());
+        await page.waitForTimeout(55);
+      }
+      if (!frames.some(frame => !frame.equals(frames[0]))) throw new Error(`${kind} sticker did not animate`);
+      await page.screenshot({path:resolve(out, `${kind}-${width}.png`)});
+      results.push({width, kind, animated:true, node:await target.evaluate(n => ({src:n.src, width:n.clientWidth, height:n.clientHeight}))});
+    }
     if (errors.length) throw new Error(errors.join('\n'));
     await page.close();
   }

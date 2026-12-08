@@ -279,14 +279,14 @@ func privateStickerURL(text string) string {
 	return "https://sticker.nightcord.de5.net/stickers/" + url.PathEscape(parts[0]) + "/" + url.PathEscape(parts[1]) + ".png"
 }
 func (a *desktop) privateMessageBody(c *ui.Context, m dmMessage, managed bool, tap ...func()) {
+	previous := a.messageScope
+	scope := &messageRenderScope{auth: a.dm.auth, dm: a.dm.selected, seq: m.Seq}
+	if managed {
+		scope = &messageRenderScope{auth: a.managedChat.auth, room: a.managedChat.room.ID, seq: m.Seq}
+	}
+	a.messageScope = scope
+	defer func() { a.messageScope = previous }()
 	if m.Kind == "sticker" {
-		previous := a.messageScope
-		scope := &messageRenderScope{auth: a.dm.auth, dm: a.dm.selected, seq: m.Seq}
-		if managed {
-			scope = &messageRenderScope{auth: a.managedChat.auth, room: a.managedChat.room.ID, seq: m.Seq}
-		}
-		a.messageScope = scope
-		defer func() { a.messageScope = previous }()
 		srcURL := privateStickerURL(m.Text)
 		if srcURL == "" {
 			ui.Text(c, "[无法显示的贴纸]").FontSize(13)
@@ -361,7 +361,9 @@ func (a *desktop) privateMessageBody(c *ui.Context, m dmMessage, managed bool, t
 			}
 			line = 1.65
 		}
-		ui.RichText(c, rendered.spans...).Label(text).FontSize(font).LineHeight(line).DrawObjects(rendered.draw)
+		element := ui.RichText(c, rendered.spans...).Label(text).FontSize(font).LineHeight(line)
+		a.animateTextStickers(c, element, &rendered)
+		element.DrawObjects(rendered.draw)
 	})
 }
 
@@ -383,15 +385,21 @@ func (a *desktop) renderPrivateText(text string, contexts ...*ui.Context) render
 		raw := text[match[0]:match[1]]
 		source := privateStickerURL(text[match[2]:match[3]] + "/" + text[match[4]:match[5]])
 		var src ui.ImageSource
+		var entry *imageMedia
 		var err error
 		if source != "" && len(contexts) > 0 {
-			src, err = a.localOrNetworkImage(contexts[0], source, 256)
+			entry = a.loadImageMedia(contexts[0], source, false)
+			src, err = entry.poster, entry.err
 		}
 		if source == "" || err != nil {
 			appendText(raw)
 		} else {
-			out.objects[len(out.originals)] = inlineImage{url: source, source: src, inset: 2}
-			out.spans = append(out.spans, ui.Span{Text: "\ufffc", ObjectWidth: 64, ObjectHeight: 34, ObjectDescent: 26})
+			w, h := stickerSize(src, strings.TrimSpace(text) == raw, true)
+			if len(contexts) > 0 {
+				w, h = textStickerSize(contexts[0], src, strings.TrimSpace(text) == raw, true)
+			}
+			out.objects[len(out.originals)] = inlineImage{url: source, source: src, media: entry}
+			out.spans = append(out.spans, ui.Span{Text: "\ufffc", ObjectWidth: w, ObjectHeight: h/2 + 4, ObjectDescent: h/2 - 4})
 			out.originals = append(out.originals, raw)
 		}
 		end = match[1]

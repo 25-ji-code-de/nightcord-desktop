@@ -215,6 +215,11 @@ func (a *desktop) clearImageMedia() {
 
 func (a *desktop) beginImageMediaFrame(c *ui.Context) {
 	a.mediaFrame++
+	for key, p := range a.textAnimations {
+		if p.visibility.frame+1 < a.mediaFrame || !a.canAutoAnimate(c, p.scope) {
+			a.stopTextAnimation(key)
+		}
+	}
 	for id, p := range a.autoAnimations {
 		if p.seen+1 < a.mediaFrame || !a.canAutoAnimate(c, p.scope) {
 			a.stopAutoAnimation(id)
