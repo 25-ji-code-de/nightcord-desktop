@@ -19,7 +19,7 @@ type messageRenderScope struct {
 func (s *messageRenderScope) valid(a *desktop) bool {
 	if s != nil && s.dm != "" {
 		cv := a.dmSelected()
-		return a.panel == "dm" && a.pass == s.auth && a.dm.auth == s.auth && a.dm.ready && a.dm.mode != "off" && cv != nil && cv.ID == s.dm && !cv.Hidden
+		return a.panel == "dm" && a.pass == s.auth && a.dm.auth == s.auth && a.dm.mode != "off" && cv != nil && cv.ID == s.dm && !cv.Hidden
 	}
 	return s == nil || a.panel == "room-chat" && a.pass == s.auth && a.managedChat.auth == s.auth && a.managedChat.room.ID == s.room && a.managedChat.ready && !a.managedChat.blocked && !a.managedChat.visibilityRequired
 }

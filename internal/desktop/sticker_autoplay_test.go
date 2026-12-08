@@ -76,6 +76,12 @@ func TestStickerAutoplayDMFormatsAndViewer(t *testing.T) {
 			if requests.Load() != 1 {
 				t.Fatal("sticker decoded by downloading twice", requests.Load())
 			}
+			a.dm.ready = false // A reconnect keeps already visible conversation media.
+			tt.Frame()
+			if !player.Playing() || requests.Load() != 1 {
+				t.Fatal("reconnect discarded already loaded sticker")
+			}
+			a.dm.ready = true
 			for _, dir := range []string{"nightcord-desktop/images", "mygo-netimage"} {
 				if _, err := os.Stat(filepath.Join(root, dir, imageCacheName(privateStickerURL("fixture/animated")))); !os.IsNotExist(err) {
 					t.Fatal("private sticker written to public cache", err)
