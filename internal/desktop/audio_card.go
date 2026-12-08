@@ -204,7 +204,7 @@ func (a *desktop) audioCard(c *ui.Context, p sekaiPart, source, name string) {
 			case state.opening:
 				text = "正在连接音频设备…"
 			case !v.supported:
-				text = "音频播放需要 Windows 客户端"
+				text = "当前平台不支持音频播放"
 			}
 			ui.Row(c).FillWidth().MinWidth(0).Gap(8).Padding(5, 0).Children(func() {
 				ui.Text(c, text).Label("音频状态 " + title).FontSize(11).TextColor(a.theme.TextMuted).Wrap().Grow(1).MinWidth(0)

@@ -51,6 +51,10 @@ chmod +x dist/nightcord-desktop-0.1.0-x86_64.AppImage
 
 本机通过隔离 PulseAudio 与生成 PCM 验证真实输入／输出接口、音量和取消；实体硬件、PipeWire、回声消除与降噪仍有待验证或实现，详见 [语音说明](voice.md)。测试工具 `pulseaudio`、`pulseaudio-utils` 仅用于开发／CI，用户已有兼容服务时不必切换系统音频后端。
 
+## 音频附件
+
+第 57 轮启用 MyGo 原生 Linux 播放，聊天中的 WAV／MP3 可播放、暂停、定位、重播与调节音量；后台／换房／离屏继续取消并清理临时文件。优先使用 PulseAudio／PipeWire-Pulse，失败时由工具包尝试 ALSA 默认设备，不运行 WebView 或外部播放器。正常停止后共用输出五秒空闲释放，设备中已排队的短尾音可能继续播放。详细格式、资源限制与验证边界见[媒体与附件](media-uploads.md)。
+
 ## X11、Wayland、字体与 DPI
 
 保持 GTK 的后端、IME 和缩放选择，不强制 X11，也不修改用户的字体设置。可用 `GDK_BACKEND=x11`／`wayland` 定位问题；`GDK_SCALE=2` 可核查 X11 整数高 DPI；Wayland 以 compositor 输出缩放为准，探针会同步设置 Weston `--scale=2` 并断言截图为 1520×1080。字体沿用网页族顺序与已有 Arial 后备；deb 推荐 Noto CJK、彩色 emoji，AppImage 使用系统 fontconfig。未通过拉伸位图或强裁剪行框掩盖字体差异。

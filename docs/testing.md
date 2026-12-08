@@ -26,6 +26,17 @@ go test ./internal/desktop -run '^$' -bench '^BenchmarkFoldLongHistory$' -bencht
 
 两种构建运行相同测试，轻量版加 `-tags=lite`；可用 `-race` 验证既有折叠焦点、历史补页和长度校验路径。性能样本只说明本机夹具，缓存有明确数据预算，不能外推所有历史规模或平台帧率。第 51 轮的完整命令、退出码与样本结果在 PROGRESS。
 
+## Linux 音频附件（第 57 轮）
+
+```sh
+go test ./internal/desktop -run 'TestLinuxAttachmentAudio|TestAudio' -count=1
+go test -race ./internal/desktop -run 'TestLinuxAttachmentAudio|TestAudio|TestBackground' -count=1
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/cards/web node scripts/capture-cards.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/cards/native" go test ./internal/desktop -run TestAudioMainCardLayouts -count=1
+```
+
+lite 添加 `-tags=lite`。需要 `pulseaudio`／`pactl`，缺少工具时明确跳过；Linux CI 安装工具并执行普通测试和专项竞态。每个场景使用私有服务及独立测试子进程，ALSA 回退明确设为无效测试设备，避免操作宿主硬件。验证实际 PCM、音量、暂停、改变内容的定位、结束／重播、WAV／MP3、设备不可用后的恢复、服务断连、默认原生卡片入口、焦点与取消后的文件清理，并等待正常输出五秒空闲释放。不是实体设备、PipeWire 或 ALSA 实机验收。
+
 ## Linux 语音设备（第 56 轮）
 
 ```sh
@@ -213,7 +224,7 @@ node scripts/account-backend-smoke.mjs ../nightcord-work/backend /path/to/sekai-
 node scripts/account-backend-smoke.mjs ../nightcord-work/backend /path/to/sekai-pass --room-chat
 ```
 
-Linux 开发机需安装 `libopus0`，以执行真实 Opus 编解码与注入 PCM 的 WebRTC 回归；系统音频设备仍仅支持 Windows。测试夹具在内存中保留授权令牌，生产 Windows 登录继续使用 DPAPI，未引入明文凭据回退。未设置本地后端环境时，可选 `*Miniflare` 集成测试自动跳过。
+Linux 开发机需安装 `libopus0`，以执行真实 Opus 编解码与注入 PCM 的 WebRTC 回归；Linux 语音和附件播放现已接入，实体设备验收另计。测试夹具在内存中保留授权令牌，生产 Windows 登录继续使用 DPAPI，未引入明文凭据回退。未设置本地后端环境时，可选 `*Miniflare` 集成测试自动跳过。
 
 可选界面捕获（760 / 1200 宽）只读离线夹具：
 

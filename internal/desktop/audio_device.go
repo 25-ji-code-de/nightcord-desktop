@@ -11,7 +11,8 @@ import (
 	_ "github.com/egoist/mygo/audio/mp3"
 )
 
-// The worker serializes controls; MyGo streams PCM to WASAPI on Windows.
+// The worker serializes controls; MyGo streams PCM to WASAPI on Windows
+// and PulseAudio / ALSA on Linux.
 // Position is the player's audible position, not an application timer.
 type attachmentAudioDevice interface {
 	Play() error

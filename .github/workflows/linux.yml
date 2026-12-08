@@ -33,7 +33,7 @@ jobs:
           if [ '${{ matrix.variant }}' = lite ]; then args+=('-tags=lite'); fi
           go vet "${args[@]}" ./...
           go test "${args[@]}" ./... -count=1 -timeout=35m
-          go test "${args[@]}" -race ./internal/desktop -run 'TestLinuxVoice|TestVoice|TestOpus|TestThumbnail|TestDesktopIntegration|TestLinuxLauncher|TestLinuxTray|TestLinuxNotice|TestLinuxCredential|TestBackground|TestSystemNot' -count=1 -timeout=10m
+          go test "${args[@]}" -race ./internal/desktop -run 'TestLinuxAttachment|TestAudio|TestLinuxVoice|TestVoice|TestOpus|TestThumbnail|TestDesktopIntegration|TestLinuxLauncher|TestLinuxTray|TestLinuxNotice|TestLinuxCredential|TestBackground|TestSystemNot' -count=1 -timeout=10m
           go test "${args[@]}" -c -o /tmp/nightcord-linux.test ./internal/desktop
           scripts/probe-linux.sh /tmp/nightcord-linux.test x11
           NIGHTCORD_PROBE_WIDTH=320 GDK_SCALE=2 scripts/probe-linux.sh /tmp/nightcord-linux.test x11

@@ -1,6 +1,10 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 第 56 轮（已验证并推送）
+## 当前状态 · 第 57 轮（验证中）
+
+已 fetch 并对齐桌面 main `c50248a` 与网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，网页独立参考干净。启用 Linux 原生音频附件，共用 MyGo 播放器与卡片；默认 embed／lite 保留官方资源和桌面能力。最终验证与产物稍后补于文末。
+
+## 前轮状态 · 第 56 轮（已验证并推送）
 
 已 fetch 并快进核对桌面 main `1783ae1` 与网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，网页独立参考干净。Linux 原生 libpulse 采集／播放、真实输入选择及取消清理已接入，修正 2.5ms 短帧节流；默认 embed／lite 共用实现。最终功能提交 `7d92530` 已推送，两版全量、专项竞态、构建和包验证通过，结果见文末。
 
@@ -2231,3 +2235,17 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 产物位于 build／dist，校验和为 `build/SHA256SUMS-round56.txt` 与 `dist/SHA256SUMS-linux{,-lite}.txt`；`.qa/round56/verified-results.json`、`build-results.json` 保存完整命令、退出码、计数、来源与哈希。收尾再次 fetch 确认网页 HEAD／FETCH_HEAD 均为干净 `21b13ec`。本轮没有发布 GitHub Release。
 
 两个功能提交已成功推送 GitHub main（`1783ae1..7d92530 main -> main`）；本段验证记录随后独立提交推送，不改变上述已验证产品。Linux／Windows 实体音频、PipeWire 实机、生产通话、回声消除／降噪／自动增益、时钟漂移与既有字体／动效差距继续见路线图。
+
+
+## 第 57 轮 · 2026-12-08 · Linux 原生音频附件
+
+### 来源与实现
+
+- fetch 并对齐桌面 main `c50248a`；网页首次连接超时，带低速超时的重试成功，HEAD／FETCH_HEAD 同为干净 `21b13ec`，没有引入 dev。
+- 按实际 main 的音频 renderer／controls 核对播放、暂停、定位和重试。当前 MyGo 已提供 Linux 原生输出，原有平台门控却禁用了附件播放；本轮接入同一流式播放器，支持 WAV／MP3、音量、可听位置、暂停定位、结束重播和错误反馈。
+- PulseAudio／PipeWire-Pulse 优先，MyGo 在连接失败时尝试 ALSA；没有新增产品 WebView／HTML／JS 或外部播放器。共用原生卡片、后台／换房／离屏取消和临时文件清理，官方内置资源原字节保留，embed／lite 走相同功能代码。
+- 新增私有音频服务、隔离子进程的实际 PCM 与生命周期回归，CI 两版纳入专项竞态。测试禁用宿主 ALSA 回退，不录音或播放真实设备。
+
+### 验证边界
+
+8kHz 单声道／44.1kHz 双声道生成 PCM 验证 0／50／100% 音量、暂停、定位后声音改变、结束／重播；另测 MP3、不可用输出后的重试、服务断连、默认卡片播放入口、焦点、取消后临时文件和正常空闲输出释放。实际 main 与原生五种尺寸复核音频卡片。工具包共用输出正常空闲五秒后关闭，设备排队短尾音可能继续播放；服务长时间挂起、实体 PulseAudio／PipeWire／ALSA、Windows 听感与 GPU 仍待实机。真实波形／频谱、流播、更多格式和既有 UI 差距继续保留。
