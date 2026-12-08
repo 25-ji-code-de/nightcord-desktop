@@ -176,3 +176,6 @@ SHA256 在 `build/SHA256SUMS-round45.txt`，详细构建命令与源提交在 `.
 
 
 第 48 轮两版 Linux deb／AppImage 均由干净的 `edea16d` 构建，实际包入口及无托盘自启入口通过。embed 主程序 85,479,687 B、deb 127,282,420 B、AppImage 130,411,000 B；lite 分别为 26,497,287 B、11,149,010 B、14,096,888 B。对应源码和许可随包交付，lite 源码无官方 media.zip 的独立构建／离线截图通过。Windows 两版主程序交叉构建通过，完整便携 ZIP 与实机未新增验收。详细结果见 PROGRESS 第 48 轮。
+
+
+第 49 轮 Linux embed／lite deb 与 AppImage 从干净产品提交 `d38418f` 构建，源码与 SHA256 清单随 dist 提供。两版安装包均实跑普通窗口及 320×320 自启入口、离线渲染和免 FUSE 运行；lite 源码不含官方图片 ZIP，可独立构建。体积与验证范围见 PROGRESS 第 49 轮。Windows 两版主程序完成交叉构建，完整 Windows 便携包及实机不在此轮验收范围。

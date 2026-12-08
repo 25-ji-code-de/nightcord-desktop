@@ -1,6 +1,6 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 第 49 轮（原生 Linux 托盘与真实窄窗）
+## 当前状态 · 第 49 轮（实现与验证完成）
 
 已 fetch 并快进对齐桌面及网页 main。网页仍为干净的 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，桌面从 `0a9d739` 继续。Linux 托盘改为直接 StatusNotifierItem／D-Bus 菜单与内存高 DPI 图标，补齐点击、激活令牌及 Watcher 重注册；真实窗口开放 320×320。最终验证、构建与推送见文末。
 
@@ -1854,8 +1854,24 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 
 ### 验证
 
-- 两版普通全量各 **1,599 pass／11 skip／0 fail**，1,610 个启动用例均有结束事件，退出码 0；embed 85.612s、lite 80.196s。两版桌面／托盘／通知／后台专项竞态各 **26 pass／0 skip／0 fail**，退出码 0，无竞态；不是完整全量竞态。日志与计数在 `.qa/round49/verified-results.json`。
+- 两版普通全量各 **1,599 pass／11 skip／0 fail**，1,610 个启动用例均有结束事件，退出码 0；embed 89.621s、lite 84.462s。两版桌面／托盘／通知／后台专项竞态各 **26 pass／0 skip／0 fail**，退出码 0，无竞态；不是完整全量竞态。日志与计数在 `.qa/round49/verified-results.json`。
 - 两版 vet、模块校验、556 文件源码检查、包布局测试和官方媒体完整哈希检查通过，官方 3,244 URL／3,240 张原图字节未变。Windows 两版交叉构建及最终包／实际会话结果在下方补充。
 - X11 及 200% Wayland portal 探针通过实际 D-Bus 菜单与图标激活、通知恢复、自启创建／删除、全局快捷键、Secret Service 与 Watcher 重注册。200% X11 窄窗截图为 640×1080，200% Wayland 为 1520×1080，已实际查看。首次重启探针在新宿主尚未取完菜单时立即点击，夹具报 menu not ready；修正为等待导出菜单后重跑通过，首次失败不计通过。
 - 新增私有总线回归覆盖注册拒绝／重试、菜单协议、像素字节／透明度、更新信号、令牌隔离／过期／单次消费以及关闭后排队动作。真实 main 长消息三宽度及原生软件截图已检查。
 - Weston 无 seat 的 GDK 警告仍保留；真实 GNOME／KDE 面板及其点击策略、有效 compositor 激活令牌、真实 GPU、分数／跨屏 DPI、IME、Windows／音频设备与生产账户没有新增验收。字体自然行高／长 URL、完全退出后推送及其他路线图项仍未完成，不宣称全面 1:1。
+
+
+### 第 49 轮最终构建
+
+产品提交 `d38418f`。两版 Linux 包 build.json 均记录该提交且 dirty=false，所有发布 SHA256 已重算核验。两版普通全量在最后的折叠标题修正后完整重跑通过；另补两版折叠／焦点专项竞态各 6 pass，既有托盘专项各 26 pass 保留原范围。最终两版 vet 与 Windows 主程序交叉构建通过。
+
+两版 deb／AppImage 均通过离线截图、普通真实窗口和 320×320 系统登录标记入口、WM_CLASS／WM_NORMAL_HINTS／原生关闭、解包与免 FUSE 运行验证，退出码 0。lite 源码 ZIP 在无 Git 元数据、无官方 media.zip 的全新临时目录独立构建并渲染 320×320 通过。embed／lite 的 X11 与 200% Wayland portal 会话通过，embed 另覆盖无 Watcher／有 Watcher 无面板与 200% X11 窄窗。
+
+| 最终产物 | embed | lite |
+| --- | ---: | ---: |
+| Linux 主程序 | 89,313,543 B | 30,335,239 B |
+| Windows 主程序 | 96,791,552 B | 37,802,496 B |
+| deb | 128,311,848 B | 12,218,830 B |
+| AppImage | 131,754,488 B | 15,444,472 B |
+
+产物在 build／dist；`build/SHA256SUMS-round49.txt`、`dist/SHA256SUMS-linux{,-lite}.txt` 为校验和，`.qa/round49/build-results.json` 记录来源、体积与哈希。收尾再次 fetch 网页 main，仍为干净 `21b13ec`。没有发布 GitHub Release，也没有把交叉构建／隔离桌面夹具写成 Windows／GNOME／KDE 实机验收。
