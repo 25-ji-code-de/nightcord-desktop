@@ -122,7 +122,7 @@ Section: net
 Priority: optional
 Architecture: amd64
 Maintainer: 25-ji-code-de <nightcord@users.noreply.github.com>
-Depends: libgtk-3-0 | libgtk-3-0t64, libgl1, libegl1, libopus0, libsecret-1-0
+Depends: libgtk-3-0 | libgtk-3-0t64, libgl1, libegl1, libopus0, libpulse0, libsecret-1-0
 Recommends: gnome-keyring | kwallet6 | kwalletmanager, fonts-noto-cjk, fonts-noto-color-emoji, xdg-desktop-portal
 Conflicts: {other}
 Replaces: {other}

@@ -17,10 +17,10 @@ nightcord-desktop -background
 
 lite 包名是 `nightcord-desktop-lite_0.1.0_amd64.deb`。两版安装同一个 `nightcord-desktop` 命令与 desktop ID，互斥安装并复用配置。默认 embed 包内置全部既有官方资源；lite 不包含官方图片包。
 
-AppImage 依赖宿主 GTK 3、GL/EGL、Opus 和 libsecret。它没有打包 glibc、显卡驱动、字体或浏览器，不是任意 Linux 发行版的零依赖静态程序。Ubuntu 可先安装：
+AppImage 依赖宿主 GTK 3、GL/EGL、Opus、libpulse 和 libsecret。它没有打包 glibc、显卡驱动、字体或浏览器，不是任意 Linux 发行版的零依赖静态程序。Ubuntu 可先安装：
 
 ```sh
-sudo apt install libgtk-3-0t64 libgl1 libegl1 libopus0 libsecret-1-0 gnome-keyring fonts-noto-cjk fonts-noto-color-emoji
+sudo apt install libgtk-3-0t64 libgl1 libegl1 libopus0 libpulse0 libsecret-1-0 gnome-keyring fonts-noto-cjk fonts-noto-color-emoji
 chmod +x dist/nightcord-desktop-0.1.0-x86_64.AppImage
 ./dist/nightcord-desktop-0.1.0-x86_64.AppImage
 # FUSE 不可用的容器／系统
@@ -44,6 +44,12 @@ chmod +x dist/nightcord-desktop-0.1.0-x86_64.AppImage
 - “应用与推送通知”设置提供登录自启与可选 `Ctrl+Shift+Space` 全局唤回。自启由 XDG autostart 管理；系统启动时尝试进托盘，无宿主则显示窗口。用户主动开启后才注册快捷键，退出时注销。X11 使用系统快捷键，Wayland 使用 GlobalShortcuts portal；拒绝／未分配会显示状态，系统更换绑定后显示实际按键；拒绝或未绑定时可直接“重试快捷键授权”，旧授权与按键回调在关闭／重试后失效。
 - 桌面通知经 Freedesktop D-Bus 发送，附启动器身份、64px 图标和中文打开操作，禁止系统额外发声，避免与应用声音偏好冲突。支持服务提供的 Wayland 激活令牌，在 UI 线程同步恢复窗口；服务重启、通知关闭和取消后旧事件不再导航，旧 ID 不用于新服务。内容继续匿名脱敏；关闭、换账号和权限撤销时取消。仅运行并连接时收消息，完全退出后无远程推送。
 - Linux OAuth 凭据以 AES-256-GCM 密文保存在配置旁；随机密钥保存在 Secret Service 的 `net.de5.nightcord.desktop / oauth-file-key-v1`。支持 GNOME Keyring／兼容 Secret Service 的 KWallet 等；缺失或锁定时不退回明文。加密、改密与刷新采用文件锁防止多进程覆盖。
+
+## 原生语音
+
+语音采集／播放已通过系统 libpulse 接入，支持运行中的 PulseAudio 或 PipeWire-Pulse 服务；不会自动启动服务。设备页可选择／刷新真实麦克风，更换后需手动重新开启。指定设备消失时停止并报错，退出／静音取消采集；总音量、成员音量和后台通话保留。deb 依赖 `libpulse0`，AppImage 从宿主加载；无需安装浏览器或外部录音命令。
+
+本机通过隔离 PulseAudio 与生成 PCM 验证真实输入／输出接口、音量和取消；实体硬件、PipeWire、回声消除与降噪仍有待验证或实现，详见 [语音说明](voice.md)。测试工具 `pulseaudio`、`pulseaudio-utils` 仅用于开发／CI，用户已有兼容服务时不必切换系统音频后端。
 
 ## X11、Wayland、字体与 DPI
 

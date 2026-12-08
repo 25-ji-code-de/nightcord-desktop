@@ -1,4 +1,10 @@
-# 线上 main 对照核查 · 第 55 轮
+# 线上 main 对照核查 · 第 56 轮
+
+## 第 56 轮：Linux 原生语音设备
+
+重新 fetch 并快进核对桌面 `1783ae1` 与线上网页 `main@21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，独立参考 HEAD／FETCH_HEAD 一致且干净。按实际 `voice-manager.js`／`voice-ui.js` 的设备选择与手动重开行为，Linux 通过系统 libpulse 接入真实采集／播放／输入列表，复用现有原生设备页、150ms 淡入、成员和总音量、Pion／Opus 与接收恢复。
+
+指定设备移除不自动切换麦克风，服务失败或等待打开时支持取消，列表刷新不采集。实际 main 四宽度 UI 与原生控件／焦点／动效继续核对；libpulse 独立服务使用生成 PCM 验证音频接口与生命周期。网页启用的回声消除、降噪和自动增益仍未实现；Linux 实体设备、PipeWire、Windows 实机、平台字体与既有 UI 差距继续保留。默认 embed 与 lite 共用实现，未新增产品 WebView／HTML／JS，官方资源原字节保留。最终验证见 PROGRESS 第 56 轮。
 
 ## 第 55 轮：原生语音单包前向纠错
 

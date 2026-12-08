@@ -65,3 +65,5 @@ Linux AppImage 使用 AppImage/type2-runtime 20251108，MIT 及其静态依赖�
 ## Go Bold（托盘角标）
 
 托盘未读数字使用 `golang.org/x/image/font/gofont/gobold` 的内置 Go Bold 字体，以原生矢量字体栅格化高 DPI 角标。Copyright (c) 2016 Bigelow & Holmes Inc.，BSD 三条款，完整许可见 `licenses/GO-FONTS-LICENSE.txt`。不替换聊天正文的系统字体。
+
+- Linux 原生语音通过 purego 调用宿主 PulseAudio 客户端库 `libpulse.so.0`（LGPL-2.1-or-later）；不复制或静态链接该库。接口依据 [PulseAudio 官方文档](https://www.freedesktop.org/software/pulseaudio/doxygen/)，源代码见 [freedesktop.org/pulseaudio](https://gitlab.freedesktop.org/pulseaudio/pulseaudio)。测试使用自生成 PCM 与隔离服务，不分发录音。

@@ -1,6 +1,10 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 第 55 轮（已验证）
+## 当前状态 · 第 56 轮（实现完成，验证中）
+
+已 fetch 并快进核对桌面 main `1783ae1` 与网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，网页独立参考干净。Linux 原生 libpulse 采集／播放、真实输入选择及取消清理已接入，默认 embed／lite 共用实现；验证与产物记录见文末。
+
+## 前轮状态 · 第 55 轮（已验证）
 
 已 fetch 并核对桌面 main `6212b08` 和网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，网页独立参考干净。接收端新增单包 Opus FEC、变长缺口与损坏数据回退；默认 embed／lite 共用原生实现。功能提交 `48a2aa5` 已推送，两版全量、专项竞态、构建和包验证通过；最终结果见文末。
 
@@ -2178,3 +2182,20 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 产物在 build／dist，SHA256 在 `build/SHA256SUMS-round55.txt` 与 `dist/SHA256SUMS-linux{,-lite}.txt`；`.qa/round55/verified-results.json` 和 `build-results.json` 保存完整退出码、测试终态、构建来源与哈希。收尾再次 fetch 网页，HEAD／FETCH_HEAD 均为干净 `21b13ec`。此后仅更新验证文档；没有发布 GitHub Release，也未生成含 Opus DLL 的完整 Windows 便携 ZIP。Windows 实体音频／生产网络听感、Linux 音频设备及既有 UI 差距继续保留。
 
 功能提交 `48a2aa5` 已成功推送 GitHub main（`6212b08..48a2aa5 main -> main`），最终验证文档随后单独提交。
+
+
+## 第 56 轮 · 2026-12-08 · Linux 原生语音设备
+
+### 来源与实现
+
+- 重新 fetch 两个 main，桌面从同步的 `1783ae1` 继续；网页独立参考 HEAD／FETCH_HEAD 同为干净 `21b13ec`，没有引入 dev。
+- 按实际 `voice-manager.js`／`voice-ui.js` 设备选择与重新启用行为，接入 Linux 原生 libpulse：异步枚举真实输入、默认／指定采集与播放，过滤 monitor，source 名称作为设备身份；切换先静音，明确重开才采集。使用共用 MyGo 设备页、键盘／触控、焦点恢复与 150ms 淡入。
+- 每条流独立线程驱动非阻塞事件循环，打开／枚举有五秒时限，等待数据／握手时也能取消；错误返回后可重试。指定设备禁止服务自动移到其他输入，移除／服务中断／消费者失败后释放原生资源。
+- 采集按 48kHz 单声道组装 20ms PCM，播放使用双声道与有界缓冲，保留成员／总音量及饱和处理；复用 Pion／Opus、接收抖动缓冲、FEC／PLC 和后台通话。没有新增产品 WebView／HTML／JS，官方媒体包原字节保留。
+- deb 增加 libpulse0 依赖，AppImage 使用宿主库；Linux CI 安装独立音频服务测试工具并执行语音专项竞态。接口来源和平台边界见 docs/voice.md。
+
+### 验证范围
+
+真实独立 PulseAudio 使用临时 Unix socket、null sink／remap source 与生成 PCM，验证枚举、默认／指定输入、0／50／100／200% 音量及饱和、设备移除、空闲／未完成握手取消、服务断连、消费者错误及资源释放。首轮夹具误将 remap 模块自身的 source-output 当作泄漏，已改为与启动时基线比较；原始失败日志保留，不计为通过。
+
+实际 main 四宽度语音页已复核，原生共用 UI／焦点／动效回归与截图继续执行。未使用宿主麦克风或扬声器，不将虚拟设备的 PCM 往返当作听感验收。Linux／Windows 实体设备、PipeWire 实机、生产通话、回声消除／降噪／自动增益、时钟漂移及既有视觉差距仍未完成。

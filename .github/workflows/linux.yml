@@ -26,14 +26,14 @@ jobs:
       - name: Install native runtime and packaging tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-0t64 libgl1 libegl1 libopus0 libsecret-1-0 gnome-keyring fonts-noto-cjk fonts-noto-color-emoji xvfb xauth xdotool x11-utils weston dbus-x11 python3-dbus python3-gi desktop-file-utils squashfs-tools
+          sudo apt-get install -y libgtk-3-0t64 libgl1 libegl1 libopus0 libpulse0 pulseaudio pulseaudio-utils libsecret-1-0 gnome-keyring fonts-noto-cjk fonts-noto-color-emoji xvfb xauth xdotool x11-utils weston dbus-x11 python3-dbus python3-gi desktop-file-utils squashfs-tools
       - name: Vet and test
         run: |
           args=()
           if [ '${{ matrix.variant }}' = lite ]; then args+=('-tags=lite'); fi
           go vet "${args[@]}" ./...
           go test "${args[@]}" ./... -count=1 -timeout=35m
-          go test "${args[@]}" -race ./internal/desktop -run 'TestThumbnail|TestDesktopIntegration|TestLinuxLauncher|TestLinuxTray|TestLinuxNotice|TestLinuxCredential|TestBackground|TestSystemNot' -count=1 -timeout=10m
+          go test "${args[@]}" -race ./internal/desktop -run 'TestLinuxVoice|TestVoice|TestOpus|TestThumbnail|TestDesktopIntegration|TestLinuxLauncher|TestLinuxTray|TestLinuxNotice|TestLinuxCredential|TestBackground|TestSystemNot' -count=1 -timeout=10m
           go test "${args[@]}" -c -o /tmp/nightcord-linux.test ./internal/desktop
           scripts/probe-linux.sh /tmp/nightcord-linux.test x11
           NIGHTCORD_PROBE_WIDTH=320 GDK_SCALE=2 scripts/probe-linux.sh /tmp/nightcord-linux.test x11

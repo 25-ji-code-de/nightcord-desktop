@@ -26,6 +26,17 @@ go test ./internal/desktop -run '^$' -bench '^BenchmarkFoldLongHistory$' -bencht
 
 两种构建运行相同测试，轻量版加 `-tags=lite`；可用 `-race` 验证既有折叠焦点、历史补页和长度校验路径。性能样本只说明本机夹具，缓存有明确数据预算，不能外推所有历史规模或平台帧率。第 51 轮的完整命令、退出码与样本结果在 PROGRESS。
 
+## Linux 语音设备（第 56 轮）
+
+```sh
+# 开发／CI 测试工具；应用本身不执行这些命令。
+sudo apt install libpulse0 pulseaudio pulseaudio-utils
+go test ./internal/desktop -run 'TestLinuxVoice|TestVoice|TestOpus' -count=1
+go test -race ./internal/desktop -run 'TestLinuxVoice|TestVoice|TestOpus|TestBackground|TestSystemNot' -count=1
+```
+
+lite 添加 `-tags=lite`。`TestLinuxVoice*` 创建私有服务、临时 Unix socket 与 null sink／remap source，生成 PCM 验证真实库输入／输出、四档增益与饱和、设备移除、空闲／握手中取消、服务器断开和资源释放。缺少 PulseAudio 工具时明确跳过，CI 安装工具执行；不录制或播放宿主设备。UI 按既有 `capture-voice.mjs`／`TestVoiceInput*` 验证 main 四宽度与原生焦点／动效，物理设备与 PipeWire 验收另计。
+
 ## 语音 FEC（第 55 轮）
 
 ```sh
