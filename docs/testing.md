@@ -584,3 +584,6 @@ lite 在 Go 命令增加 `-tags=lite`。网页脚本执行固定 main 实际入�
 ## 第 47 轮：Linux 恢复与分发
 
 `TestLinuxTrayWatcherRequiresLiveHost` 启动独立 dbus-daemon，检查真实 owner／属性读取、面板消失／恢复、无 Watcher、错误类型与查询失败。`TestDesktopIntegrationShortcut*` 验证同步授权答复、重试失败保留偏好，以及关闭／重试／退出后的过期回调。专项竞态包括后台、系统通知与凭据；不作为完整全量竞态。图形探针和包真实窗口入口见 [Linux 指南](linux.md)，最终矩阵及未覆盖边界见 PROGRESS 第 47 轮。
+
+
+第 48 轮 Linux 通知新增 `TestLinuxNotice*` 私有 D-Bus 回归，纳入 Linux CI 专项竞态。`probe-linux-session.py` 通过 com.canonical.dbusmenu.Event 真正激活菜单，验证通知 desktop-entry、图片、静音、关闭和窗口恢复；`smoke-linux-package.py --desktop` 同时运行普通与登录标记入口。日志、截图和最终退出码汇总在 `.qa/round48/`，测试服务令牌不等于真实桌面授权。两版普通全量各 1,532 pass／11 skip，专项竞态各 53 pass，均零失败；本轮未运行完整全量竞态。

@@ -1,6 +1,6 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 2026-12-09 · 第 48 轮（Linux 通知激活与入口验证）
+## 当前状态 · 2026-12-09 · 第 48 轮（Linux 通知激活与入口验证，已完成验证）
 
 已重新 fetch 两个 main：网页独立参考 HEAD／FETCH_HEAD 仍为干净的 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，桌面从同步的 `1415a4c` 继续。新增 Linux 原生通知适配，补齐 Wayland 激活令牌、应用身份、服务重启隔离及取消清理；托盘恢复改用真实 D-Bus 菜单事件验证。最终构建、提交与推送见文末。日期按 Asia/Shanghai，工具日志 UTC 仍为 12-08。
 
@@ -1813,3 +1813,19 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 - Xvfb／Weston 是真实 GTK 窗口，通知服务器、托盘面板、portal 是隔离夹具。令牌接收、传递及窗口显示已验证，夹具没有有效 compositor token，不能证明真实 GNOME／KDE 前台焦点授权。无输入 seat 和退出时 scale-factor 警告仍保留。真实 GPU、分数／跨屏 DPI、IME、音频、生产账号及完全退出后的推送未新增验收。
 
 日志与截图在 `.qa/round48/`；最终 Linux 包和推送记录在下方收尾补充。
+
+
+### 第 48 轮最终构建与验证
+
+产品提交 `edea16d`。两版 Linux 安装包的 build.json 均记录此提交且 dirty=false；实际窗口／WM_CLASS／关闭、普通启动／系统登录标记、离线截图、AppImage 解包与免 FUSE 运行均退出 0。两版 Linux 探针通过 X11 和 200% Wayland portal 场景；embed 另覆盖 100% Wayland、200% X11、无 Watcher 与只有 Watcher。GTK 缩放尺寸断言通过，真实托盘恢复记录包含 menu-click，通知记录包含 closed。
+
+两版 Windows 主程序交叉构建通过。lite 源码 ZIP 在全新临时目录、没有 Git 元数据／官方 media.zip 的情况下独立构建并渲染截图通过。没有运行 Windows 实机、Windows 完整便携包或远程 CI，不将本地通过写成这些验收通过。
+
+| 最终产物 | embed | lite |
+| --- | ---: | ---: |
+| Linux 主程序 | 85,479,687 B | 26,497,287 B |
+| Windows 主程序 | 96,787,456 B | 37,803,008 B |
+| deb | 127,282,420 B | 11,149,010 B |
+| AppImage | 130,411,000 B | 14,096,888 B |
+
+产物在 build／dist，校验和为 `build/SHA256SUMS-round48.txt`、`dist/SHA256SUMS-linux{,-lite}.txt`。`.qa/round48/verified-results.json` 汇总完整退出的四批测试，`build-results.json` 记录包内元数据、字节与哈希。测试启动时 HEAD 为 `1415a4c` 加本轮改动，产品代码随后原样提交为 `edea16d`；全量后仅增强探针及文档，专项竞态与真实会话使用最终源码。官方资源字节未改，收尾远端网页 main 仍为 `21b13ec`。
