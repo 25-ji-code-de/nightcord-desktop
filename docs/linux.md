@@ -34,7 +34,7 @@ chmod +x dist/nightcord-desktop-0.1.0-x86_64.AppImage
 - 托盘永久导出“显示主窗口／暂停通知一小时或恢复／退出”。支持 Activate 的宿主可直接显隐，旧 AppIndicator 或 GNOME 的单击行为由面板决定，常驻菜单始终有恢复入口。原生托盘提供 64px 重采样图标与 Go Bold 矢量未读角标，供 200% 面板显示；保留在线／离线／免打扰颜色。
 - 默认关闭窗口即退出。开启后台选项后，只有 `org.kde.StatusNotifierWatcher` 的 `IsStatusNotifierHostRegistered` 为 true 才隐藏；没有托盘扩展的 GNOME 保留安全退出行为。宿主消失后约两秒恢复窗口；Watcher 仍在但面板退出同样会恢复，重连后可再次隐藏。旧 XEmbed-only 面板尚未接入可见性检测，因此采取保守不隐藏策略。
 - “应用与推送通知”设置提供登录自启与可选 `Ctrl+Shift+Space` 全局唤回。自启由 XDG autostart 管理；系统启动时尝试进托盘，无宿主则显示窗口。用户主动开启后才注册快捷键，退出时注销。X11 使用系统快捷键，Wayland 使用 GlobalShortcuts portal；拒绝／未分配会显示状态，系统更换绑定后显示实际按键；拒绝或未绑定时可直接“重试快捷键授权”，旧授权与按键回调在关闭／重试后失效。
-- 桌面通知经 Freedesktop D-Bus 发送，附应用图标和打开操作，禁止系统额外发声，避免与应用声音偏好冲突。内容继续匿名脱敏；关闭、换账号和权限撤销时取消。仅运行并连接时收消息，完全退出后无远程推送。
+- 桌面通知经 Freedesktop D-Bus 发送，附启动器身份、64px 图标和中文打开操作，禁止系统额外发声，避免与应用声音偏好冲突。支持服务提供的 Wayland 激活令牌，在 UI 线程同步恢复窗口；服务重启、通知关闭和取消后旧事件不再导航，旧 ID 不用于新服务。内容继续匿名脱敏；关闭、换账号和权限撤销时取消。仅运行并连接时收消息，完全退出后无远程推送。
 - Linux OAuth 凭据以 AES-256-GCM 密文保存在配置旁；随机密钥保存在 Secret Service 的 `net.de5.nightcord.desktop / oauth-file-key-v1`。支持 GNOME Keyring／兼容 Secret Service 的 KWallet 等；缺失或锁定时不退回明文。加密、改密与刷新采用文件锁防止多进程覆盖。
 
 ## X11、Wayland、字体与 DPI
@@ -83,3 +83,10 @@ python3 scripts/smoke-linux-package.py --lite --desktop
 `--desktop` 另需 `xvfb`、`xauth`、`xdotool`、`x11-utils` 与 `dbus-run-session`，实际启动两种包的离线演示窗口，核对窗口身份并点击原生关闭按钮。源码 ZIP 可解压后执行相同 package-linux.py；缺少 Git 元数据时 build.json 的 source／dirty 为 null，不把未知来源标成干净提交。Linux 包不再推荐安装 WebKit，外链与默认 OAuth 继续使用系统浏览器。
 
 协议依据：[StatusNotifierWatcher 属性](https://wiki.freedesktop.org/Specifications/StatusNotifierItem/StatusNotifierWatcher/)、[GlobalShortcuts 请求与绑定回调](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.GlobalShortcuts.html)。
+
+
+## 第 48 轮追加验证
+
+通知按 [Freedesktop 通知协议](https://specifications.freedesktop.org/notification/latest/protocol.html) 的 ActivationToken／ActionInvoked 顺序处理；desktop-entry 和 RGBA 图片遵循[标准 hints](https://specifications.freedesktop.org/notification/latest/hints.html)。私有总线回归覆盖重复操作、伪造来源、错误 ID、取消时排队激活、服务重启与 ID 复用、已关闭通知和缺少服务。系统通知仍使用 main 的匿名文案，用户的通知与声音偏好继续生效。
+
+原生会话探针通过真实 D-Bus 菜单事件恢复托盘窗口，接收带令牌通知后恢复隐藏窗口；令牌是测试数据，实际 GNOME／KDE 的前台激活授权仍需实机。包 smoke 的 `--desktop` 现在同时测试普通启动和系统登录标记入口，验证没有托盘时窗口可见且关闭能退出。详细最终结果见 PROGRESS 第 48 轮。

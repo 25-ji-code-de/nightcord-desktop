@@ -63,17 +63,32 @@ func linuxDesktopProbe() error {
 					if !a.interceptWindowClose() || w.IsVisible() {
 						failure = fmt.Errorf("tray did not hide window")
 					}
-					items := a.backgroundMenu().Items()
-					items[0].Click(items[0], w)
-					if !w.IsVisible() {
-						failure = fmt.Errorf("menu did not restore window")
-					}
+
 				} else if a.interceptWindowClose() {
 					failure = fmt.Errorf("window stranded without tray host")
 				}
 			})
 			if failure != nil {
 				return
+			}
+			if os.Getenv("NIGHTCORD_PROBE_PANEL") == "1" {
+				conn, err := dbus.ConnectSessionBus()
+				if err != nil {
+					failure = err
+					return
+				}
+				ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+				err = conn.Object("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher").CallWithContext(ctx, "net.de5.nightcord.Probe.RestoreWindow", 0).Err
+				cancel()
+				conn.Close()
+				if err != nil {
+					failure = err
+					return
+				}
+				if !linuxProbeWait(w.IsVisible) {
+					failure = fmt.Errorf("D-Bus tray menu did not restore window")
+					return
+				}
 			}
 			if os.Getenv("NIGHTCORD_PROBE_PORTAL") == "1" {
 				if !linuxProbeWait(func() bool { return a.background.integration.shortcutUnbound }) {
@@ -141,8 +156,13 @@ func linuxDesktopProbe() error {
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
+			mygo.RunOnMain(func() {
+				if os.Getenv("NIGHTCORD_PROBE_PANEL") == "1" {
+					a.hideToBackground()
+				}
+			})
 			clicked := make(chan struct{}, 1)
-			closeNotice, err := showSystemNotice(ctx, systemNotice{ID: "linux-probe", Title: "Nightcord probe", Body: "Fixture notification"}, func() { clicked <- struct{}{} })
+			closeNotice, err := showSystemNotice(ctx, systemNotice{ID: "linux-probe", Title: "Nightcord probe", Body: "Fixture notification"}, func() { a.focusWindow(); clicked <- struct{}{} })
 			if err != nil {
 				failure = err
 				return
@@ -152,6 +172,10 @@ func linuxDesktopProbe() error {
 			case <-clicked:
 			case <-ctx.Done():
 				failure = fmt.Errorf("notification action missing")
+				return
+			}
+			if !linuxProbeWait(w.IsVisible) {
+				failure = fmt.Errorf("notification did not restore window")
 				return
 			}
 			screenshot, err := w.CapturePage()

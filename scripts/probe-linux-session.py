@@ -25,11 +25,16 @@ class Notifications(dbus.service.Object):
     @dbus.service.method('org.freedesktop.Notifications', in_signature='susssasa{sv}i', out_signature='u')
     def Notify(self, app, replaces, icon, title, body, actions, hints, timeout):
         received.append('notification')
-        if not hints.get('suppress-sound') or 'image-data' not in hints or 'default' not in actions:
-            errors.append('Notification missing image, silent hint or open action')
+        if not hints.get('suppress-sound') or 'image-data' not in hints or 'default' not in actions or hints.get('desktop-entry') != 'nightcord-desktop':
+            errors.append('Notification missing image, launcher identity, silent hint or open action')
         GLib.timeout_add(100, self.activate)
         return 42
-    def activate(self): self.ActionInvoked(42, 'default'); return False
+    def activate(self):
+        self.ActivationToken(42, 'nightcord-fixture-token')
+        self.ActionInvoked(42, 'default')
+        return False
+    @dbus.service.signal('org.freedesktop.Notifications', signature='us')
+    def ActivationToken(self, ident, token): pass
     @dbus.service.signal('org.freedesktop.Notifications', signature='us')
     def ActionInvoked(self, ident, action): pass
     @dbus.service.method('org.freedesktop.Notifications', in_signature='u', out_signature='')
@@ -37,6 +42,16 @@ class Notifications(dbus.service.Object):
 
 class Watcher(dbus.service.Object):
     present = True
+    restore_menu = None
+    @dbus.service.method('net.de5.nightcord.Probe', in_signature='', out_signature='')
+    def RestoreWindow(self):
+        if self.restore_menu is None:
+            raise dbus.exceptions.DBusException('menu not ready')
+        proxy, item = self.restore_menu
+        proxy.Event(dbus.Int32(item), 'clicked', dbus.Int32(0, variant_level=1), dbus.UInt32(0),
+                    dbus_interface='com.canonical.dbusmenu',
+                    reply_handler=lambda: received.append('menu-click'),
+                    error_handler=lambda e: errors.append(str(e)))
     @dbus.service.method('net.de5.nightcord.Probe', in_signature='', out_signature='')
     def LoseHost(self): bus.release_name('org.kde.StatusNotifierWatcher')
     @dbus.service.method('net.de5.nightcord.Probe', in_signature='b', out_signature='')
@@ -53,7 +68,9 @@ class Watcher(dbus.service.Object):
                     labels = [str(item[1].get('label', '')) for item in layout[2]]
                     if labels != ['显示主窗口', '暂停桌面通知一小时／恢复', '退出 Nightcord']:
                         errors.append('Tray exported incorrect menu: '+repr(labels))
-                    else: received.append('menu')
+                    else:
+                        received.append('menu')
+                        self.restore_menu = (menu_proxy, int(layout[2][0][0]))
                 menu_proxy.GetLayout(dbus.Int32(0), dbus.Int32(-1), dbus.Array([], signature='s'), dbus_interface='com.canonical.dbusmenu', reply_handler=layout_ready, error_handler=lambda e: errors.append(str(e)))
             proxy.Get('org.kde.StatusNotifierItem', 'Menu', dbus_interface='org.freedesktop.DBus.Properties', reply_handler=menu_ready, error_handler=lambda e: errors.append(str(e)))
             return False
@@ -96,8 +113,9 @@ with tempfile.TemporaryDirectory(prefix='nightcord-probe-') as tmp:
     loop.run()
     code=child.wait()
     if code: errors.append('native process exit '+str(code))
-    for expected in (['notification'] if args.no_panel else ['tray','menu','notification']):
+    for expected in (['notification','closed'] if args.no_panel else ['tray','menu','notification','closed']):
         if expected not in received: errors.append('missing '+expected)
+    if not args.no_panel and not args.watcher_only and 'menu-click' not in received: errors.append('missing D-Bus menu click')
     if list(Path(tmp).glob('autostart/*.desktop')): errors.append('autostart entry leaked')
 if portal_enabled:
     for expected in ['portal-register', 'portal-denied', 'portal-bound', 'portal-rebind', 'portal-activate', 'portal-close']:

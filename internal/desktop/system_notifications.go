@@ -116,15 +116,6 @@ type systemNotifications struct {
 	closing           bool
 }
 
-func showSystemNotice(ctx context.Context, value systemNotice, clicked func()) (func(), error) {
-	n := mygo.NewNotification(mygo.NotificationOptions{ID: value.ID, Title: value.Title, Body: value.Body, Image: applicationIcon, Silent: true})
-	n.OnClick(clicked)
-	if err := n.ShowContext(ctx); err != nil {
-		n.Close()
-		return nil, err
-	}
-	return n.Close, nil
-}
 func (a *desktop) systemNoticeOwner() string {
 	if a.pass == nil || !a.pass.profile.Authenticated || !strings.HasPrefix(a.pass.profile.ID, "sekai:") {
 		return ""

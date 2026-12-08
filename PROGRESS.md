@@ -1,6 +1,10 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 2026-12-08 · 第 47 轮（Linux 宿主恢复、快捷键与打包验证，已推送）
+## 当前状态 · 2026-12-09 · 第 48 轮（Linux 通知激活与入口验证）
+
+已重新 fetch 两个 main：网页独立参考 HEAD／FETCH_HEAD 仍为干净的 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，桌面从同步的 `1415a4c` 继续。新增 Linux 原生通知适配，补齐 Wayland 激活令牌、应用身份、服务重启隔离及取消清理；托盘恢复改用真实 D-Bus 菜单事件验证。最终构建、提交与推送见文末。日期按 Asia/Shanghai，工具日志 UTC 仍为 12-08。
+
+## 前轮状态 · 2026-12-08 · 第 47 轮（Linux 宿主恢复、快捷键与打包验证，已推送）
 
 已重新 fetch 两个 main，网页独立参考 HEAD／FETCH_HEAD 仍为干净的 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，桌面从已同步的 `7a16d47` 继续。修复 Linux 托盘把 Watcher 存在误判为面板存在，补齐快捷键授权重试与过期回调隔离；托盘使用 64px 原图重采样与矢量数字。最终验证与提交／推送记录见文末。
 
@@ -1787,3 +1791,25 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 产物在 `build/` 与 `dist/`，完整哈希为 `build/SHA256SUMS-round47.txt`、`dist/SHA256SUMS-linux{,-lite}.txt`，来源与体积汇总在 `.qa/round47/build-results.json`。官方媒体离线哈希校验通过，原始 3,244 URL／3,240 图片字节保持不变；没有发布 GitHub Release。本段为产物核对后的文档收尾，不改变已验证产品代码。
 
 推送时 GitHub 另返回仓库现有依赖安全警报（65 项）；本轮未更新依赖，也未进行完整依赖安全审计，不将构建／测试通过当作安全审计结论。
+
+
+## 第 48 轮 · 2026-12-09 · Linux 通知激活与入口验证
+
+### 实现与来源
+
+- fetch 桌面与网页 main，网页保持 `21b13ec`，工作区干净，未引入 dev。按实际 `sw.js` 复核匿名私信／聊天室通知文案；重新运行真实 main 通知设置四宽度 × 四状态，共 16 组。网页和原生均已检查截图，桌面扩展区、字体自然高度与布局差距继续保留。
+- 发现 MyGo 0.10.0 的 Linux 通知通道只处理 ActionInvoked，缺少 ActivationToken 和 desktop-entry。增加 Go D-Bus 通知适配，传递 `nightcord-desktop` 启动器标识、64px RGBA 图标、静音提示与本地化打开操作。Wayland 通过 GDK 在 UI 线程将令牌用于同步恢复窗口，随后清空；X11 和不提供令牌的服务仍可打开窗口。
+- 按通知服务器唯一 owner 隔离 ID 和信号；只接受自己的 default 操作，重复／其他进程／错误 ID／未知操作不会导航。NotificationClosed、服务退出和显式取消释放连接；通知服务重启后旧关闭不会影响新服务器复用的 ID。取消同步进行有一秒上限的通知撤回，排队激活在取消后失效。交付 context 结束不撤销已经显示的通知。
+- Windows 保留既有 MyGo 通知。所有平台继续共用匿名内容、合并、限频、会话权限与后台策略，未增加产品 HTML／JS／WebView，未修改 Go 依赖或官方资源字节。
+- Linux 会话探针现在通过导出的 com.canonical.dbusmenu.Event 实际点击恢复菜单，并在隐藏后点击带令牌通知恢复。包 smoke 增加 `--mygo-opened-at-login` 实际入口：无托盘时显示窗口并可原生关闭，覆盖 deb／AppImage。
+
+### 验证与边界
+
+- 两版普通全量各 **1,532 pass／11 skip／0 fail**，1,543 个启动用例都有结束事件，退出码 0；embed 包耗时 77.346s、lite 76.013s。本轮新增通知的真实私有 D-Bus 回归，不依赖生产服务。全量后只增强实际会话探针及文档，没有改变被测产品代码。
+- 两版通知／桌面集成／后台／凭据专项竞态各 **53 pass／0 skip／0 fail**，embed 4.700s、lite 4.633s，退出码 0，无竞态报告。不是完整全量竞态。
+- 两版 vet、模块校验、553 文件源码检查、包布局测试与官方媒体离线哈希校验通过。官方资源仍为 3,244 URL／3,240 原图，57,667,796 原图字节／58,315,755 ZIP 字节。
+- 首次浏览器捕获缺 Playwright 自带 Chromium，改用已安装的 `/usr/bin/chromium` 后通过；首次真实托盘菜单事件的测试参数没有编码为 variant，被 D-Bus 拒绝，修正为 `(isvu)` 后 X11／Wayland 均通过。失败日志保留，不计通过。
+- 已查看 200% Wayland 1520×1080 截图和通知设置网页／原生对照；GTK 仍跟随系统字体与缩放，没有更改用户文字或裁剪行框。字体后备、长 URL 断行差距继续见 docs/font-metrics.md。
+- Xvfb／Weston 是真实 GTK 窗口，通知服务器、托盘面板、portal 是隔离夹具。令牌接收、传递及窗口显示已验证，夹具没有有效 compositor token，不能证明真实 GNOME／KDE 前台焦点授权。无输入 seat 和退出时 scale-factor 警告仍保留。真实 GPU、分数／跨屏 DPI、IME、音频、生产账号及完全退出后的推送未新增验收。
+
+日志与截图在 `.qa/round48/`；最终 Linux 包和推送记录在下方收尾补充。

@@ -16,13 +16,16 @@ p.add_argument('--lite',action='store_true')
 p.add_argument('--version',default='0.1.0')
 p.add_argument('--desktop', action='store_true', help='also launch real package windows under Xvfb')
 p.add_argument('--window-child', type=Path, help=argparse.SUPPRESS)
+p.add_argument('--login-child', action='store_true', help=argparse.SUPPRESS)
 a=p.parse_args()
 if a.window_child:
     # This child runs in its own X server, D-Bus, configuration and cache.
     with tempfile.TemporaryDirectory(prefix='nightcord-window-') as directory:
         env = dict(os.environ, GDK_BACKEND='x11', XDG_CONFIG_HOME=directory+'/config',
                    XDG_CACHE_HOME=directory+'/cache', XDG_DATA_HOME=directory+'/data')
-        child = subprocess.Popen([str(a.window_child), '-demo', '-width', '760', '-height', '540'],
+        command = [str(a.window_child), '-demo', '-width', '760', '-height', '540']
+        if a.login_child: command.append('--mygo-opened-at-login')
+        child = subprocess.Popen(command,
                                  env=env, start_new_session=True)
         try:
             deadline = time.monotonic() + 20
@@ -38,7 +41,7 @@ if a.window_child:
                     # The native close button, with no WM required in Xvfb.
                     subprocess.run(['xdotool', 'mousemove', '--window', window, '738', '20', 'click', '1'], check=True)
                     if child.wait(timeout=10) != 0: raise SystemExit('package close failed')
-                    print('PASS: real package window, WM_CLASS and native close button')
+                    print('PASS: real package window, WM_CLASS and native close button; login=', a.login_child)
                     break
                 time.sleep(0.1)
             else: raise SystemExit('package did not show a window')
@@ -62,8 +65,9 @@ with tempfile.TemporaryDirectory(prefix='nightcord-package-') as tmp:
     run(str(binary),'-snapshot',str(tmp/'deb.png'),env=env,timeout=60)
     def desktop(executable):
         if a.desktop:
-            run('xvfb-run', '-a', 'dbus-run-session', '--', sys.executable, str(Path(__file__).resolve()),
-                '--window-child', str(executable), timeout=45)
+            for login in [False, True]:
+                run('xvfb-run', '-a', 'dbus-run-session', '--', sys.executable, str(Path(__file__).resolve()),
+                    '--window-child', str(executable), *(['--login-child'] if login else []), timeout=45)
     desktop(binary)
     if appimage.exists():
         run(str(appimage),'--appimage-extract',cwd=tmp,stdout=subprocess.DEVNULL,timeout=60)
