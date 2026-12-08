@@ -1,6 +1,6 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 2026-12-08 · 第 47 轮（Linux 宿主恢复、快捷键与打包验证）
+## 当前状态 · 2026-12-08 · 第 47 轮（Linux 宿主恢复、快捷键与打包验证，已推送）
 
 已重新 fetch 两个 main，网页独立参考 HEAD／FETCH_HEAD 仍为干净的 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，桌面从已同步的 `7a16d47` 继续。修复 Linux 托盘把 Watcher 存在误判为面板存在，补齐快捷键授权重试与过期回调隔离；托盘使用 64px 原图重采样与矢量数字。最终验证与提交／推送记录见文末。
 
@@ -1771,3 +1771,19 @@ Weston headless 无输入 seat 的 GDK 警告和退出时 GTK scale-factor 警�
 两版 vet、模块校验、550 文件源码检查和既有包布局测试通过。两版 Linux deb／AppImage 及 Windows 主程序构建通过；包入口的离线截图、实际 X11 窗口、WM_CLASS 和原生关闭按钮通过。lite 源码 ZIP 在全新无 Git／无官方图片 ZIP 目录重新构建 deb 并启动窗口通过，build.json 维持 source／dirty=null。
 
 最终截图复查发现只设置 GDK_SCALE 的 Wayland 重显窗口仍可使用 compositor 的 100% 输出，先前没有尺寸断言的探针不能算 200% 通过。已同步设置 Weston 输出缩放并加入 PNG 物理尺寸断言，重新运行后 200% Wayland 正确为 1520×1080，100% 为 760×540；X11 同样断言。此修正只涉及测试工具，不改变产品字体／缩放策略。高 DPI 托盘的 0／1／9／99／99+ 和三种状态预览已检查；字体行框与复杂文字差距保留。
+
+
+### 第 47 轮收尾（已推送）
+
+功能提交 `e81a667` 与 DPI 验证修正 `a4b7818` 已成功推送，`ls-remote` 核实 GitHub main 为 `a4b78186e8e9ee57da9d79a3c842ac84559217cf`。最终两版 Linux 包以该干净提交重建，包内 build.json 的 source／dirty=false、Go Bold 许可和发布校验和均核对通过。最终包的实际窗口／关闭、离线截图和 AppImage 免 FUSE 入口均退出 0；Windows 两版主程序交叉构建通过。网页收尾 `ls-remote` 仍为 `21b13ec`。
+
+| 最终产物 | embed | lite |
+| --- | ---: | ---: |
+| Linux 主程序 | 85,467,399 B | 26,489,095 B |
+| Windows 主程序 | 96,790,016 B | 37,803,008 B |
+| deb | 127,272,622 B | 11,138,934 B |
+| AppImage | 130,390,520 B | 14,080,504 B |
+
+产物在 `build/` 与 `dist/`，完整哈希为 `build/SHA256SUMS-round47.txt`、`dist/SHA256SUMS-linux{,-lite}.txt`，来源与体积汇总在 `.qa/round47/build-results.json`。官方媒体离线哈希校验通过，原始 3,244 URL／3,240 图片字节保持不变；没有发布 GitHub Release。本段为产物核对后的文档收尾，不改变已验证产品代码。
+
+推送时 GitHub 另返回仓库现有依赖安全警报（65 项）；本轮未更新依赖，也未进行完整依赖安全审计，不将构建／测试通过当作安全审计结论。
