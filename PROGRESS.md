@@ -1,8 +1,8 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 第 61 轮（实现完成，验证中）
+## 当前状态 · 第 61 轮（已验证并推送）
 
-已 fetch 并对齐桌面 main `582563a` 与网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，独立参考干净。本轮补齐上传附件的 256 字符描述预算、图片名称与音乐标题／时长；默认 embed／lite 共用原生实现。最终验证、构建及推送结果见文末。
+已 fetch 并对齐桌面 main `582563a` 与网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，独立参考干净。本轮补齐上传附件的 256 字符描述预算、图片名称与音乐标题／时长；默认 embed／lite 共用原生实现。产品提交 `407221f` 已推送，两版全量、专项竞态、构建与实际包入口验证通过，结果见文末。
 
 ## 前轮状态 · 第 60 轮（已验证并推送）
 
@@ -2464,3 +2464,35 @@ Windows 此次使用 `-trimpath -ldflags='-s -w'`，体积不能直接与前轮�
 新增 45 组直接执行干净 main 的消息生成器和编码器的离线参考，覆盖长中文／emoji、描述优先级、完整转义、名称回退、服务端尺寸／大小与舍入。音乐数值参考模拟 metadata 事件；另外在 Chromium 中用真实本地一秒 WAV 执行完整消息生成，再通过实际 main 渲染 320／760px 音乐卡。原生测试验证真实 WAV／MP3 时长、损坏／超限／取消、TLS 上传原字节、插入／复制及两宽度音乐卡。
 
 保留一个明确差异：字面 `+` 继续编码为 `%2B`，避免两端解析器将文件名中的加号显示为空格；main 的编码器保留加号，此错误不复制。时长仅支持现有 WAV／MP3，MP3 编码延迟／尾部填充及更多格式与浏览器可能不同；元数据检查不能中断内核中已阻塞的本地文件读取。字体、待机条、阴影与网页仍有差异，不宣称全面 1:1。网页占位符／并发上传、分片／大文件和平台实机继续见路线图。
+
+
+### 第 61 轮最终验证与产物
+
+产品源码为干净提交 `407221f`；最终测试矩阵使用该版本源码，每个启动用例均有终态，命令退出码均为 0，无数据竞态。
+
+| 验证 | embed | lite |
+| --- | --- | --- |
+| 普通全量 | 1,964 pass／11 skip／0 fail，169.956s | 1,964 pass／11 skip／0 fail，162.878s |
+| 附件／上传／后台／通知专项竞态 | 99 pass／0 skip／0 fail，42.194s | 99 pass／0 skip／0 fail，43.312s |
+| Linux／Windows go vet、Windows 主程序／测试程序交叉构建 | 通过 | 通过 |
+| Linux deb／AppImage 构建及实际入口 smoke | 通过 | 通过 |
+
+普通全量命令为 `go test [-tags=lite] -json ./... -count=1 -timeout=35m`；专项竞态为 `go test [-tags=lite] -race -json ./internal/desktop -run 'TestUpload|TestAttachment|TestBackground|TestSystemNot' -count=1 -timeout=5m`。未运行完整全量竞态。11 项跳过沿用可选后端／诊断条件；并行构建／测试的耗时不用于版本性能比较。
+
+首轮全量只因新增卡片测试把 MyGo 的 Label 当作可直接查找的文字失败；改为检查实际控件标签，配合截图人工确认 `0:00 / 0:01`，修正后两版全量完整重跑通过。此前已修正图片新增名称后的旧断言和空名称回退测试；失败尝试不计通过，首轮全量在 `.qa/round61/before-label-fix/`。
+
+45 组真实 main oracle 再生逐字节一致；浏览器实际读取本地 WAV 生成相同 token，320／760px 两张原生音乐卡截图与 lite 逐字节相同。人工查看 320px 两端对照，标题／时长正确，仍有字体、待机条和阴影差异。模块、593 文件源码集合、包布局和 3,244 URL／3,240 官方原图校验通过，官方 media.zip 与起始提交逐字节相同。
+
+两版 Linux 包 build.json 和四个主程序 VCS 信息均对应 `407221f`、dirty=false；源码 ZIP 中本轮全部修改文件与提交逐字节一致。实际普通／320×320 登录窗口、WM_CLASS／最小尺寸／关闭、AppImage 免 FUSE 入口和特殊字符路径菜单安装／移除通过；lite 源码在无 Git、无官方 media.zip 的临时目录独立构建和原生渲染通过。
+
+| 产物 | embed | lite |
+| --- | ---: | ---: |
+| Linux 主程序 | 89,600,263 B | 30,626,055 B |
+| Windows 主程序 | 86,637,568 B | 27,659,264 B |
+| deb | 128,556,806 B | 12,462,958 B |
+| AppImage | 132,037,112 B | 15,727,096 B |
+| 源码 ZIP | 60,292,237 B | 2,240,101 B |
+
+构建使用 Go 1.27.4／amd64／CGO_ENABLED=0，主程序带 `-trimpath -ldflags='-s -w'`；Linux 包另外写入既有应用 ID／版本。产物在 build／dist；校验和为 `build/SHA256SUMS-round61.txt` 和 `dist/SHA256SUMS-linux{,-lite}.txt`，测试与来源清单为 `.qa/round61/verified-results.json`／`build-results.json`。Windows 仅交叉构建主程序，未生成含 Opus DLL 的完整便携 ZIP，未新增实体设备验收、远程 CI 或 GitHub Release。
+
+收尾再次 fetch 网页，HEAD／FETCH_HEAD 仍为干净 `21b13ec`；产品提交 `407221f` 已推送 GitHub main。本文最终验证随后独立提交推送，不改变已验证产品与产物。

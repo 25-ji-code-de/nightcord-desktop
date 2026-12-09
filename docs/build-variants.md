@@ -203,3 +203,6 @@ SHA256 在 `build/SHA256SUMS-round45.txt`，详细构建命令与源提交在 `.
 
 
 第 59 轮两版共用原生波形余辉与磁带动效，最终产品为干净 `93c286e`。Linux embed／lite 主程序 89,567,495／30,593,287 B，Windows 主程序 96,961,024／37,974,528 B；两版 deb、AppImage、对应源码 ZIP 均已构建并通过实际入口验证，lite 源码无官方图片包独立重建通过。官方原图包保持原字节。两版全量各 1,912 pass／11 skip、专项竞态各 93 pass；体积、SHA256 及失败重跑记录见 PROGRESS 第 59 轮。
+
+
+第 61 轮产品为干净 `407221f`，embed／lite 共用原生附件消息预算与 WAV／MP3 时长探测。Linux 主程序 89,600,263／30,626,055 B，Windows 主程序 86,637,568／27,659,264 B；两版 Linux deb／AppImage 和源码 ZIP 已生成并通过实际入口验证，lite 源码在无 Git／无官方媒体 ZIP 的临时目录独立重建及渲染通过。官方原图 ZIP 保持不变。两版全量各 1,964 pass／11 skip，专项竞态各 99 pass；产物来源、完整大小与验收边界见 PROGRESS 第 61 轮，校验和在 `build/SHA256SUMS-round61.txt`。
