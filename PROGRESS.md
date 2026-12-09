@@ -1,8 +1,8 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 第 60 轮（代码验证完成，待打包推送）
+## 当前状态 · 第 60 轮（已验证并推送）
 
-已 fetch 并对齐桌面 main `386e66d` 与网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，独立参考干净。接续工作区未完成的附件输入改动，补齐 MyGo 原生拖放／剪贴板与生命周期；两版共用实现。两版全量各 1,945 pass／11 skip／0 fail；最终构建与推送结果记录在文末。
+已 fetch 并对齐桌面 main `386e66d` 与网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，独立参考干净。接续工作区未完成的附件输入改动，补齐 MyGo 原生拖放／剪贴板与生命周期；两版共用实现。功能提交 `1aabcff` 已推送；两版全量、专项竞态、构建和实际包入口验证通过，完整结果见文末。
 
 ## 前轮状态 · 第 59 轮（已验证并推送）
 
@@ -2413,3 +2413,33 @@ Linux 两版包 build.json 均为 `93c286e`、dirty=false，源码 ZIP 中新增
 真实 main 入口在 320／760／1200px 执行拖入、首文件与粘贴 DOM 事件；不请求生产上传，保存截图与五个 CSS 动画时间点。原生通过 MyGo 输入事件验证 Unicode 选区、重试快照、忙碌／页面／弹层／后台隔离；本机 TLS 校验上传原字节和尺寸，逐阶段取消及临时目录释放。人工检查 320px 遮罩，与网页中心图标／文字相近，背景样本和平台字体仍不同。
 
 原生真实进度卡、显式取消／重试及草稿保护是保留行为；网页输入占位符、并发上传、音乐元数据与长文件名描述预算仍未对齐。尚未执行 Explorer／Wayland 剪贴板协商、实体系统拖入或生产上传；不宣称全面 1:1。最终全量、竞态、构建及推送结果随后记录。
+
+
+### 第 60 轮最终验证与产物
+
+最终产品源码 `1aabcff`，以下命令均退出 0，每个启动用例有终态，无失败或数据竞态。最初遗留代码的编译错误及动画测试未在指定时刻强制渲染的问题已修正；最终矩阵使用修正后源码，失败尝试不计为通过。
+
+| 验证 | embed | lite |
+| --- | --- | --- |
+| 普通全量 | 1,945 pass／11 skip／0 fail，135.478s | 1,945 pass／11 skip／0 fail，127.791s |
+| 附件输入／上传／后台／通知专项竞态 | 80 pass／0 skip／0 fail，20.440s | 80 pass／0 skip／0 fail，22.415s |
+| Linux／Windows go vet、Windows 主程序／测试程序交叉构建 | 通过 | 通过 |
+| Linux deb／AppImage 构建及实际入口 smoke | 通过 | 通过 |
+
+普通全量命令 `go test [-tags=lite] -json ./... -count=1 -timeout=35m`；专项竞态 `go test [-tags=lite] -race -json ./internal/desktop -run 'TestAttachment|TestUpload|TestBackground|TestSystemNot' -count=1 -timeout=5m`，未运行完整全量竞态。11 项跳过为既有可选后端／诊断条件；新增附件输入用例全部执行。Linux CI 已纳入附件输入／上传专项竞态，但本轮没有监测远程 CI 结果。
+
+三张遮罩截图 embed／lite 逐字节一致，真实 main 三宽度 DOM 事件和五个 CSS 时间点均通过；人工查看 320px 对照。模块、588 文件源码集合、包布局和官方 3,244 URL／3,240 原图哈希校验通过，官方 media.zip 与起始提交一致。
+
+两版 Linux 包 build.json 均为 `1aabcff`、dirty=false，源码 ZIP 的新实现／测试／图标／浏览器脚本与提交逐字节一致。普通／320×320 登录窗口、WM_CLASS／最小尺寸／原生关闭、AppImage 免 FUSE 入口及特殊字符路径菜单安装／移除均实跑通过。lite 源码 ZIP 在无 Git、无官方 media.zip 的临时目录独立重建并离线渲染成功。
+
+| 产物 | embed | lite |
+| --- | ---: | ---: |
+| Linux 主程序 | 89,592,071 B | 30,609,671 B |
+| Windows 主程序 | 86,625,280 B | 27,646,464 B |
+| deb | 128,538,852 B | 12,443,860 B |
+| AppImage | 132,020,728 B | 15,710,712 B |
+| 源码 ZIP | 60,278,470 B | 2,226,334 B |
+
+Windows 此次使用 `-trimpath -ldflags='-s -w'`，体积不能直接与前轮未剥离调试信息的 EXE 比较；仍仅为交叉构建主程序，未生成含 Opus DLL 的完整便携 ZIP。Linux 使用原有打包参数。产物位于 build／dist，校验和为 `build/SHA256SUMS-round60.txt` 与 `dist/SHA256SUMS-linux{,-lite}.txt`；测试统计及产物哈希保存在 `.qa/round60/verified-results.json`／`build-results.json`。
+
+功能提交已成功推送 GitHub main（`386e66d..1aabcff`），收尾 fetch 确认桌面 origin/main 一致、网页仍为干净 `21b13ec`。本段记录单独提交推送，不改变已验证产品与产物。未发布 GitHub Release；Explorer／Wayland 拖放和剪贴板、生产上传、平台字体与其余 1:1 差距继续见路线图。
