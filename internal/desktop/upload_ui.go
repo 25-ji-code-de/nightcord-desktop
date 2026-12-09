@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -23,6 +24,7 @@ type attachmentUpload struct {
 	mu                                              sync.Mutex
 	progress                                        uploadProgress
 	clipboardPNG                                    []byte // immutable; retained for an explicit retry
+	placeholder, placeholderDraft, replaced         string
 }
 
 func (a *desktop) clearUpload() {
@@ -30,6 +32,7 @@ func (a *desktop) clearUpload() {
 	a.attachmentInputNotice = ""
 	if a.upload != nil {
 		a.upload.cancel()
+		a.removeUploadPlaceholder(a.upload)
 		a.upload = nil
 	}
 }
@@ -78,6 +81,7 @@ func (a *desktop) startUpload(u *attachmentUpload, path string, client *http.Cli
 	u.cancel, u.path, u.name, u.busy = cancel, path, filepath.Base(path), true
 	u.client, u.base, u.done = client, base, make(chan struct{})
 	u.progress = uploadProgress{stage: "prepare"}
+	a.beginUploadPlaceholder(u)
 	token, oauth := a.accessToken, a.oauth
 	go func() {
 		defer close(u.done)
@@ -96,13 +100,15 @@ func (a *desktop) startUpload(u *attachmentUpload, path string, client *http.Cli
 			}
 			u.busy = false
 			if err != nil {
+				a.removeUploadPlaceholder(u)
 				u.problem = "上传未完成，可重新上传。"
 				return
 			}
 			u.result = result
 			u.clipboardPNG = nil
-			// Only the original, unedited draft can be modified automatically.
-			if a.draft == u.draft {
+			// Replace the live marker even when the surrounding draft changed.
+			// Deleted or duplicated markers require an explicit insertion.
+			if u.placeholder != "" || a.draft == u.draft {
 				a.insertUploaded(u, false, nil)
 			}
 		})
@@ -112,6 +118,27 @@ func (a *desktop) startUpload(u *attachmentUpload, path string, client *http.Cli
 func (a *desktop) insertUploaded(u *attachmentUpload, current bool, c *ui.Context) {
 	if a.upload != u || a.activeScope != u.scope || u.result == "" || u.inserted {
 		return
+	}
+	if u.placeholder != "" {
+		if start, end, ok := u.placeholderRange(a.draft); ok {
+			if !a.replaceUploadPlaceholder(u.result, start, end) {
+				u.problem = "插入后超过 256 字符，请缩短草稿或复制附件代码。"
+				return
+			}
+			u.inserted, u.problem, u.placeholder = true, "", ""
+			a.persist()
+			if c != nil {
+				a.composer.Focus(c)
+			}
+			return
+		}
+		if !current {
+			return
+		}
+		if strings.Contains(a.draft, u.placeholder) {
+			u.problem = "上传占位文本重复，请只保留一处，或删除后插入附件。"
+			return
+		}
 	}
 	start, end := u.start, u.end
 	if current {
@@ -128,7 +155,11 @@ func (a *desktop) insertUploaded(u *attachmentUpload, current bool, c *ui.Contex
 	a.draft = next
 	caret := start + len([]rune(u.result))
 	a.pendingCaret = &caret
-	u.inserted, u.problem = true, ""
+	a.pendingSelection = nil
+	u.inserted, u.problem, u.placeholder = true, "", ""
+	if a.connectionError == uploadPendingNotice {
+		a.connectionError = ""
+	}
 	a.persist()
 	if c != nil {
 		a.composer.Focus(c)

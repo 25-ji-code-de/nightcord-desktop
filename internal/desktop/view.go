@@ -457,6 +457,10 @@ func (a *desktop) messageComposer(c *ui.Context) {
 			if a.pendingCaret != nil {
 				input.SetTextSelection(*a.pendingCaret, *a.pendingCaret)
 				a.pendingCaret = nil
+				a.pendingSelection = nil
+			} else if a.pendingSelection != nil {
+				input.SetTextSelection(a.pendingSelection[0], a.pendingSelection[1])
+				a.pendingSelection = nil
 			}
 			if a.composer.Focused(c) && a.panel == "chat" {
 				composerFocused = true

@@ -174,6 +174,7 @@ type desktop struct {
 	completionText                                              string
 	completionStart, completionEnd                              int
 	pendingCaret                                                *int
+	pendingSelection                                            *[2]int
 	draftMentions                                               map[string]string
 	profileOpen                                                 bool
 	settingsOpen                                                bool
@@ -281,6 +282,10 @@ func newDesktop() *desktop {
 }
 
 func (a *desktop) send(text string) bool {
+	if u := a.upload; u != nil && u.scope == a.activeScope && u.placeholder != "" && strings.Contains(text, u.placeholder) {
+		a.connectionError = uploadPendingNotice
+		return false
+	}
 	raw := text
 	text = strings.TrimSpace(text)
 	if text == "" {

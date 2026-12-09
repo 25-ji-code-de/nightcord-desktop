@@ -706,3 +706,14 @@ go test -race ./internal/desktop -run 'TestUpload|TestAttachment|TestBackground|
 ```
 
 lite 添加 `-tags=lite`。45 组 oracle 直接运行 main 的消息生成器及实际注入的编码器，覆盖服务端优先级、编码预算、整数／小数舍入和标题回退；另在 Chromium 读取本地一秒 WAV 元数据后渲染真实 main 卡片。所有外部网络均拦截，不发声。原生回归包含真实 WAV／MP3、损坏／超限／取消／游标隔离，TLS 校验原始文件名和字节，并走真实草稿插入／复制和窄窗音乐卡。加号的无损编码单独验证，明确不复制 main 的加号转空格问题。
+
+
+## 上传占位与编辑保持（第 62 轮）
+
+```sh
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round62/web node scripts/capture-upload-placeholders.mjs
+go test ./internal/desktop -run 'TestUpload|TestAttachment' -count=1
+go test -tags=lite ./internal/desktop -run 'TestUpload|TestAttachment' -count=1
+```
+
+浏览器直接执行干净 main 的 UploadView，上传服务与最终附件代码使用固定替身，禁止外部网络；两宽度覆盖前后编辑、当前选区、删除占位、失败及跨房迟到结果。原生使用本机 TLS 三阶段上传及 MyGo 键盘操作，验证当前选区复制、取消恢复、重复／删除占位、UTF-16 预算、磁盘草稿排除临时文本和身份隔离。`NIGHTCORD_CAPTURE_DIR` 用绝对路径可生成原生截图；进度 UI、字体及安全兜底差异详见媒体说明。

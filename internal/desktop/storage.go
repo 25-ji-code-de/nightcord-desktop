@@ -183,6 +183,7 @@ func (a *desktop) restoreScope(key string) {
 		a.nextTaskID = max(a.nextTaskID, t.ID+1)
 	}
 	a.draft = scope.Draft
+	a.pendingCaret, a.pendingSelection = nil, nil
 	a.persistedDraft = a.draft
 	for _, m := range scope.Messages {
 		ids, all := a.messageMentions(m.Body)
@@ -216,6 +217,7 @@ func (a *desktop) activateIdentity(id string) {
 }
 func (a *desktop) snapshotScope() savedScope {
 	s := savedScope{TaskOperator: a.taskLastOperator, Reading: a.savedReading(), Tasks: a.tasks, ReadMessages: a.readMessages, Draft: a.draft, DraftMentions: a.draftMentions, Slips: a.slips, NextTaskID: a.nextTaskID, NextSlipID: a.nextSlipID, AIClearTimestamp: a.aiClearTimestamp}
+	s.Draft = a.savedUploadDraft()
 	if a.publicTasks != nil {
 		s.TaskOperator = a.publicTasks.TaskOperator
 		s.Tasks, s.Slips, s.NextTaskID, s.NextSlipID = a.publicTasks.Tasks, a.publicTasks.Slips, a.publicTasks.NextTaskID, a.publicTasks.NextSlipID

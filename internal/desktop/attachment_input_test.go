@@ -65,7 +65,7 @@ func TestAttachmentPasteAndRetry(t *testing.T) {
 				tt.Key(ui.Ctrl, ui.KeyV)
 			}
 			u := a.upload
-			if u == nil || u.start != 2 || u.end != 4 || a.draft != "前😀选中后" || !tt.Focused("消息输入框") {
+			if u == nil || u.start != 2 || u.end != 4 || (a.draft != "前😀选中后" && a.draft != u.placeholderDraft) || !tt.Focused("消息输入框") {
 				t.Fatalf("paste lost selection/draft/focus: upload=%+v draft=%q", u, a.draft)
 			}
 			// The normal test network denies production. Retry through a local TLS
