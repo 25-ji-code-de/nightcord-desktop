@@ -683,3 +683,14 @@ lite 在 Go 命令增加 `-tags=lite`。网页脚本执行固定 main 实际入�
 `generate-audio-motion.mjs` 从固定干净 main 执行实际音频 renderer／Canvas 和音乐 CSS，生成 `testdata/audio-motion.json`；可设置 `NIGHTCORD_TEST_CHROMIUM` 指定本地 Chromium。夹具只注入合成分析值、假音频和确定性 RAF，不播放到设备、不访问外网。`TestAudioAfterglowBrowserOracle` 对照五种状态的真实 Canvas 像素，容许 5 个颜色单位的平台绘制差异。
 
 `TestAudioAfterglowLifecycle` 在 1×／2× 验证暂停、减少动画、定位请求、无效采样及替换；`TestAudioReelPlaybackClock` 验证四秒周期、暂停复位、跳转及替换；`TestAudioTransportFeedback` 在 320／760 DIP 验证快退／快进的实际动作、150ms 高亮和到期。上述用例属于现有 `TestAudio` 专项竞态范围；`BenchmarkAudioAfterglow` 仅测软件绘制，不是设备帧率。
+
+
+## 第 60 轮：附件拖放与粘贴
+
+```sh
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/round60/web node scripts/capture-attachment-input.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/round60/native" go test ./internal/desktop -run 'TestAttachment|TestUpload' -count=1
+go test -race ./internal/desktop -run 'TestAttachment|TestUpload|TestBackground|TestSystemNot' -count=1
+```
+
+lite 加 `-tags=lite`。MyGo 实际 Ctrl+V、菜单和 DropFiles 事件覆盖首文件、PNG、Unicode 选区、文本／URL、表示优先级、读取失败、忙碌与页面／弹层隔离。TLS 夹具校验 PNG 文件名／类型／尺寸和上传原字节，逐阶段取消并核对临时目录释放；失败后改剪贴板再点击重试，仍上传原快照。三宽度软件画面与 CSS 五时间点对照，减少动画保持静态；不代表 Windows Explorer、Linux 桌面剪贴板或生产网络实机验收。

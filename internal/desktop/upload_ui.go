@@ -22,9 +22,12 @@ type attachmentUpload struct {
 	busy, inserted                                  bool
 	mu                                              sync.Mutex
 	progress                                        uploadProgress
+	clipboardPNG                                    []byte // immutable; retained for an explicit retry
 }
 
 func (a *desktop) clearUpload() {
+	a.attachmentInput = nil
+	a.attachmentInputNotice = ""
 	if a.upload != nil {
 		a.upload.cancel()
 		a.upload = nil
@@ -40,7 +43,7 @@ func (a *desktop) newUpload(kind string) *attachmentUpload {
 
 func (a *desktop) pickAttachment(kind string) {
 	a.attachmentOpen = false
-	if a.upload != nil && (a.upload.busy || a.upload.result != "" && !a.upload.inserted) {
+	if a.uploadOccupied() {
 		return
 	}
 	u := a.newUpload(kind)
@@ -85,7 +88,7 @@ func (a *desktop) startUpload(u *attachmentUpload, path string, client *http.Cli
 		}
 		var result string
 		if err == nil {
-			result, err = uploadFileProgress(ctx, client, base, path, u.kind, token, func(p uploadProgress) { u.mu.Lock(); u.progress = p; u.mu.Unlock() })
+			result, err = uploadAttachmentSource(ctx, client, base, path, u.kind, token, u.clipboardPNG, func(p uploadProgress) { u.mu.Lock(); u.progress = p; u.mu.Unlock() })
 		}
 		a.post(func() {
 			if a.upload != u || a.activeScope != u.scope {
@@ -97,6 +100,7 @@ func (a *desktop) startUpload(u *attachmentUpload, path string, client *http.Cli
 				return
 			}
 			u.result = result
+			u.clipboardPNG = nil
 			// Only the original, unedited draft can be modified automatically.
 			if a.draft == u.draft {
 				a.insertUploaded(u, false, nil)
@@ -164,6 +168,7 @@ func (a *desktop) uploadPanel(c *ui.Context) {
 				} else if u.path != "" {
 					ui.Button(c, "重新上传").Height(28).OnClick(func() {
 						next := a.newUpload(u.kind)
+						next.clipboardPNG = u.clipboardPNG
 						a.startUpload(next, u.path, u.client, u.base)
 					})
 				}

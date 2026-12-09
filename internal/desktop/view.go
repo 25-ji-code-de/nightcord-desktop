@@ -132,7 +132,7 @@ drained:
 			a.searchInput.Focus(c)
 		}
 	})
-	ui.Row(c).Fill().Background(a.colors.canvas).Children(func() {
+	surface := ui.Row(c).Fill().Background(a.colors.canvas).Children(func() {
 		if !a.mobile {
 			a.navigation(c)
 		}
@@ -179,6 +179,7 @@ drained:
 	a.privateMediaDialog(c)
 	a.roomConfirmDialog(c)
 	a.roomDiscardDialog(c)
+	a.attachmentDropTarget(c, surface)
 	// A removed/hidden opener must not steal focus on a later visit.
 	if a.profileRestore {
 		a.profileReturn, a.profileRestore = "", false
@@ -451,6 +452,8 @@ func (a *desktop) messageComposer(c *ui.Context) {
 				}
 				return true
 			})
+			svc := c.Services()
+			input.OnPaste(func(string) bool { return a.pasteAttachment(svc) })
 			if a.pendingCaret != nil {
 				input.SetTextSelection(*a.pendingCaret, *a.pendingCaret)
 				a.pendingCaret = nil

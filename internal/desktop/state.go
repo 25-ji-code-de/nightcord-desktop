@@ -183,6 +183,8 @@ type desktop struct {
 	formatOpen, attachmentOpen                                  bool
 	format                                                      formatEditor
 	upload                                                      *attachmentUpload
+	attachmentInput                                             *attachmentInput
+	attachmentInputNotice                                       string
 	profile                                                     member
 	voiceOpen, voiceJoined, voiceMuted, voiceSpeaking           bool
 	draft                                                       string
