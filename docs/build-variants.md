@@ -206,3 +206,16 @@ SHA256 在 `build/SHA256SUMS-round45.txt`，详细构建命令与源提交在 `.
 
 
 第 61 轮产品为干净 `407221f`，embed／lite 共用原生附件消息预算与 WAV／MP3 时长探测。Linux 主程序 89,600,263／30,626,055 B，Windows 主程序 86,637,568／27,659,264 B；两版 Linux deb／AppImage 和源码 ZIP 已生成并通过实际入口验证，lite 源码在无 Git／无官方媒体 ZIP 的临时目录独立重建及渲染通过。官方原图 ZIP 保持不变。两版全量各 1,964 pass／11 skip，专项竞态各 99 pass；产物来源、完整大小与验收边界见 PROGRESS 第 61 轮，校验和在 `build/SHA256SUMS-round61.txt`。
+
+
+第 62 轮产品 `aa53467`（Go 1.27.4／amd64／CGO_ENABLED=0，`-trimpath -ldflags='-s -w'`）已生成两版产物：
+
+| 产物 | embed | lite |
+| --- | ---: | ---: |
+| Linux 主程序 | 89,612,551 B | 30,630,151 B |
+| Windows 主程序 | 86,646,272 B | 27,667,968 B |
+| deb | 128,606,458 B | 12,479,844 B |
+| AppImage | 132,053,496 B | 15,743,480 B |
+| 源码 ZIP | 60,301,348 B | 2,249,212 B |
+
+两版原生上传占位与编辑保持一致，官方资源原字节未变；四主程序来源为干净产品提交，Linux 两版包入口和 lite 独立源码重建通过。校验和见 `build/SHA256SUMS-round62.txt` 与 `dist/SHA256SUMS-linux{,-lite}.txt`。Windows 未生成含 Opus DLL 的完整便携 ZIP，实机和其他保留差距见 PROGRESS 第 62 轮。

@@ -1,8 +1,8 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 第 62 轮（实现完成，验证中）
+## 当前状态 · 第 62 轮（已验证并推送）
 
-已 fetch 并对齐桌面 main `f32b3c7` 与网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，独立参考干净。本轮补齐上传占位、编辑期间完成替换、光标／选区及取消／失败恢复；默认 embed／lite 共用原生实现。最终测试、产物和推送结果见文末。
+已 fetch 并对齐桌面 main `f32b3c7` 与网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，独立参考干净。本轮补齐上传占位、编辑期间完成替换、光标／选区及取消／失败恢复；默认 embed／lite 共用原生实现。产品提交 `aa53467` 已推送，两版全量、专项竞态、构建及实际包入口验证通过；最终结果见文末。
 
 ## 前轮状态 · 第 61 轮（已验证并推送）
 
@@ -2517,3 +2517,35 @@ Windows 此次使用 `-trimpath -ldflags='-s -w'`，体积不能直接与前轮�
 Chromium 在 320／760px 运行真实 main 上传入口，覆盖前后输入、当前选区、删除占位、失败及跨房六情形，服务和最终 token 用固定替身，拦截全部外网。原生以本机 TLS 和真实 MyGo 键盘验证相同编辑场景及复制选区，另覆盖取消、身份、重复占位、预算和磁盘持久化。
 
 网页失败删除原选区、删除占位后追加附件、成功折叠选区；原生保留恢复／选区与显式插入兜底。网页允许占位超出预算，原生不新增超限内容。当前原生进度卡与 main 悬浮胶囊及动效仍不同，并发上传、分片大文件、生产往返、平台字体和实机验收继续保留。最终完整测试、构建及推送结果随后记录。
+
+
+### 第 62 轮最终验证与产物
+
+最终产品源码为干净提交 `aa53467`。以下矩阵均由独立 runner 记录子进程退出码 0，逐项核对所有启动测试有终态，零失败、无数据竞态。
+
+| 验证 | embed | lite |
+| --- | --- | --- |
+| 普通全量 | 1,987 pass／11 skip／0 fail，138.509s | 1,987 pass／11 skip／0 fail，134.205s |
+| 上传／附件／后台／通知专项竞态 | 122 pass／0 skip／0 fail，19.435s | 122 pass／0 skip／0 fail，19.598s |
+| Linux／Windows go vet、Windows 主程序／测试程序交叉构建 | 通过 | 通过 |
+| Linux deb／AppImage 与实际包入口 | 通过 | 通过 |
+
+全量为 `go test [-tags=lite] -json ./... -count=1 -timeout=35m`；专项为 `go test [-tags=lite] -race -json ./internal/desktop -run 'TestUpload|TestAttachment|TestBackground|TestSystemNot' -count=1 -timeout=5m`，未执行完整全量竞态。全量命令总耗时 150.600／145.736s，专项总耗时 30.735／30.321s。11 个跳过均为既有可选后端／参考截图／现场媒体条件，不计通过。
+
+首轮全量日志已记 PASS，但工具会话返回 143，且随后细化了重复占位的手动插入保护，因此不使用该轮作为最终证据，日志保存在 `.qa/round62/interrupted/`。最终矩阵从上述干净产品提交完整重跑。开始时附件粘贴的旧断言仍要求草稿未变化，已改为允许上传中的占位和失败恢复，两版最终回归通过。
+
+真实 main 两宽度、各六种 DOM 上传状态验证通过；原生四张占位／完成截图与 lite 逐字节一致。人工检查 320px 输入框，保留原生进度卡、实际状态及取消按钮，未宣称网页胶囊、字体和动效一致。模块、596 文件源码集合、包布局和 3,244 URL／3,240 原图哈希校验通过，官方 media.zip 与起始提交逐字节一致。
+
+四个主程序 VCS 元数据均为 `aa53467`、modified=false；两版源码 ZIP 的本轮修改文件与提交逐字节一致。实际普通／320×320 登录窗口、WM_CLASS／最小尺寸／关闭、AppImage 免 FUSE 入口和特殊字符路径应用菜单安装／移除通过。lite 源码在无 Git、无官方 media.zip 的独立临时目录完成构建与原生截图。
+
+| 产物 | embed | lite |
+| --- | ---: | ---: |
+| Linux 主程序 | 89,612,551 B | 30,630,151 B |
+| Windows 主程序 | 86,646,272 B | 27,667,968 B |
+| deb | 128,606,458 B | 12,479,844 B |
+| AppImage | 132,053,496 B | 15,743,480 B |
+| 源码 ZIP | 60,301,348 B | 2,249,212 B |
+
+构建使用 Go 1.27.4／amd64／CGO_ENABLED=0，主程序带 `-trimpath -ldflags='-s -w'`，Linux 包另带原有应用 ID／版本。产物位于 build／dist，哈希清单为 `build/SHA256SUMS-round62.txt` 和 `dist/SHA256SUMS-linux{,-lite}.txt`；命令、退出码、测试与产物来源见 `.qa/round62/verified-results.json`／`build-results.json`。Windows 仅交叉构建主程序及测试程序，没有生成含 Opus DLL 的完整便携 ZIP，未新增实体设备或生产账号验收，未发布 GitHub Release。
+
+收尾网页 `.git` URL fetch 低速超时，同仓库无后缀 URL 重试成功，HEAD／FETCH_HEAD 仍为干净 `21b13ec`。产品首次 push 遇到 GnuTLS 连接中断，无后缀 URL 重试推送成功（`f32b3c7..aa53467 main -> main`），随后 fetch 确认 origin/main 一致。本文验证记录独立提交推送，不改变已验证产品与产物。下一轮优先继续上传悬浮进度胶囊／动效及并发上传；其他缺口见路线图。
