@@ -2442,4 +2442,4 @@ Linux 两版包 build.json 均为 `93c286e`、dirty=false，源码 ZIP 中新增
 
 Windows 此次使用 `-trimpath -ldflags='-s -w'`，体积不能直接与前轮未剥离调试信息的 EXE 比较；仍仅为交叉构建主程序，未生成含 Opus DLL 的完整便携 ZIP。Linux 使用原有打包参数。产物位于 build／dist，校验和为 `build/SHA256SUMS-round60.txt` 与 `dist/SHA256SUMS-linux{,-lite}.txt`；测试统计及产物哈希保存在 `.qa/round60/verified-results.json`／`build-results.json`。
 
-功能提交已成功推送 GitHub main（`386e66d..1aabcff`），收尾 fetch 确认桌面 origin/main 一致、网页仍为干净 `21b13ec`。本段记录单独提交推送，不改变已验证产品与产物。未发布 GitHub Release；Explorer／Wayland 拖放和剪贴板、生产上传、平台字体与其余 1:1 差距继续见路线图。
+功能提交已成功推送 GitHub main（`386e66d..1aabcff`），收尾 fetch 确认桌面 origin/main 一致；网页复查遇到 GitHub 连接超时，`.git` URL 重试也低速超时。开工时已成功 fetch 并核对 HEAD／FETCH_HEAD 为 `21b13ec`；收尾 HEAD 仍为该提交且工作区干净，失败的 fetch 清空了 FETCH_HEAD，未据此声称再次核实远端最新状态。本段记录单独提交推送，不改变已验证产品与产物。未发布 GitHub Release；Explorer／Wayland 拖放和剪贴板、生产上传、平台字体与其余 1:1 差距继续见路线图。
