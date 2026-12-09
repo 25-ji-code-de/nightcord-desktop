@@ -206,7 +206,8 @@ func TestAttachmentClipboardCleanup(t *testing.T) {
 			done := make(chan error, 1)
 			go func() {
 				token, err := uploadAttachmentSource(ctx, server.Client(), server.URL, "ignored.png", "图片", "", picture, nil)
-				if stage == "" && !strings.Contains(token, "Image:w=3;h=2:") {
+				part, end := sekaiAt(token)
+				if stage == "" && (end != len(token) || part.kind != "image" || part.desc["w"] != "3" || part.desc["h"] != "2" || part.desc["name"] != "粘贴的图片.png") {
 					done <- fmt.Errorf("image token: %s", token)
 					return
 				}

@@ -694,3 +694,15 @@ go test -race ./internal/desktop -run 'TestAttachment|TestUpload|TestBackground|
 ```
 
 lite 加 `-tags=lite`。MyGo 实际 Ctrl+V、菜单和 DropFiles 事件覆盖首文件、PNG、Unicode 选区、文本／URL、表示优先级、读取失败、忙碌与页面／弹层隔离。TLS 夹具校验 PNG 文件名／类型／尺寸和上传原字节，逐阶段取消并核对临时目录释放；失败后改剪贴板再点击重试，仍上传原快照。三宽度软件画面与 CSS 五时间点对照，减少动画保持静态；不代表 Windows Explorer、Linux 桌面剪贴板或生产网络实机验收。
+
+
+## 上传消息与音乐信息（第 61 轮）
+
+```sh
+node scripts/generate-upload-messages.mjs
+NIGHTCORD_TEST_CHROMIUM=/usr/bin/chromium NIGHTCORD_WEB_OUT=.qa/upload-messages/web node scripts/capture-upload-messages.mjs
+NIGHTCORD_CAPTURE_DIR="$PWD/.qa/upload-messages/native" go test ./internal/desktop -run 'TestUpload|TestAttachment' -count=1
+go test -race ./internal/desktop -run 'TestUpload|TestAttachment|TestBackground|TestSystemNot' -count=1
+```
+
+lite 添加 `-tags=lite`。45 组 oracle 直接运行 main 的消息生成器及实际注入的编码器，覆盖服务端优先级、编码预算、整数／小数舍入和标题回退；另在 Chromium 读取本地一秒 WAV 元数据后渲染真实 main 卡片。所有外部网络均拦截，不发声。原生回归包含真实 WAV／MP3、损坏／超限／取消／游标隔离，TLS 校验原始文件名和字节，并走真实草稿插入／复制和窄窗音乐卡。加号的无损编码单独验证，明确不复制 main 的加号转空格问题。

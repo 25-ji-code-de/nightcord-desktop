@@ -97,7 +97,7 @@ func uploadFileProgress(ctx context.Context, client *http.Client, base, path, ki
 	if report != nil {
 		report(uploadProgress{stage: "prepare", total: info.Size()})
 	}
-	mediaType := mime.TypeByExtension(filepath.Ext(path))
+	mediaType := mime.TypeByExtension(strings.ToLower(filepath.Ext(path)))
 	if mediaType == "" {
 		mediaType = "application/octet-stream"
 		if kind == "图片" {
@@ -117,11 +117,11 @@ func uploadFileProgress(ctx context.Context, client *http.Client, base, path, ki
 		storageKind = "image"
 	}
 	body := map[string]any{"name": info.Name(), "type": mediaType, "size": info.Size(), "kind": storageKind}
-	dimensions := ""
+	width, height := 0, 0
 	if storageKind == "image" {
 		if cfg, _, e := image.DecodeConfig(io.LimitReader(f, 8<<20)); e == nil {
 			body["w"], body["h"] = cfg.Width, cfg.Height
-			dimensions = fmt.Sprintf("w=%d;h=%d", cfg.Width, cfg.Height)
+			width, height = cfg.Width, cfg.Height
 		}
 		if _, err = f.Seek(0, 0); err != nil {
 			return "", err
@@ -192,14 +192,16 @@ func uploadFileProgress(ctx context.Context, client *http.Client, base, path, ki
 	if report != nil {
 		report(uploadProgress{stage: "finalize", sent: info.Size(), total: info.Size()})
 	}
-	var result struct {
-		UUID string `json:"uuid"`
-	}
+	var result uploadResult
 	if err = jsonPost(ctx, client, base+"/v2/upload/complete", "", map[string]string{"token": init.CompleteToken}, &result); err != nil {
 		return "", err
 	}
 	if !uuidPattern.MatchString(result.UUID) {
 		return "", errors.New("资源 ID 无效")
+	}
+	duration := float64(0)
+	if kind == "音乐" {
+		duration = uploadAudioDuration(ctx, f, info.Size())
 	}
 	if err := ctx.Err(); err != nil {
 		return "", err
@@ -207,8 +209,5 @@ func uploadFileProgress(ctx context.Context, client *http.Client, base, path, ki
 	if report != nil {
 		report(uploadProgress{stage: "done", sent: info.Size(), total: info.Size()})
 	}
-	if storageKind == "image" {
-		return "<$SEKAI:Image:" + dimensions + ":" + result.UUID + ">", nil
-	}
-	return "<$SEKAI:Files:name=" + encodeDescription(info.Name()) + ";type=" + encodeDescription(mediaType) + fmt.Sprintf(";size=%.1f:", float64(info.Size())/1024) + result.UUID + ">", nil
+	return uploadMessage(kind, info.Name(), mediaType, width, height, duration, result), nil
 }
