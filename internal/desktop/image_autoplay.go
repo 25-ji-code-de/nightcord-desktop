@@ -66,17 +66,22 @@ func (a *desktop) autoImageAnimation(c *ui.Context, element ui.Element, source s
 	}
 	if p != nil {
 		p.seen = a.mediaFrame
-		if anim := p.animation; anim.pending != nil {
-			select {
-			case result := <-anim.pending:
-				anim.player, anim.pending = result.player, nil
-				if result.err != nil {
-					anim.problem = result.err.Error()
-				}
-			default:
-				c.After(50 * time.Millisecond)
-			}
-		}
+		p.animation.pollInline(c)
 	}
 	return p
+}
+
+func (anim *imageAnimation) pollInline(c *ui.Context) {
+	if anim.pending == nil {
+		return
+	}
+	select {
+	case result := <-anim.pending:
+		anim.player, anim.pending = result.player, nil
+		if result.err != nil {
+			anim.problem = result.err.Error()
+		}
+	default:
+		c.After(50 * time.Millisecond)
+	}
 }

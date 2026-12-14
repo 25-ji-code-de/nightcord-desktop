@@ -7,17 +7,6 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func utf16Length(text string) int {
-	length := 0
-	for _, r := range text {
-		length++
-		if r > 0xffff {
-			length++
-		}
-	}
-	return length
-}
-
 func avatarColor(name string) ui.Color {
 	colors := []string{"#D42F85", "#8062CD", "#00B8A5", "#E362A6", "#7C3AED", "#00B453", "#DD3135", "#9A559B"}
 	hash := uint32(2166136261)

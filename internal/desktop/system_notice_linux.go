@@ -54,41 +54,10 @@ func showSystemNotice(ctx context.Context, value systemNotice, clicked func()) (
 // Takes ownership of conn. A dedicated connection scopes subscriptions and
 // cleanup to this notification; IDs are only meaningful within one server.
 func showLinuxNotice(ctx context.Context, conn *dbus.Conn, value systemNotice, clicked func(), activate func(string, func())) (func(), error) {
-	fail := func(err error) (func(), error) { conn.Close(); return nil, err }
-	// Resolve/activate the server before pinning its unique owner. Reusing the
-	// well-known name for cleanup could close an unrelated ID after a restart.
-	if err := conn.Object(linuxNoticeService, linuxNoticePath).CallWithContext(ctx, linuxNoticeService+".GetServerInformation", 0).Err; err != nil {
-		return fail(err)
-	}
-	var owner string
-	if err := conn.BusObject().CallWithContext(ctx, "org.freedesktop.DBus.GetNameOwner", 0, linuxNoticeService).Store(&owner); err != nil {
-		return fail(err)
-	}
-	signals := make(chan *dbus.Signal, 16)
-	conn.Signal(signals)
-	if err := conn.AddMatchSignalContext(ctx, dbus.WithMatchSender(owner), dbus.WithMatchObjectPath(linuxNoticePath), dbus.WithMatchInterface(linuxNoticeService)); err != nil {
-		return fail(err)
-	}
-	if err := conn.AddMatchSignalContext(ctx, dbus.WithMatchSender("org.freedesktop.DBus"), dbus.WithMatchObjectPath("/org/freedesktop/DBus"), dbus.WithMatchInterface("org.freedesktop.DBus"), dbus.WithMatchMember("NameOwnerChanged"), dbus.WithMatchArg(0, linuxNoticeService)); err != nil {
-		return fail(err)
-	}
-	hints := map[string]dbus.Variant{
-		"desktop-entry":  dbus.MakeVariant(linuxDesktopEntry),
-		"suppress-sound": dbus.MakeVariant(true),
-		"category":       dbus.MakeVariant("im.received"),
-	}
-	if icon := linuxNoticeIcon(); len(icon.Pixels) > 0 {
-		hints["image-data"] = dbus.MakeVariant(icon)
-	}
-	object := conn.Object(owner, linuxNoticePath)
-	var id uint32
-	if err := object.CallWithContext(ctx, linuxNoticeService+".Notify", dbus.FlagNoAutoStart,
-		"Nightcord", uint32(0), linuxDesktopEntry, value.Title, value.Body,
-		[]string{"default", "打开 Nightcord"}, hints, int32(-1)).Store(&id); err != nil {
-		return fail(err)
-	}
-	if id == 0 {
-		return fail(fmt.Errorf("notification server returned zero ID"))
+	n, err := sendLinuxNotice(ctx, conn, value)
+	if err != nil {
+		conn.Close()
+		return nil, err
 	}
 	lifetime, cancel := context.WithCancel(context.Background())
 	var closed atomic.Bool
@@ -97,7 +66,7 @@ func showLinuxNotice(ctx context.Context, conn *dbus.Conn, value systemNotice, c
 		withdrawOnce.Do(func() {
 			cleanup, done := context.WithTimeout(context.Background(), time.Second)
 			defer done()
-			_ = object.CallWithContext(cleanup, linuxNoticeService+".CloseNotification", dbus.FlagNoAutoStart, id).Err
+			_ = n.object.CallWithContext(cleanup, linuxNoticeService+".CloseNotification", dbus.FlagNoAutoStart, n.id).Err
 		})
 	}
 	stop := func() {
@@ -119,62 +88,115 @@ func showLinuxNotice(ctx context.Context, conn *dbus.Conn, value systemNotice, c
 			}
 			conn.Close()
 		}()
-		token := ""
-		for {
-			select {
-			case <-lifetime.Done():
-				return
-			case <-conn.Context().Done():
-				remove = false
-				return
-			case signal, ok := <-signals:
-				if !ok {
-					remove = false
-					return
+		remove = n.watch(lifetime, func(token string) {
+			activate(token, func() {
+				if !closed.Load() {
+					clicked()
 				}
-				if signal == nil {
-					continue
-				}
-				if signal.Sender == "org.freedesktop.DBus" && signal.Path == "/org/freedesktop/DBus" && signal.Name == "org.freedesktop.DBus.NameOwnerChanged" {
-					var name, old, next string
-					if dbus.Store(signal.Body, &name, &old, &next) == nil && name == linuxNoticeService && old == owner && next != owner {
-						remove = false
-						return
-					}
-					continue
-				}
-				if signal.Sender != owner || signal.Path != linuxNoticePath || len(signal.Body) != 2 {
-					continue
-				}
-				eventID, ok := signal.Body[0].(uint32)
-				if !ok || eventID != id {
-					continue
-				}
-				switch signal.Name {
-				case linuxNoticeService + ".ActivationToken":
-					if value, ok := signal.Body[1].(string); ok && len(value) <= 4096 && !strings.ContainsRune(value, 0) {
-						token = value
-					}
-				case linuxNoticeService + ".NotificationClosed":
-					if _, ok := signal.Body[1].(uint32); ok {
-						remove = false
-						return
-					}
-				case linuxNoticeService + ".ActionInvoked":
-					if action, ok := signal.Body[1].(string); !ok || action != "default" {
-						continue
-					}
-					activate(token, func() {
-						if !closed.Load() {
-							clicked()
-						}
-					})
-					return // one activation at most; duplicate and late actions cannot navigate
-				}
-			}
-		}
+			})
+		})
 	}()
 	return stop, nil
+}
+
+// An ID is local to the unique D-Bus owner that issued it.
+type linuxNotice struct {
+	conn    *dbus.Conn
+	owner   string
+	object  dbus.BusObject
+	id      uint32
+	signals <-chan *dbus.Signal
+}
+
+func sendLinuxNotice(ctx context.Context, conn *dbus.Conn, value systemNotice) (*linuxNotice, error) {
+	// Resolve/activate the server before pinning its unique owner. Reusing the
+	// well-known name for cleanup could close an unrelated ID after a restart.
+	if err := conn.Object(linuxNoticeService, linuxNoticePath).CallWithContext(ctx, linuxNoticeService+".GetServerInformation", 0).Err; err != nil {
+		return nil, err
+	}
+	var owner string
+	if err := conn.BusObject().CallWithContext(ctx, "org.freedesktop.DBus.GetNameOwner", 0, linuxNoticeService).Store(&owner); err != nil {
+		return nil, err
+	}
+	signals := make(chan *dbus.Signal, 16)
+	conn.Signal(signals)
+	if err := conn.AddMatchSignalContext(ctx, dbus.WithMatchSender(owner), dbus.WithMatchObjectPath(linuxNoticePath), dbus.WithMatchInterface(linuxNoticeService)); err != nil {
+		return nil, err
+	}
+	if err := conn.AddMatchSignalContext(ctx, dbus.WithMatchSender("org.freedesktop.DBus"), dbus.WithMatchObjectPath("/org/freedesktop/DBus"), dbus.WithMatchInterface("org.freedesktop.DBus"), dbus.WithMatchMember("NameOwnerChanged"), dbus.WithMatchArg(0, linuxNoticeService)); err != nil {
+		return nil, err
+	}
+	hints := map[string]dbus.Variant{
+		"desktop-entry":  dbus.MakeVariant(linuxDesktopEntry),
+		"suppress-sound": dbus.MakeVariant(true),
+		"category":       dbus.MakeVariant("im.received"),
+	}
+	if icon := linuxNoticeIcon(); len(icon.Pixels) > 0 {
+		hints["image-data"] = dbus.MakeVariant(icon)
+	}
+	object := conn.Object(owner, linuxNoticePath)
+	var id uint32
+	if err := object.CallWithContext(ctx, linuxNoticeService+".Notify", dbus.FlagNoAutoStart,
+		"Nightcord", uint32(0), linuxDesktopEntry, value.Title, value.Body,
+		[]string{"default", "打开 Nightcord"}, hints, int32(-1)).Store(&id); err != nil {
+		return nil, err
+	}
+	if id == 0 {
+		return nil, fmt.Errorf("notification server returned zero ID")
+	}
+
+	return &linuxNotice{conn: conn, owner: owner, object: object, id: id, signals: signals}, nil
+}
+
+// Return true only if the original server still needs a withdrawal.
+func (n *linuxNotice) watch(lifetime context.Context, activate func(string)) bool {
+	token := ""
+	for {
+		select {
+		case <-lifetime.Done():
+			return true
+		case <-n.conn.Context().Done():
+			return false
+		case signal, ok := <-n.signals:
+			if !ok {
+				return false
+			}
+			if signal == nil {
+				continue
+			}
+			if signal.Sender == "org.freedesktop.DBus" && signal.Path == "/org/freedesktop/DBus" && signal.Name == "org.freedesktop.DBus.NameOwnerChanged" {
+				var name, old, next string
+				if dbus.Store(signal.Body, &name, &old, &next) == nil && name == linuxNoticeService && old == n.owner && next != n.owner {
+					return false
+				}
+				continue
+			}
+			if signal.Sender != n.owner || signal.Path != linuxNoticePath || len(signal.Body) != 2 {
+				continue
+			}
+			eventID, ok := signal.Body[0].(uint32)
+			if !ok || eventID != n.id {
+				continue
+			}
+			switch signal.Name {
+			case linuxNoticeService + ".ActivationToken":
+				if value, ok := signal.Body[1].(string); ok && len(value) <= 4096 && !strings.ContainsRune(value, 0) {
+					token = value
+				}
+			case linuxNoticeService + ".NotificationClosed":
+				if _, ok := signal.Body[1].(uint32); ok {
+					return false
+				}
+			case linuxNoticeService + ".ActionInvoked":
+				if action, ok := signal.Body[1].(string); !ok || action != "default" {
+					continue
+				}
+
+				activate(token)
+				return true // duplicate and late actions cannot navigate
+			}
+		}
+	}
 }
 
 // GDK consumes the notification's Wayland token when the callback shows the

@@ -126,6 +126,8 @@ NIGHTCORD_SNAPSHOTS="$out" NIGHTCORD_CAPTURE_DIR="$out" go test ./internal/deskt
 
 私信、资料和附件的补充场景使用相同的输出环境变量，表达式为 `^Test(DMMainSelectionCapture|ProfileCaptureAndShortWindow|ProfileAvatarMainCapture|FileDownloadStatusSnapshots|MainDMModeNavigationAndSurface|LatestFoldControlsCapture|AudioMainCardLayouts)$`。共用连接的本地回环测试可单独运行 `go test -race ./internal/chatstream`，覆盖收发、断连、阻塞读取和队列满时取消。
 
+语音及图片补充场景使用 `^Test(VoiceMemberVolumeNavigation|VoiceInputNavigation|ImageViewerMainLayoutAndCapture|ImageViewerLoadingAndReducedMotion|InlineImagePlaybackAndSharedPreview|WebPFirstPreviewWithReducedMotion)$`。批量渲染应与虚拟音频连续性测试错开，避免挤占 2.5ms 发送时钟。出现 PCM 连续性失败时，可先单独运行 `go test ./internal/desktop -run '^TestLinuxVoicePCMThroughNativeServer$' -count=3`，再按原参数复跑全量。
+
 ## 网页对照
 
 需要 Node.js、独立安装的 Playwright，以及完整上游网页检出。当前统一基准为线上 `main@21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，默认读取 `.qa/web-main`；所有截图脚本校验完整 SHA、main／detached 分支和干净工作区，包括未跟踪文件。`NIGHTCORD_WEB_SOURCE` 可指定同一提交的独立检出；同 SHA 的 dev 也不接受，不借用上游的 node_modules。首次可执行 `git -C ../nightcord-work worktree add --detach ../nightcord-desktop/.qa/web-main 21b13ec` 建立本地快照；不要覆盖已有未保存的参考目录。下文有轮次标识的旧基准／结果为历史证据，当前命令以本节及文末为准。

@@ -35,6 +35,7 @@ func (a *desktop) mentionOptions() []member {
 func (a *desktop) completionOptions() []completionOption {
 	return a.pickerOptions(a.completion.kind, a.completion.query, a.pickerCategory)
 }
+
 func (a *desktop) pickerOptions(kind, query, category string) []completionOption {
 	var out []completionOption
 	q := strings.ToLower(query)
@@ -244,7 +245,7 @@ func (a *desktop) messageMentions(body string) ([]string, bool) {
 	everyone := false
 	seen := map[string]bool{}
 	for i := 0; i < len(body); {
-		if p, n := sekaiAt(body[i:]); n > 0 {
+		if p, n := messageUnit(body[i:]); n > 0 {
 			if p.kind == "mention" {
 				kind := strings.ToLower(p.desc["type"])
 				if kind == "all" {
@@ -256,16 +257,6 @@ func (a *desktop) messageMentions(body string) ([]string, bool) {
 			}
 			i += n
 			continue
-		}
-		if n := literalLength(body[i:]); n > 0 {
-			i += n
-			continue
-		}
-		if body[i] == '[' {
-			if _, n := legacySekaiAt(body[i:]); n > 0 {
-				i += n
-				continue
-			}
 		}
 		m, n := a.mentionAt(body, i)
 		if n > 0 {

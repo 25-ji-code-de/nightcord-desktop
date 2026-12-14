@@ -2579,3 +2579,13 @@ Chromium 在 320／760px 运行真实 main 上传入口，覆盖前后输入、�
 - 消息折叠分离正文策略、分组索引和控件状态。私信拆分草稿、选择器、正文、会话列表和消息行交互。资料弹窗、音乐卡片按原顺序绘制分区；分离登录会话、上传检查和传输、下载对话框和状态、动图格式检查、Linux 音频绑定与设备枚举。
 - `go test [-tags=lite] -json -count=1 -timeout=35m ./...` 每版 1,993 通过、11 条件跳过、0 失败。另加 `-race -run 'Test(Stream|ChatClient|Public|Room|Managed|DM|Session|AccountBinding|Private|Upload|FileDownload|Audio|LinuxVoice|OAuth|Profile|Fold|MainFold)'` 每版 760 通过、3 条件跳过、0 失败。逐项检查终态，未报告数据竞态。两版 `go vet`、Linux 与 Windows amd64 主程序构建、`go mod verify` 通过。
 - 用改前、改后分别编译的测试程序执行[原生对照及补充场景](docs/testing.md#重构前后原生对照)。因时间差异重拍任务、私信与用户房场景，用户房按同秒启动；每版最终 308 张 PNG 和 12 份布局 JSON 逐字节一致。日志和对照文件位于忽略的 `.qa/refactor-ba6bca8/`。未做新网页版本、真实账号或实体设备验收，未打包发布。
+
+## 2026-12-14 · 消息语法、启动与播放职责重构
+
+- 桌面起点 `5e69315`。独立网页参考仍为干净的 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，没有切换网页版本、更新资源、依赖或存储格式。保留第 62 轮的对齐范围和差异，未修改已有测试或参考样例。
+- 新增仅依赖标准库的 `internal/sekai`，分开 v2 解码、有序描述字段编码与桌面草稿操作。正文与提醒复用扫描器但保留字面量、旧标记差异；提及检测与序列化共用跳过规则，不套用 50 个显示标记的上限。
+- 分开启动选项、状态恢复与原生窗口，`Run` 从 132 行降为 52 行。帮助搜索一次筛选后统一计数和展示，另拆帮助正文、任务字段、格式表单、媒体分类与选项、图片播放和查看器工具栏。
+- 语音面板按焦点、按键、状态和成员区分工，`voiceDialog` 从 140 行降为 52 行。分开 RTP 排序与补偿决策、实时队列、解码、收包和回收，`receiveVoiceAudio` 从 134 行降为 71 行。系统通知分开权限、到期清理与投递，Linux 单独处理绑定服务实例的 D-Bus 信号。
+- 新增 9 项测试覆盖消息语法和边界、启动外观覆盖与快照隔离、帮助筛选及语音队列。起点两版全量通过。改后 `go test [-tags=lite] -count=1 -timeout=35m -json ./...` 两版各 2,002 通过、11 条件跳过、0 失败，桌面包 123.089s／123.675s。首轮全量与四份批量截图并行时，两版均在 `TestLinuxVoicePCMThroughNativeServer/1` 未满足连续 400ms 的断言；保持代码和时限不变，独立运行整项 3 次通过，错开截图负载复跑两版全量通过。
+- 以改前、改后各自编译的测试程序执行[原生对照及补充场景](docs/testing.md#重构前后原生对照)，加入语音输入与音量、图片查看器及行内动图。按同秒重拍用户房选择器与回复后，每版 356 张 PNG 和 12 份布局 JSON 分别逐字节一致。日志及对照位于忽略的 `.qa/refactor-5e69315/`。未做新网页版本、生产账号或实体设备验收，未打包发行。
+- 两版专项 `-race -run '^Test(Voice|Opus|SystemNot|LinuxNot|LinuxSystem|Background|SEKAI|Format|Notice|Help|Inline|ImageViewer|Launch|BlockBoundaries|InvalidPrefix|PrivatePicker|MediaPicker|TaskEditor|MessageMention)'` 每版 298 通过、1 条件跳过、0 失败，未报告数据竞态。两版 `go vet`、Linux 与 Windows amd64 主程序构建、Windows 桌面测试程序交叉编译、`go mod verify`、`python3 scripts/check-source.py` 通过。

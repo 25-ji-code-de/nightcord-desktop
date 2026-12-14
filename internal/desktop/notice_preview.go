@@ -4,7 +4,6 @@ import (
 	"regexp"
 	"strings"
 	"unicode/utf16"
-	"unicode/utf8"
 )
 
 var noticeSpoiler = regexp.MustCompile(`\|\|([^\r\n\x{2028}\x{2029}]*?)\|\|`)
@@ -15,31 +14,14 @@ var noticeURL = regexp.MustCompile(`https?://[^` + messageJSSpace + `]+`)
 // Reminder previews deliberately use main's tokenizer even inside code examples;
 // ordinary message rendering has different literal-preservation rules.
 func noticeParts(text string) []sekaiPart {
-	var out []sekaiPart
-	start, count := 0, 0
-	for i := 0; i < len(text) && count < maxSEKAITokens; {
-		p, n := sekaiAt(text[i:])
-		if n == 0 && text[i] == '[' && legacyToken.MatchString(text[i:]) {
-			p, n = legacySekaiAt(text[i:])
+	return scanParts(text, func(text string) (sekaiPart, int) {
+		if text[0] == '[' && legacyToken.MatchString(text) {
+			return legacySekaiAt(text)
 		}
-		if n > 0 {
-			if i > start {
-				out = append(out, sekaiPart{raw: text[start:i], text: text[start:i]})
-			}
-			out = append(out, p)
-			count++
-			i += n
-			start = i
-		} else {
-			_, n = utf8.DecodeRuneInString(text[i:])
-			i += n
-		}
-	}
-	if start < len(text) {
-		out = append(out, sekaiPart{raw: text[start:], text: text[start:]})
-	}
-	return out
+		return sekaiAt(text)
+	})
 }
+
 func truncateNotice(text string, limit int, ellipsis string) string {
 	units := utf16.Encode([]rune(text))
 	if len(units) > limit {
@@ -47,6 +29,7 @@ func truncateNotice(text string, limit int, ellipsis string) string {
 	}
 	return text
 }
+
 func noticePreview(body string, specific bool) string {
 	var out []string
 	for _, p := range noticeParts(body) {

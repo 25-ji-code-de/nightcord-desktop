@@ -2,10 +2,11 @@ package desktop
 
 import (
 	"fmt"
-	"github.com/egoist/mygo/ui"
 	"net/url"
 	"path"
 	"time"
+
+	"github.com/egoist/mygo/ui"
 )
 
 func viewerFilename(source string) string {
@@ -19,6 +20,7 @@ func viewerFilename(source string) string {
 	}
 	return name
 }
+
 func (a *desktop) viewerDownloadScope() (*messageRenderScope, string) {
 	v := &a.imageView
 	if v.source == "room-chat" {
@@ -29,6 +31,7 @@ func (a *desktop) viewerDownloadScope() (*messageRenderScope, string) {
 	}
 	return nil, ""
 }
+
 func (a *desktop) saveViewerImage(c *ui.Context) {
 	if !a.imageOpen || !a.validPrivateImage() {
 		return
@@ -42,9 +45,20 @@ func (a *desktop) saveViewerImage(c *ui.Context) {
 	a.imageView.media.downloadKey = a.scopedFileDownloadKey(a.viewerOriginalURL(), scope, dmID)
 	a.imageView.media.downloadRevision = a.imageView.media.revision
 }
+
 func (a *desktop) imageViewerChrome(c *ui.Context, panel ui.Element) {
+	status := a.updateViewerActivity(c, panel)
+	opacity := float32(1)
+	if a.imageView.hidden {
+		opacity = 0
+	}
+	a.viewerInfo(c, opacity, status)
+	a.viewerCornerButtons(c, opacity)
+	a.viewerToolbar(c, opacity)
+}
+
+func (a *desktop) updateViewerActivity(c *ui.Context, panel ui.Element) string {
 	v := &a.imageView
-	w, h := c.Size()
 	now := c.Now()
 	if !v.mounted {
 		v.lastActive = now
@@ -73,10 +87,12 @@ func (a *desktop) imageViewerChrome(c *ui.Context, panel ui.Element) {
 	if !hidden && !pinned && !v.dragging && !v.more && !busy {
 		c.After(max(time.Millisecond, 3*time.Second-now.Sub(v.lastActive)))
 	}
-	opacity := float32(1)
-	if hidden {
-		opacity = 0
-	}
+	return downloadStatus
+}
+
+func (a *desktop) viewerInfo(c *ui.Context, opacity float32, downloadStatus string) {
+	v := &a.imageView
+	w, _ := c.Size()
 	top, padX, padY, infoFont := float32(20), float32(20), float32(10), float32(14)
 	if w <= 600 {
 		top, padX, padY, infoFont = 15, 16, 8, 12
@@ -103,6 +119,11 @@ func (a *desktop) imageViewerChrome(c *ui.Context, panel ui.Element) {
 			}
 		})
 	})
+}
+
+func (a *desktop) viewerCornerButtons(c *ui.Context, opacity float32) {
+	v := &a.imageView
+	hidden := v.hidden
 	closeRight := float32(20)
 	if a.window != nil {
 		closeRight = 92
@@ -120,6 +141,12 @@ func (a *desktop) imageViewerChrome(c *ui.Context, panel ui.Element) {
 	more := a.viewerButton(c, "图片选项", "more", 44, 20, hidden).Absolute().Top(20).Left(20).Background(ui.RGBA(30, 25, 40, .6)).OnClick(func() { v.more = !v.more; v.lastActive = c.Now() })
 	more.Opacity(more.Animate("visible", opacity, 200*time.Millisecond))
 	a.viewerOptions(c)
+}
+
+func (a *desktop) viewerToolbar(c *ui.Context, opacity float32) {
+	v := &a.imageView
+	hidden := v.hidden
+	w, h := c.Size()
 	size, glyph, gap, bottom, padding, scaleWidth, scaleFont := float32(40), float32(20), float32(8), float32(30), float32(20), float32(66), float32(14)
 	if w <= 600 {
 		size, glyph, gap, bottom, padding, scaleWidth, scaleFont = 44, 18, 4, 20, 8, 48, 12
@@ -162,7 +189,7 @@ func (a *desktop) imageViewerChrome(c *ui.Context, panel ui.Element) {
 			a.viewerButton(c, "放大图片", "zoom-in", size, glyph, hidden).OnClick(func() { a.setImageZoom(v.zoom + .2) })
 			a.viewerButton(c, "旋转图片", "rotate", size, glyph, hidden).OnClick(func() { a.rotateImage(1) })
 			a.viewerButton(c, "重置图片", "reset", size, glyph, hidden).OnClick(a.resetImageView)
-			saving := download != nil && (download.busy || download.choosing)
+			saving := v.media.downloading
 			downloadButton := a.viewerButton(c, "下载原图", "download", size, glyph, hidden).Bind(&v.downloadButton).Disabled(saving).OnClick(func() { a.saveViewerImage(c) })
 			if saving {
 				downloadButton.Opacity(.65)
@@ -175,6 +202,7 @@ func (a *desktop) imageViewerChrome(c *ui.Context, panel ui.Element) {
 		ui.Column(c.Key("image-download-status")).Absolute().Left(12).Right(12).Bottom(bottom + size + 32).MaxHeight(max(float32(80), h/3)).AlignItems(ui.Center).Children(func() { a.scopedFileDownloadStatus(c, a.viewerOriginalURL(), scope, dmID) })
 	}
 }
+
 func (a *desktop) viewerButton(c *ui.Context, label, icon string, size, glyph float32, hidden bool) ui.Element {
 	b := ui.ButtonBase(c.Key(label)).Label(label).Tooltip(label).Size(size, size).Shrink(0).Radius(a.radius(size / 2)).Background(ui.RGBA(255, 255, 255, .05)).FocusRingColor(ui.Hex("#FFFFFF")).FocusRingOffset(3).Center().Transition(hoverMotion(200))
 	if b.Focused() {
@@ -203,6 +231,7 @@ func (a *desktop) viewerButton(c *ui.Context, label, icon string, size, glyph fl
 	rotation := b.Animate("close-rotation", angle, 200*time.Millisecond)
 	return b.Children(func() { ui.Icon(c, viewerIcons[icon]).Size(glyph, glyph).TextColor(ui.Hex("#FFFFFF")).Rotate(rotation) })
 }
+
 func (a *desktop) viewerOptions(c *ui.Context) {
 	v := &a.imageView
 	if !v.more {

@@ -35,16 +35,21 @@ python scripts/build-icon.py
 
 | 要改的行为 | 从这里开始（相对 `internal/desktop`） |
 | --- | --- |
+| 启动与快照 | `run.go` 管单实例、本地状态、窗口及退出；`launch_options.go` 解析参数并应用预览路由。快照不读取本地存档，普通启动只用显式指定的外观参数覆盖存档。 |
 | 每帧调度、焦点及弹层 | `lifecycle.go` 将后台结果投递到 UI；`view.go` 依次排空更新、轮询、准备布局与折叠、绑定快捷键、绘制页面及弹层、收尾。`navigation.go` 处理导航动作。 |
 | 登录与资料 | `auth.go` 协调登录窗口、恢复及退出；`auth_session.go` 处理令牌交换、刷新和撤销。资料解析与显示入口在 `profile.go`，弹窗各区在 `profile_dialog.go`。 |
 | 公共房 | `client.go` 管传输生命周期，`client_connect.go` 准备身份、建连和刷新，`client_events.go` 处理限流、就绪及请求应答。UI 侧由 `session.go` 管连接、`public_events.go` 分发事件。输入和发送见 `public_composer.go`、`public_send.go`；回执先于去重处理，只清除对应且未改写的草稿。 |
 | 私信与用户房聊天 | `dm_client.go` 处理私信 HTTP，`dm_watch.go` 订阅私信事件，`managed_chat_client.go` 处理用户房握手和命令。UI 侧 `dm_session.go`、`managed_chat.go` 管会话，`dm_events.go`、`managed_events.go` 处理事件与超时。私信作业见 `dm_jobs.go`。 |
 | 私信与用户房界面 | 会话列表及私信消息行见 `dm_conversations.go`、`dm_message_surface.go`。两种会话共用 `private_composer.go` 的草稿和回复、`private_picker.go` 的选择器、`private_message_body.go` 的正文与贴纸入口。 |
 | 消息折叠 | `message_policy.go` 计算正文特征和指纹，`fold_groups.go` 按时间窗口分组，`fold_similarity.go` 比较 UTF-16 三元组。只有 `message_folds.go` 处理跨帧缓存、展开状态和焦点。 |
+| 消息语法与编辑 | `sekai.go` 处理正文分段，`sekai_legacy.go` 识别旧标记，`mention_wire.go` 序列化提及。`format_editor.go` 保持草稿选区，`format_token.go` 校验输入并生成标记，`format_view.go` 与 `format_form.go` 分别绘制弹层与表单。 |
+| 帮助与任务 | `help_catalog.go` 加载、筛选目录，`help.go` 管搜索、展开与定位，`help_prose.go` 绘制正文。任务编辑器布局与预览在 `task_editor.go`，输入字段和日期在 `task_editor_fields.go`。 |
 | 房间大厅与管理 | `rooms.go` 管页面状态和入口，`rooms_jobs.go` 发请求，`rooms_results.go` 在 UI 侧应用结果。目录、设置、成员列表分别见 `rooms_directory.go`、`rooms_admin_view.go`、`rooms_admin_lists.go`。 |
-| 语音 | `voice_client.go` 串行处理入会、命令和心跳；`voice_peer.go` 管连接协商，`voice_publisher.go` 负责采集与发送，`voice_receiver.go` 负责订阅与播放。Linux 的 libpulse 绑定与连接、设备枚举、PCM 流分别见 `pulse_linux.go`、`voice_inputs_linux.go`、`voice_audio_linux.go`。 |
+| 语音 | `voice_dialog.go` 管面板与焦点，`voice_client.go` 串行处理入会、命令和心跳；`voice_peer.go` 管连接协商，`voice_publisher.go` 负责采集与发送，`voice_receiver.go` 管订阅。`voice_jitter.go` 按时间戳决定播放与补偿，`voice_playout.go` 管收包、解码和取消。Linux 的 libpulse 绑定、设备枚举、PCM 流分别见 `pulse_linux.go`、`voice_inputs_linux.go`、`voice_audio_linux.go`。 |
 | 附件 | `upload.go` 检查源文件、传输表单并确认上传，`upload_message.go` 生成消息。下载按 `file_save_dialog.go` 选目标、`file_download.go` 执行和提交、`file_download_view.go` 显示状态分工。动图的格式检查和播放器生命周期分别见 `animation_format.go`、`animated_image.go`。 |
-| 提醒与媒体 | `alerts.go` 分类，`alert_delivery.go` 投递，`alert_presence.go` 跟踪成员变化；系统通知另走 `system_notice_queue.go`。本地媒体按 `local_media.go` 的任务调度、`local_media_store.go` 的磁盘读写和 `local_media_view.go` 的设置界面分工。 |
+| 提醒与媒体 | `alerts.go` 分类，`alert_delivery.go` 投递，`alert_presence.go` 跟踪成员变化。系统通知的账号偏好与权限见 `system_notifications.go`，排队与投递分别见 `system_notice_queue.go`、`system_notice_delivery.go`。本地媒体按 `local_media.go` 的任务调度、`local_media_store.go` 的磁盘读写和 `local_media_view.go` 的设置界面分工。 |
+
+`internal/sekai` 只依赖标准库，处理 v2 单个标记的解码、编辑器有序描述字段的编码和 UTF-16 长度。正文与通知预览共用分段上限，但通知也解析代码示例里的标记；提及检测和序列化则跳过代码、网址和已有标记，不受显示上限影响。上传与提及的转义策略各自保留，不用编辑器编码替代。
 
 `internal/chatstream` 只负责私信与用户房的 WebSocket 传输，不依赖桌面状态或 MyGo。每条连接由一个协议循环写入，首次发送后用 `Read` 启动唯一读协程，循环退出时用 `Close` 解除阻塞并等待回收。两种协议共用 `chat_lease.go` 中的续期计时，各自校验身份和帧顺序。公共房有不同的访客 Cookie、超时和刷新机制，不走这条路径。
 

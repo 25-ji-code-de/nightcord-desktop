@@ -1,9 +1,11 @@
 package desktop
 
 import (
-	"github.com/egoist/mygo/ui"
+	"slices"
 	"sort"
 	"strings"
+
+	"github.com/egoist/mygo/ui"
 )
 
 var mediaCategoryOrder = strings.Fields("smileys_&_emotion people_&_body animals_&_nature food_&_drink travel_&_places activities objects symbols flags bilibili lark rednote tieba ick saki hnm shiho mnr hrk airi szk khn an akt toya tks emu nene rui knd mfy ena mzk miku rin len luka meiko kaito text")
@@ -18,6 +20,7 @@ func mediaCategoryName(category string) string {
 	}
 	return category
 }
+
 func (a *desktop) mediaCategories(kind string) []string {
 	seen := map[string]bool{}
 	if kind == "emoji" {
@@ -55,6 +58,7 @@ func (a *desktop) mediaPicker(c *ui.Context) {
 		a.mediaPickerContent(c, &a.completion, &a.pickerCategory, &a.pickerList, &a.completionReveal, func(o completionOption) { a.chooseCompletion(o, c) })
 	})
 }
+
 func (a *desktop) mediaPickerContent(c *ui.Context, state *completionState, selectedCategory *string, list *ui.ListState, reveal *bool, choose func(completionOption)) {
 	// The local library remains in Settings. Keep this popup's full height
 	// for the same category strip and media grid as main.
@@ -64,13 +68,8 @@ func (a *desktop) mediaPickerContent(c *ui.Context, state *completionState, sele
 		categoryHeight = a.mobileSize(30, 44)
 	}
 	categories := a.mediaCategories(state.kind)
-	valid := false
-	for _, category := range categories {
-		if category == *selectedCategory {
-			valid = true
-		}
-	}
-	if !valid && len(categories) > 0 {
+
+	if len(categories) > 0 && !slices.Contains(categories, *selectedCategory) {
 		*selectedCategory = categories[0]
 	}
 	options := a.pickerOptions(state.kind, state.query, *selectedCategory)
@@ -88,34 +87,12 @@ func (a *desktop) mediaPickerContent(c *ui.Context, state *completionState, sele
 		return
 	}
 	if grid {
-		ui.ScrollHorizontal(c.Key("media-categories")).Height(categoryHeight+17).Shrink(0).Padding(8).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGBA(255, 255, 255, .08)).Children(func() {
-			ui.Row(c).Gap(4).Children(func() {
-				for index, category := range categories {
-					b := ui.ButtonBase(c.Key(category)).Label("分类 "+mediaCategoryName(category)).Shrink(0).Height(categoryHeight).Padding(5, 9).Radius(a.radius(4)).TextColor(ui.Hex("#B9BBBE")).Center()
-					if mainDM {
-						b.TabStop(category == *selectedCategory).AccessSelected(category == *selectedCategory)
-						if category == *selectedCategory && a.privatePicker.focus {
-							b.Focus()
-							a.privatePicker.focus = false
-						}
-						selectCategory := func(next int) {
-							*selectedCategory = categories[(next+len(categories))%len(categories)]
-							state.selected = 0
-							list.ScrollTo(0, ui.Start)
-							a.privatePicker.focus = true
-						}
-						b.OnShortcut(0, ui.KeyRight, func() { selectCategory(index + 1) })
-						b.OnShortcut(0, ui.KeyLeft, func() { selectCategory(index - 1) })
-						b.OnShortcut(0, ui.KeyHome, func() { selectCategory(0) })
-						b.OnShortcut(0, ui.KeyEnd, func() { selectCategory(len(categories) - 1) })
-					}
-					if category == *selectedCategory || b.Hovered() {
-						b.Background(ui.Hex("#40444B")).TextColor(ui.Hex("#FFFFFF"))
-					}
-					b.OnClick(func() { *selectedCategory = category; state.selected = 0; list.ScrollTo(0, ui.Start) }).Children(func() { ui.Text(c, mediaCategoryName(category)).FontSize(12).SingleLine() })
-				}
-			})
-		})
+		selectCategory := func(category string) {
+			*selectedCategory = category
+			state.selected = 0
+			list.ScrollTo(0, ui.Start)
+		}
+		a.mediaCategoryStrip(c, categories, *selectedCategory, categoryHeight, mainDM, selectCategory)
 	}
 	if len(options) == 0 {
 		ui.Text(c, "没有匹配的表情或贴纸").Padding(16).FontSize(13)
@@ -148,44 +125,72 @@ func (a *desktop) mediaPickerContent(c *ui.Context, state *completionState, sele
 					ui.Box(c).Grow(1).Basis(0).MinWidth(0).Padding(4).Border(1, ui.Transparent)
 					continue
 				}
-				o := options[i]
-				label := "贴纸 ["
-				value := o.label
-				if o.emoji != nil {
-					label = "表情 "
-					value = o.label
-				} else {
-					value = "[" + o.sticker.code + "]"
-					label = "贴纸 "
-				}
-				b := ui.ButtonBase(c.Key(value)).Label(label+value).Tooltip(value).Grow(1).Basis(0).MinWidth(0).Height(rowHeight-4).Padding(4).Radius(a.radius(4)).Border(1, ui.Transparent).TextColor(ui.Hex("#B9BBBE"))
-				if b.Hovered() || i == state.selected {
-					b.Background(ui.Hex("#40444B")).BorderColor(ui.RGBA(255, 255, 255, .08)).TextColor(ui.Hex("#FFFFFF"))
-				}
-				b.OnClick(func() { choose(o) }).Children(func() {
-					picture := func() {
-						if o.emoji != nil {
-							a.emojiImage(c, o.emoji, 38)
-							return
-						}
-						a.mediaThumbnail(c, o.sticker.url, nil, 38, "[贴纸]")
-					}
-					if grid {
-						ui.Column(c).Fill().AlignItems(ui.Center).Children(func() {
-							ui.Box(c).Height(40).Center().Children(picture)
-							ui.Text(c, strings.Trim(o.label, ":")).FontSize(10).LineHeight(1.6).FillWidth().SingleLine().TextAlign(ui.Center)
-						})
-					} else {
-						ui.Row(c).Fill().Gap(8).AlignItems(ui.Center).Children(func() {
-							picture()
-							ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-								ui.Text(c, o.label).FontSize(13).SingleLine()
-								ui.Text(c, mediaCategoryName(o.detail)).FontSize(11).TextColor(a.theme.TextMuted).SingleLine()
-							})
-						})
-					}
-				})
+
+				a.mediaPickerItem(c, options[i], grid, i == state.selected, rowHeight, choose)
 			}
 		})
 	}).Height(min(maxHeight, float32(rows)*rowHeight+12)).Padding(8).FillWidth()
+}
+
+func (a *desktop) mediaCategoryStrip(c *ui.Context, categories []string, selectedCategory string, categoryHeight float32, mainDM bool, selectCategory func(string)) {
+	ui.ScrollHorizontal(c.Key("media-categories")).Height(categoryHeight+17).Shrink(0).Padding(8).BorderWidth(0, 0, 1, 0).BorderColor(ui.RGBA(255, 255, 255, .08)).Children(func() {
+		ui.Row(c).Gap(4).Children(func() {
+			for index, category := range categories {
+				b := ui.ButtonBase(c.Key(category)).Label("分类 "+mediaCategoryName(category)).Shrink(0).Height(categoryHeight).Padding(5, 9).Radius(a.radius(4)).TextColor(ui.Hex("#B9BBBE")).Center()
+				if mainDM {
+					b.TabStop(category == selectedCategory).AccessSelected(category == selectedCategory)
+					if category == selectedCategory && a.privatePicker.focus {
+						b.Focus()
+						a.privatePicker.focus = false
+					}
+					move := func(next int) {
+						selectCategory(categories[(next+len(categories))%len(categories)])
+						a.privatePicker.focus = true
+					}
+					b.OnShortcut(0, ui.KeyRight, func() { move(index + 1) })
+					b.OnShortcut(0, ui.KeyLeft, func() { move(index - 1) })
+					b.OnShortcut(0, ui.KeyHome, func() { move(0) })
+					b.OnShortcut(0, ui.KeyEnd, func() { move(len(categories) - 1) })
+				}
+				if category == selectedCategory || b.Hovered() {
+					b.Background(ui.Hex("#40444B")).TextColor(ui.Hex("#FFFFFF"))
+				}
+				b.OnClick(func() { selectCategory(category) }).Children(func() { ui.Text(c, mediaCategoryName(category)).FontSize(12).SingleLine() })
+			}
+		})
+	})
+}
+
+func (a *desktop) mediaPickerItem(c *ui.Context, o completionOption, grid, selected bool, rowHeight float32, choose func(completionOption)) {
+	label, value := "表情 ", o.label
+	if o.emoji == nil {
+		label, value = "贴纸 ", "["+o.sticker.code+"]"
+	}
+	b := ui.ButtonBase(c.Key(value)).Label(label+value).Tooltip(value).Grow(1).Basis(0).MinWidth(0).Height(rowHeight-4).Padding(4).Radius(a.radius(4)).Border(1, ui.Transparent).TextColor(ui.Hex("#B9BBBE"))
+	if b.Hovered() || selected {
+		b.Background(ui.Hex("#40444B")).BorderColor(ui.RGBA(255, 255, 255, .08)).TextColor(ui.Hex("#FFFFFF"))
+	}
+	b.OnClick(func() { choose(o) }).Children(func() {
+		picture := func() {
+			if o.emoji != nil {
+				a.emojiImage(c, o.emoji, 38)
+				return
+			}
+			a.mediaThumbnail(c, o.sticker.url, nil, 38, "[贴纸]")
+		}
+		if grid {
+			ui.Column(c).Fill().AlignItems(ui.Center).Children(func() {
+				ui.Box(c).Height(40).Center().Children(picture)
+				ui.Text(c, strings.Trim(o.label, ":")).FontSize(10).LineHeight(1.6).FillWidth().SingleLine().TextAlign(ui.Center)
+			})
+		} else {
+			ui.Row(c).Fill().Gap(8).AlignItems(ui.Center).Children(func() {
+				picture()
+				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+					ui.Text(c, o.label).FontSize(13).SingleLine()
+					ui.Text(c, mediaCategoryName(o.detail)).FontSize(11).TextColor(a.theme.TextMuted).SingleLine()
+				})
+			})
+		}
+	})
 }
