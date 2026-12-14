@@ -111,6 +111,19 @@ Remove-Item Env:NIGHTCORD_AUTH_BROWSER_PROBE
 
 设置 `NIGHTCORD_LINK_BROWSER_SCREENSHOT` 或 `NIGHTCORD_AUTH_BROWSER_SCREENSHOT` 可保存截图。普通浏览器原生窗口截图不包含 WebView2 合成层，后者另存为路径加 `.web.png`。运行普通测试前清除探针环境变量。
 
+## 重构前后原生对照
+
+要检查控件拆分是否影响布局，可在两个源码目录分别执行以下命令。使用不同的空输出目录、相同的字体和构建标签。两版分别比较，不用 embed 的表情截图作为 lite 的期望值。
+
+```sh
+out="$PWD/.qa/native-check"
+mkdir -p "$out"
+NIGHTCORD_SNAPSHOTS="$out" NIGHTCORD_CAPTURE_DIR="$out" go test ./internal/desktop -count=1 \
+  -run '^Test((Core|Task|Format)ReferenceSnapshots|PanelLayouts|Round3Layouts|ComposerLayoutAndCaret|FriendsNativeNavigationAndCapture|AccountPanelsNavigationAndLayout|InviteControlsNativeLayout|PrivateTypingCompletion|PrivatePickerReplyAndFocus|DMBackgroundRevisionsHideAndNavigation|VisibilityRosterSilentChangesAndSelfIdentity|ChatMessageLayoutAndActions|ToolVisualLayoutAndKeyboard|AlertSettingsCategoriesFocusAndCards)$'
+```
+
+用 `diff -qr` 比较两目录中的 PNG 和布局 JSON。任务钟和部分私信时间来自系统时钟，跨分钟会产生差异。可先在两个版本分别 `go test -c -o <绝对路径> ./internal/desktop`，再从各自的 `internal/desktop` 目录同时运行测试程序，设置同样的两个输出环境变量并使用 `-test.run` 传入上述表达式。lite 在编译时加 `-tags=lite`。只比较相同场景；这项检查不替代真实网页或操作系统窗口验证。
+
 ## 网页对照
 
 需要 Node.js、独立安装的 Playwright，以及完整上游网页检出。当前统一基准为线上 `main@21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，默认读取 `.qa/web-main`；所有截图脚本校验完整 SHA、main／detached 分支和干净工作区，包括未跟踪文件。`NIGHTCORD_WEB_SOURCE` 可指定同一提交的独立检出；同 SHA 的 dev 也不接受，不借用上游的 node_modules。首次可执行 `git -C ../nightcord-work worktree add --detach ../nightcord-desktop/.qa/web-main 21b13ec` 建立本地快照；不要覆盖已有未保存的参考目录。下文有轮次标识的旧基准／结果为历史证据，当前命令以本节及文末为准。

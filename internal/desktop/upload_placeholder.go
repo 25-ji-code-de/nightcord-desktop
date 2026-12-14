@@ -35,7 +35,7 @@ func (a *desktop) beginUploadPlaceholder(u *attachmentUpload) {
 	a.persist()
 }
 
-func (a *desktop) setUploadSelection(start, end int) {
+func (a *composerState) setUploadSelection(start, end int) {
 	a.pendingCaret = nil
 	a.pendingSelection = &[2]int{start, end}
 	a.completionText, a.completionStart, a.completionEnd = a.draft, start, end

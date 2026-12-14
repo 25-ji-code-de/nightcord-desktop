@@ -52,6 +52,7 @@ type managedConnection struct {
 }
 
 var managedRequestID = regexp.MustCompile(`^[a-zA-Z0-9_-]{16,80}$`)
+var errManagedDisconnected = errors.New("用户房连接已断开；重连读取历史后可沿用原编号重试")
 
 func validManagedMessage(m managedMessage) bool {
 	return m.Seq > 0 && m.Seq <= 9007199254740991 && strings.HasPrefix(m.SenderID, "sekai:") && m.SenderID == m.Sender.ID && managedRequestID.MatchString(m.ClientID) && (m.Kind == "text" || m.Kind == "sticker") && strings.TrimSpace(m.Text) != "" && len(utf16.Encode([]rune(m.Text))) <= 256
@@ -70,7 +71,7 @@ func (w *managedConnection) run(ctx context.Context, s *passSession, origin, id 
 		}
 	}
 	fail := func() {
-		emit(managedEvent{err: errors.New("用户房连接已断开；重连读取历史后可沿用原编号重试")})
+		emit(managedEvent{err: errManagedDisconnected})
 	}
 	if s == nil || !managedRoomID.MatchString(id) {
 		fail()
@@ -101,6 +102,63 @@ func (w *managedConnection) run(ctx context.Context, s *passSession, origin, id 
 	stop := context.AfterFunc(ctx, func() { ws.Close() })
 	defer stop()
 	ws.MaxPayloadBytes = 1 << 20
+	w.serve(ctx, ws, s, id, config.Mode, emit)
+}
+
+func readManagedFrames(ctx context.Context, ws *websocket.Conn, frames chan<- managedFrame, readErr chan<- error, done chan<- struct{}) {
+	defer close(done)
+	for {
+		var frame managedFrame
+		if err := websocket.JSON.Receive(ws, &frame); err != nil {
+			select {
+			case readErr <- err:
+			case <-ctx.Done():
+			}
+			return
+		}
+		select {
+		case frames <- frame:
+		case <-ctx.Done():
+			return
+		}
+	}
+}
+
+func (frame managedFrame) validForRoom(id string) bool {
+	if frame.Room != nil && (frame.Room.ID != id || !strings.HasPrefix(frame.Room.OwnerID, "sekai:")) {
+		return false
+	}
+	for _, message := range frame.Messages {
+		if !validManagedMessage(message) || message.Seq > frame.LatestSeq {
+			return false
+		}
+	}
+	return frame.Message == nil || validManagedMessage(*frame.Message)
+}
+
+func (frame managedFrame) validReady(userID, authID string, awaiting bool) bool {
+	if !awaiting {
+		authID = ""
+	}
+	if frame.RequestID != authID || frame.User.ID != userID || !frame.User.Authenticated || frame.Room == nil {
+		return false
+	}
+	validRole := frame.Role == "member" || frame.Role == "owner" && frame.Room.OwnerID == userID
+	return validRole && frame.AuthExpiresAt > time.Now().Add(time.Minute).UnixMilli()
+}
+
+func resetManagedTimer(timer *time.Timer, delay time.Duration) {
+	if !timer.Stop() {
+		select {
+		case <-timer.C:
+		default:
+		}
+	}
+	timer.Reset(delay)
+}
+
+func (w *managedConnection) serve(ctx context.Context, ws *websocket.Conn, s *passSession, id, mode string, emit func(managedEvent)) {
+	fail := func() { emit(managedEvent{err: errManagedDisconnected}) }
 	send := func(body map[string]any) error {
 		_ = ws.SetWriteDeadline(time.Now().Add(10 * time.Second))
 		return websocket.JSON.Send(ws, body)
@@ -123,24 +181,7 @@ func (w *managedConnection) run(ctx context.Context, s *passSession, origin, id 
 	child, stopChild := context.WithCancel(ctx)
 	done := make(chan struct{})
 	defer func() { stopChild(); ws.Close(); <-done }()
-	go func() {
-		defer close(done)
-		for {
-			var f managedFrame
-			if err := websocket.JSON.Receive(ws, &f); err != nil {
-				select {
-				case readErr <- err:
-				case <-child.Done():
-				}
-				return
-			}
-			select {
-			case frames <- f:
-			case <-child.Done():
-				return
-			}
-		}
-	}()
+	go readManagedFrames(child, ws, frames, readErr, done)
 	timer := time.NewTimer(15 * time.Second)
 	defer timer.Stop()
 	awaiting, initial := true, true
@@ -155,13 +196,7 @@ func (w *managedConnection) run(ctx context.Context, s *passSession, origin, id 
 			if awaiting {
 				continue
 			}
-			if !timer.Stop() {
-				select {
-				case <-timer.C:
-				default:
-				}
-			}
-			timer.Reset(0)
+			resetManagedTimer(timer, 0)
 		case <-timer.C:
 			if awaiting {
 				fail()
@@ -188,36 +223,19 @@ func (w *managedConnection) run(ctx context.Context, s *passSession, origin, id 
 			if initial && f.Type != "ready" && f.Type != "room:visibility-required" && f.Type != "error" {
 				continue
 			}
-			if f.Room != nil && (f.Room.ID != id || !strings.HasPrefix(f.Room.OwnerID, "sekai:")) {
-				fail()
-				return
-			}
-			valid := true
-			for _, m := range f.Messages {
-				valid = valid && validManagedMessage(m) && m.Seq <= f.LatestSeq
-			}
-			if f.Message != nil {
-				valid = valid && validManagedMessage(*f.Message)
-			}
-			if !valid {
+			if !f.validForRoom(id) {
 				fail()
 				return
 			}
 			switch f.Type {
 			case "ready", "room:visibility-required":
-				if (awaiting && f.RequestID != authID || !awaiting && f.RequestID != "") || f.User.ID != s.profile.ID || !f.User.Authenticated || f.Room == nil || (f.Role != "owner" && f.Role != "member") || (f.Role == "owner" && f.Room.OwnerID != s.profile.ID) || f.AuthExpiresAt <= time.Now().Add(time.Minute).UnixMilli() {
+				if !f.validReady(s.profile.ID, authID, awaiting) {
 					fail()
 					return
 				}
 				awaiting = false
-				if !timer.Stop() {
-					select {
-					case <-timer.C:
-					default:
-					}
-				}
-				timer.Reset(time.Until(time.UnixMilli(f.AuthExpiresAt).Add(-time.Minute)))
-				emit(managedEvent{frame: f, mode: config.Mode, initial: initial})
+				resetManagedTimer(timer, time.Until(time.UnixMilli(f.AuthExpiresAt).Add(-time.Minute)))
+				emit(managedEvent{frame: f, mode: mode, initial: initial})
 				initial = false
 			case "error":
 				emit(managedEvent{frame: f})

@@ -22,6 +22,7 @@ type systemNotificationPreferences struct {
 	PausedUntil int64                        `json:"paused_until,omitempty"`
 	Rooms       map[string]systemRoomNotices `json:"rooms,omitempty"`
 }
+
 type systemRoomNotices struct {
 	Message  bool `json:"message,omitempty"`
 	Reply    bool `json:"reply,omitempty"`
@@ -44,6 +45,7 @@ func normalizeSystemNoticePreferences(p systemNotificationPreferences) systemNot
 	}
 	return p
 }
+
 func (p systemRoomNotices) matches(reasons []string) bool {
 	for _, kind := range reasons {
 		if kind == "message" && p.Message || kind == "reply" && p.Reply || kind == "mention" && p.Mention || kind == "everyone" && p.Everyone {
@@ -58,7 +60,9 @@ type systemNoticeTarget struct{ owner, source, id, reason string }
 func (t systemNoticeTarget) key() string { return scopeKey(t.owner, t.source, t.id) }
 
 type systemNotice struct{ ID, Title, Body string }
+
 type systemNoticeBackend func(context.Context, systemNotice, func()) (func(), error)
+
 type pendingSystemNotice struct {
 	target systemNoticeTarget
 	due    time.Time
@@ -88,6 +92,7 @@ func (d *systemNoticeDelivery) stop() {
 		closeFn()
 	}
 }
+
 func (d *systemNoticeDelivery) delivered(closeFn func(), err error) {
 	d.mu.Lock()
 	closed := d.closed
@@ -122,10 +127,12 @@ func (a *desktop) systemNoticeOwner() string {
 	}
 	return scopeKey(a.pass.server, "system-notifications", a.pass.profile.ID)
 }
+
 func (a *desktop) systemNoticesEnabled(now time.Time) bool {
 	s := &a.systemNotices
 	return s.backend != nil && s.preferences.Enabled && s.preferences.Owner == a.systemNoticeOwner() && s.preferences.Owner != "" && s.preferences.PausedUntil <= now.UnixMilli()
 }
+
 func (a *desktop) syncSystemNoticeOwner() {
 	s := &a.systemNotices
 	owner := a.systemNoticeOwner()
@@ -139,6 +146,7 @@ func (a *desktop) syncSystemNoticeOwner() {
 		a.persist()
 	}
 }
+
 func (a *desktop) resetSystemNoticeDelivery() {
 	s := &a.systemNotices
 	s.generation++
@@ -153,6 +161,7 @@ func (a *desktop) resetSystemNoticeDelivery() {
 	s.deliveries = nil
 	s.lastRoom = nil
 }
+
 func (a *desktop) logoutSystemNotices() {
 	a.resetSystemNoticeDelivery()
 	s := &a.systemNotices
@@ -161,6 +170,7 @@ func (a *desktop) logoutSystemNotices() {
 		a.persist()
 	}
 }
+
 func (a *desktop) startSystemNotice(target systemNoticeTarget, now time.Time) *systemNoticeDelivery {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	d := &systemNoticeDelivery{target: target, cancel: cancel, result: make(chan error, 1), started: now}
@@ -196,6 +206,7 @@ func (a *desktop) startSystemNotice(target systemNoticeTarget, now time.Time) *s
 	}()
 	return d
 }
+
 func (a *desktop) enableSystemNotices(preferences systemNotificationPreferences) {
 	a.syncSystemNoticeOwner()
 	s := &a.systemNotices
@@ -212,6 +223,7 @@ func (a *desktop) enableSystemNotices(preferences systemNotificationPreferences)
 	s.status = "正在检查系统通知权限…"
 	s.enabling = a.startSystemNotice(systemNoticeTarget{owner: owner, source: "test"}, time.Now())
 }
+
 func (a *desktop) disableSystemNotices() {
 	a.resetSystemNoticeDelivery()
 	a.systemNotices.preferences = systemNotificationPreferences{}
@@ -221,6 +233,7 @@ func (a *desktop) disableSystemNotices() {
 		a.systemNotices.status = "本次运行的桌面通知已关闭，但设置无法保存，下次启动请再次检查。"
 	}
 }
+
 func (a *desktop) pauseSystemNotices(now time.Time) {
 	s := &a.systemNotices
 	if s.preferences.Owner != a.systemNoticeOwner() || !s.preferences.Enabled {
@@ -236,148 +249,6 @@ func (a *desktop) pauseSystemNotices(now time.Time) {
 	}
 	a.persist()
 }
-func (a *desktop) queueSystemNotice(target systemNoticeTarget, now time.Time) {
-	a.syncSystemNoticeOwner()
-	if !a.systemNoticesEnabled(now) || target.owner != a.systemNoticeOwner() || !a.systemNoticeRelevant(target, now) {
-		return
-	}
-	s := &a.systemNotices
-	if s.pending == nil {
-		s.pending = map[string]pendingSystemNotice{}
-	}
-	key := target.key()
-	if pending, exists := s.pending[key]; exists {
-		pending.target = target
-		s.pending[key] = pending
-		return
-	}
-	if len(s.pending) >= 64 {
-		return
-	}
-	due := now.Add(2 * time.Second)
-	if target.source != "dm" {
-		due = now.Add(15 * time.Second)
-		if next := s.lastRoom[key].Add(time.Minute); next.After(due) {
-			due = next
-		}
-	}
-	s.pending[key] = pendingSystemNotice{target: target, due: due}
-}
-func (a *desktop) queueDMSystemNotice(cv dmConversation) {
-	if a.dm.auth != a.pass || !a.dm.ready || cv.Hidden || cv.Unread <= 0 {
-		return
-	}
-	a.queueSystemNotice(systemNoticeTarget{owner: a.systemNoticeOwner(), source: "dm", id: cv.ID}, time.Now())
-}
-func (a *desktop) queueRoomSystemNotice(source string, reasons []string) {
-	if source != "chat" && source != "room-chat" {
-		return
-	}
-	room := a.roomName
-	if source == "room-chat" {
-		room = a.managedChat.room.ID
-	}
-	p := a.systemNotices.preferences.Rooms[room]
-	for _, reason := range reasons {
-		// Ordinary-message preferences do not override disabled targeted alerts.
-		if reason == "message" && len(reasons) > 1 {
-			continue
-		}
-		if p.matches([]string{reason}) {
-			a.queueSystemNotice(systemNoticeTarget{owner: a.systemNoticeOwner(), source: source, id: room, reason: reason}, time.Now())
-			return
-		}
-	}
-}
-func (a *desktop) systemNoticeRelevant(target systemNoticeTarget, now time.Time) bool {
-	if target.owner == "" || target.owner != a.systemNoticeOwner() {
-		return false
-	}
-	if target.source == "test" {
-		return true
-	}
-	if target.source == "dm" {
-		if a.dm.auth != a.pass || a.dm.mode == "off" || a.dm.selected == target.id && a.viewingMessages("dm") {
-			return false
-		}
-		for _, cv := range a.dm.conversations {
-			if cv.ID == target.id {
-				return !cv.Hidden && !cv.RefuseIncoming && cv.Unread > 0 && cv.State != "rejected" && cv.State != "blocked"
-			}
-		}
-		return false
-	}
-	if target.source == "chat" {
-		if a.managedChat.auth != nil || a.roomName != target.id || !a.connected {
-			return false
-		}
-	} else if target.source == "room-chat" {
-		if a.managedChat.auth != a.pass || a.managedChat.room.ID != target.id || !a.managedChat.ready || a.managedChat.blocked || a.managedChat.visibilityRequired {
-			return false
-		}
-	} else {
-		return false
-	}
-	if !a.systemNotices.preferences.Rooms[target.id].matches([]string{target.reason}) {
-		return false
-	}
-	return !a.viewingMessages(target.source) && a.alertsFor(a.alertScopeFor(target.source, target.id)).PausedUntil <= now.UnixMilli()
-}
-func (a *desktop) openSystemNotice(target systemNoticeTarget) {
-	if target.owner == "" || target.owner != a.systemNoticeOwner() || !a.systemNotices.preferences.Enabled {
-		return
-	}
-	if d := a.systemNotices.deliveries[target.key()]; d != nil {
-		d.stop()
-		delete(a.systemNotices.deliveries, target.key())
-	}
-	if target.source == "dm" {
-		if !a.dmAvailable() || a.dm.auth != a.pass {
-			return
-		}
-		found := false
-		for _, cv := range a.dm.conversations {
-			if cv.ID == target.id && !cv.Hidden {
-				found = true
-				break
-			}
-		}
-		if !found {
-			return
-		}
-		if a.guardRoomNavigation(func() { a.openSystemNotice(target) }) {
-			return
-		}
-		a.settingsOpen, a.profileOpen, a.imageOpen, a.voiceOpen = false, false, false, false
-		a.openDM()
-		a.selectDM(target.id)
-	} else if (target.source == "room-chat" || target.source == "chat") && notificationRoomID.MatchString(target.id) {
-		if a.guardRoomNavigation(func() { a.openSystemNotice(target) }) {
-			return
-		}
-		a.settingsOpen, a.profileOpen, a.drawerOpen = false, false, false
-		if target.source == "room-chat" {
-			if a.managedChat.auth == a.pass && a.managedChat.room.ID == target.id {
-				a.goCurrentChat(true)
-			} else if managedRoomID.MatchString(target.id) {
-				a.enterRoomDestination(target.id, "")
-			}
-		} else {
-			a.captureReading()
-			a.persist()
-			a.returnToOfficialRoom()
-			if a.roomName != target.id {
-				a.roomName = target.id
-				a.activateIdentity(a.pass.profile.ID)
-				if a.live {
-					a.connect()
-				}
-			}
-			a.goChat(true)
-		}
-	}
-
-}
 
 func systemNoticeError(err error) string {
 	if errors.Is(err, mygo.ErrNotificationsDenied) {
@@ -385,6 +256,7 @@ func systemNoticeError(err error) string {
 	}
 	return "无法显示桌面通知，请检查系统通知设置后重试。"
 }
+
 func (a *desktop) pollSystemNotices(c *ui.Context) {
 	a.pollSystemNoticesAt(time.Now())
 	s := &a.systemNotices
@@ -405,12 +277,14 @@ func (a *desktop) pollSystemNotices(c *ui.Context) {
 		}
 	}
 }
+
 func systemNoticeLifetime(target systemNoticeTarget) time.Duration {
 	if target.source == "test" {
 		return 5 * time.Second
 	}
 	return 10 * time.Minute
 }
+
 func (a *desktop) pollSystemNoticesAt(now time.Time) {
 	a.syncSystemNoticeOwner()
 	s := &a.systemNotices

@@ -20,108 +20,14 @@ func (a *desktop) taskContentWidth(c *ui.Context) float32 {
 
 func (a *desktop) tasksPanel(c *ui.Context) {
 	a.panelFrame(c, "tasks:"+a.currentTaskScope(), "任务", "check", func() {
-		narrow := a.taskContentWidth(c) <= 620
-		var head ui.Element
-		if narrow {
-			head = ui.Column(c).Gap(16).Margin(0, 0, 24, 0)
-		} else {
-			head = ui.Row(c).Gap(24).AlignItems(ui.Center).Margin(0, 0, 28, 0)
-		}
-		head.Children(func() {
-			copy := ui.Column(c).Grow(1).MinWidth(0)
-			if narrow {
-				copy.Grow(0)
-			}
-			copy.Children(func() {
-				var line ui.Element
-				if narrow {
-					line = ui.Row(c).AlignItems(ui.Center).Gap(12)
-				} else {
-					line = ui.Column(c)
-				}
-				line.Children(func() {
-					ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-						titleSize, bodySize, gap := float32(20), float32(13), float32(8)
-						if narrow {
-							titleSize, bodySize, gap = 18, 12, 4
-						}
-						ui.Text(c, "任务台").FontSize(titleSize).FontWeight(600).LineHeight(1.4)
-						ui.Text(c, "记下接下来要做的事。").FontSize(bodySize).LineHeight(1.6).TextColor(a.theme.TextMuted).Margin(gap, 0, 0, 0)
-					})
-					row := ui.Row(c).Gap(12).AlignItems(ui.Center)
-					if !narrow {
-						row.Margin(20, 0, 0, 0)
-					}
-					row.Children(func() {
-						a.taskButton(c, "添加任务", "添加任务", "edit", a.openTaskEditor).Height(a.taskControlHeight(c)).Bind(&a.taskOpenHandle)
-						if !narrow {
-							ui.Text(c, "仅保存在此设备").FontSize(11).TextColor(a.theme.TextMuted)
-						}
-					})
-				})
-				if narrow {
-					ui.Text(c, "仅保存在此设备").FontSize(11).TextColor(a.theme.TextMuted).Margin(8, 0, 0, 0)
-				}
-			})
-			size := float32(144)
-			if narrow && !a.stationOccupied("printer") {
-				size = 120
-			}
-			gap := float32(24)
-			if a.taskContentWidth(c) <= 440 {
-				gap = 16
-			}
-			size = min(size, max(0, (a.taskContentWidth(c)-gap)/2))
-			ui.Row(c).Label("任务设备台").Gap(gap).AlignItems(ui.End).AlignSelf(ui.Center).Padding(0, 0, 4, 0).Children(func() {
-				ui.Column(c).Width(size).AlignItems(ui.Center).Children(func() {
-					a.taskPocket(c, "printer", size)
-					ui.ButtonBase(c).Label("出单机").Size(size, size).OnClick(a.openTaskEditor).Children(func() { ui.Image(c, icons["task-printer"]).Size(size, size) })
-					status := "就绪"
-					if a.stationOccupied("printer") {
-						status = "待取单"
-					}
-					ui.Row(c).Gap(6).Margin(6, 0, 0, 0).AlignItems(ui.Center).Children(func() {
-						ui.Text(c, "添加任务").FontSize(11).TextColor(a.theme.TextMuted)
-						ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
-							ui.Box(c).Size(4, 4).Radius(2).Background(ui.Hex("#B0C4B5"))
-							ui.Text(c, status).FontSize(11).TextColor(a.theme.TextMuted)
-						})
-					})
-				})
-				ui.Column(c).Width(size).AlignItems(ui.Center).Children(func() {
-					a.taskPocket(c, "clock", size)
-					a.taskClock(c, size)
-					ui.Text(c, "打卡钟").FontSize(11).TextColor(a.theme.TextMuted).Margin(6, 0, 0, 0)
-				})
-			})
-		})
+		a.taskHeader(c)
 		if a.taskEditorOpen {
 			a.taskEditor(c)
 		}
 		if a.taskError != "" && !a.taskEditorOpen {
 			ui.Text(c, a.taskError).FontSize(13).TextColor(ui.Hex("#FFADB7")).Margin(0, 0, 16, 0)
 		}
-		ui.Row(c).Wrap().Gap(14).Children(func() {
-			for _, s := range a.slips {
-				if s.Station == "printer" {
-					continue
-				}
-				ui.Column(c.Key(fmt.Sprintf("loose-%d", s.ID))).Width(220).Margin(0, 0, 20, 0).Children(func() {
-					a.redSlip(c, s, true, 0)
-					label := "选择贴条"
-					if a.selectedSlip == s.ID {
-						label = "取消选择"
-					}
-					a.focusTaskControl(ui.Button(c, label), fmt.Sprintf("slip:%d", s.ID)).FontSize(11).OnClick(func() {
-						if a.selectedSlip == s.ID {
-							a.selectedSlip = 0
-						} else {
-							a.selectedSlip = s.ID
-						}
-					})
-				})
-			}
-		})
+		a.looseSlips(c)
 		remaining, archived := 0, 0
 		for _, t := range a.tasks {
 			if t.Archived {
@@ -130,64 +36,8 @@ func (a *desktop) tasksPanel(c *ui.Context) {
 				remaining++
 			}
 		}
-		ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, "任务轨道").FontSize(14).FontWeight(600)
-			ui.Textf(c, "轨上 %d 张", remaining).FontSize(11).TextColor(a.theme.TextMuted)
-		})
-		ui.Row(c).Gap(20).Margin(6, 0, 0, 0).Children(func() {
-			for i, label := range []string{"全部任务", "未完成", "已完成"} {
-				a.filterTab(c, label, a.taskFilter == i, func() { a.taskFilter = i; a.taskScroll.X = 0 }).FontSize(12)
-			}
-		})
-		a.taskRail(c)
-		rail := ui.ScrollHorizontal(c.Key("task-rail")).Label("任务横向轨道").Focusable().TrackScroll(&a.taskScroll).Padding(42, 10, 12, 10).Margin(-28, 0, 0, 0)
-		a.taskRailKeys(rail)
-		rail.Children(func() {
-			ui.Row(c).Gap(18).AlignItems(ui.Start).Children(func() {
-				shown := 0
-				for _, t := range a.tasks {
-					if t.Archived || t.Station != "" || a.taskFilter == 1 && t.Done || a.taskFilter == 2 && !t.Done {
-						continue
-					}
-					shown++
-					a.taskTicket(c, t)
-				}
-				if shown == 0 {
-					label := "轨道空着。"
-					if a.taskFilter == 1 {
-						label = "没有未完成的任务。"
-					} else if a.taskFilter == 2 {
-						label = "没有已完成的任务。"
-					}
-					ui.Text(c, label).FontSize(14).LineHeight(1.8).TextColor(a.theme.TextMuted).Padding(20, 0).MinHeight(62)
-				}
-			})
-		})
-		archive := ui.ButtonBase(c.Key("archive")).Label("归档抽屉").Height(50).Padding(0, 16).Margin(16, 0, 0, 0).Gradient(ui.Hex("#393939"), ui.Hex("#313131"), 145).Border(1, ui.Hex("#232229")).Radius(a.radius(4)).OnClick(func() { a.archiveOpen = !a.archiveOpen })
-		if drag, ok := ui.Drop[taskDrag](archive); ok && drag.Scope == a.currentTaskScope() && !drag.Slip {
-			a.archiveTask(drag.ID)
-		}
-		a.focusTaskControl(archive, "archive")
-		archive.Children(func() {
-			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(12).Children(func() {
-				ui.Box(c).Size(32, 10).Background(ui.Hex("#24232A")).Border(2, ui.Hex("#19191F"))
-				ui.Text(c, "归档抽屉").FontSize(11).Padding(3, 8).Border(1, ui.Hex("#1E1E24")).Background(ui.Hex("#DEDDD2")).TextColor(ui.Hex("#57594F"))
-				ui.Spacer(c)
-				ui.Textf(c, "%d 张", archived).Font("Consolas").FontSize(11).TextColor(a.theme.TextMuted)
-			})
-		})
-		if a.archiveOpen {
-			ui.Row(c).Wrap().Gap(16).Padding(16).Children(func() {
-				if archived == 0 {
-					ui.Text(c, "抽屉是空的。").FontSize(13)
-				}
-				for _, t := range a.tasks {
-					if t.Archived {
-						a.taskTicket(c, t)
-					}
-				}
-			})
-		}
+		a.taskTrack(c, remaining)
+		a.taskArchive(c, archived)
 		if a.deletedTask != nil {
 			ui.Row(c).Margin(12, 0).Gap(10).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, "已删除："+a.deletedTask.Title).Tooltip(a.deletedTask.Title).SingleLine().MinWidth(0).FontSize(12).Grow(1)
@@ -247,5 +97,180 @@ func (a *desktop) toggleTask(t *task) {
 			t.Sessions = append(t.Sessions, taskSession{})
 		}
 		t.Sessions[len(t.Sessions)-1].End = now
+	}
+}
+
+func (a *desktop) taskStations(c *ui.Context, narrow bool) {
+
+	size := float32(144)
+	if narrow && !a.stationOccupied("printer") {
+		size = 120
+	}
+	gap := float32(24)
+	if a.taskContentWidth(c) <= 440 {
+		gap = 16
+	}
+	size = min(size, max(0, (a.taskContentWidth(c)-gap)/2))
+	ui.Row(c).Label("任务设备台").Gap(gap).AlignItems(ui.End).AlignSelf(ui.Center).Padding(0, 0, 4, 0).Children(func() {
+		ui.Column(c).Width(size).AlignItems(ui.Center).Children(func() {
+			a.taskPocket(c, "printer", size)
+			ui.ButtonBase(c).Label("出单机").Size(size, size).OnClick(a.openTaskEditor).Children(func() { ui.Image(c, icons["task-printer"]).Size(size, size) })
+			status := "就绪"
+			if a.stationOccupied("printer") {
+				status = "待取单"
+			}
+			ui.Row(c).Gap(6).Margin(6, 0, 0, 0).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, "添加任务").FontSize(11).TextColor(a.theme.TextMuted)
+				ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
+					ui.Box(c).Size(4, 4).Radius(2).Background(ui.Hex("#B0C4B5"))
+					ui.Text(c, status).FontSize(11).TextColor(a.theme.TextMuted)
+				})
+			})
+		})
+		ui.Column(c).Width(size).AlignItems(ui.Center).Children(func() {
+			a.taskPocket(c, "clock", size)
+			a.taskClock(c, size)
+			ui.Text(c, "打卡钟").FontSize(11).TextColor(a.theme.TextMuted).Margin(6, 0, 0, 0)
+		})
+	})
+}
+
+func (a *desktop) taskHeader(c *ui.Context) {
+
+	narrow := a.taskContentWidth(c) <= 620
+	var head ui.Element
+	if narrow {
+		head = ui.Column(c).Gap(16).Margin(0, 0, 24, 0)
+	} else {
+		head = ui.Row(c).Gap(24).AlignItems(ui.Center).Margin(0, 0, 28, 0)
+	}
+	head.Children(func() {
+		copy := ui.Column(c).Grow(1).MinWidth(0)
+		if narrow {
+			copy.Grow(0)
+		}
+		copy.Children(func() {
+			var line ui.Element
+			if narrow {
+				line = ui.Row(c).AlignItems(ui.Center).Gap(12)
+			} else {
+				line = ui.Column(c)
+			}
+			line.Children(func() {
+				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+					titleSize, bodySize, gap := float32(20), float32(13), float32(8)
+					if narrow {
+						titleSize, bodySize, gap = 18, 12, 4
+					}
+					ui.Text(c, "任务台").FontSize(titleSize).FontWeight(600).LineHeight(1.4)
+					ui.Text(c, "记下接下来要做的事。").FontSize(bodySize).LineHeight(1.6).TextColor(a.theme.TextMuted).Margin(gap, 0, 0, 0)
+				})
+				row := ui.Row(c).Gap(12).AlignItems(ui.Center)
+				if !narrow {
+					row.Margin(20, 0, 0, 0)
+				}
+				row.Children(func() {
+					a.taskButton(c, "添加任务", "添加任务", "edit", a.openTaskEditor).Height(a.taskControlHeight(c)).Bind(&a.taskOpenHandle)
+					if !narrow {
+						ui.Text(c, "仅保存在此设备").FontSize(11).TextColor(a.theme.TextMuted)
+					}
+				})
+			})
+			if narrow {
+				ui.Text(c, "仅保存在此设备").FontSize(11).TextColor(a.theme.TextMuted).Margin(8, 0, 0, 0)
+			}
+		})
+		a.taskStations(c, narrow)
+	})
+}
+
+func (a *desktop) looseSlips(c *ui.Context) {
+
+	ui.Row(c).Wrap().Gap(14).Children(func() {
+		for _, s := range a.slips {
+			if s.Station == "printer" {
+				continue
+			}
+			ui.Column(c.Key(fmt.Sprintf("loose-%d", s.ID))).Width(220).Margin(0, 0, 20, 0).Children(func() {
+				a.redSlip(c, s, true, 0)
+				label := "选择贴条"
+				if a.selectedSlip == s.ID {
+					label = "取消选择"
+				}
+				a.focusTaskControl(ui.Button(c, label), fmt.Sprintf("slip:%d", s.ID)).FontSize(11).OnClick(func() {
+					if a.selectedSlip == s.ID {
+						a.selectedSlip = 0
+					} else {
+						a.selectedSlip = s.ID
+					}
+				})
+			})
+		}
+	})
+}
+
+func (a *desktop) taskTrack(c *ui.Context, remaining int) {
+
+	ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, "任务轨道").FontSize(14).FontWeight(600)
+		ui.Textf(c, "轨上 %d 张", remaining).FontSize(11).TextColor(a.theme.TextMuted)
+	})
+	ui.Row(c).Gap(20).Margin(6, 0, 0, 0).Children(func() {
+		for i, label := range []string{"全部任务", "未完成", "已完成"} {
+			a.filterTab(c, label, a.taskFilter == i, func() { a.taskFilter = i; a.taskScroll.X = 0 }).FontSize(12)
+		}
+	})
+	a.taskRail(c)
+	rail := ui.ScrollHorizontal(c.Key("task-rail")).Label("任务横向轨道").Focusable().TrackScroll(&a.taskScroll).Padding(42, 10, 12, 10).Margin(-28, 0, 0, 0)
+	a.taskRailKeys(rail)
+	rail.Children(func() {
+		ui.Row(c).Gap(18).AlignItems(ui.Start).Children(func() {
+			shown := 0
+			for _, t := range a.tasks {
+				if t.Archived || t.Station != "" || a.taskFilter == 1 && t.Done || a.taskFilter == 2 && !t.Done {
+					continue
+				}
+				shown++
+				a.taskTicket(c, t)
+			}
+			if shown == 0 {
+				label := "轨道空着。"
+				if a.taskFilter == 1 {
+					label = "没有未完成的任务。"
+				} else if a.taskFilter == 2 {
+					label = "没有已完成的任务。"
+				}
+				ui.Text(c, label).FontSize(14).LineHeight(1.8).TextColor(a.theme.TextMuted).Padding(20, 0).MinHeight(62)
+			}
+		})
+	})
+}
+
+func (a *desktop) taskArchive(c *ui.Context, archived int) {
+
+	archive := ui.ButtonBase(c.Key("archive")).Label("归档抽屉").Height(50).Padding(0, 16).Margin(16, 0, 0, 0).Gradient(ui.Hex("#393939"), ui.Hex("#313131"), 145).Border(1, ui.Hex("#232229")).Radius(a.radius(4)).OnClick(func() { a.archiveOpen = !a.archiveOpen })
+	if drag, ok := ui.Drop[taskDrag](archive); ok && drag.Scope == a.currentTaskScope() && !drag.Slip {
+		a.archiveTask(drag.ID)
+	}
+	a.focusTaskControl(archive, "archive")
+	archive.Children(func() {
+		ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(12).Children(func() {
+			ui.Box(c).Size(32, 10).Background(ui.Hex("#24232A")).Border(2, ui.Hex("#19191F"))
+			ui.Text(c, "归档抽屉").FontSize(11).Padding(3, 8).Border(1, ui.Hex("#1E1E24")).Background(ui.Hex("#DEDDD2")).TextColor(ui.Hex("#57594F"))
+			ui.Spacer(c)
+			ui.Textf(c, "%d 张", archived).Font("Consolas").FontSize(11).TextColor(a.theme.TextMuted)
+		})
+	})
+	if a.archiveOpen {
+		ui.Row(c).Wrap().Gap(16).Padding(16).Children(func() {
+			if archived == 0 {
+				ui.Text(c, "抽屉是空的。").FontSize(13)
+			}
+			for _, t := range a.tasks {
+				if t.Archived {
+					a.taskTicket(c, t)
+				}
+			}
+		})
 	}
 }

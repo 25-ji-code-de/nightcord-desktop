@@ -1,6 +1,10 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 第 62 轮（已验证并推送）
+## 当前状态 · 2026-12-14 · 结构重构
+
+从桌面 `a2dddf4` 开始，整理桌面状态、消息事件、原生页面、任务台和语音模块。本轮保持第 62 轮的网页参考 `main@21b13ec`、资源及产品行为，不做功能追新。模块索引见[开发指南](docs/development.md)，验证记录见文末。
+
+## 前轮状态 · 第 62 轮（已验证并推送）
 
 已 fetch 并对齐桌面 main `f32b3c7` 与网页 main `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，独立参考干净。本轮补齐上传占位、编辑期间完成替换、光标／选区及取消／失败恢复；默认 embed／lite 共用原生实现。产品提交 `aa53467` 已推送，两版全量、专项竞态、构建及实际包入口验证通过；最终结果见文末。
 
@@ -2549,3 +2553,17 @@ Chromium 在 320／760px 运行真实 main 上传入口，覆盖前后输入、�
 构建使用 Go 1.27.4／amd64／CGO_ENABLED=0，主程序带 `-trimpath -ldflags='-s -w'`，Linux 包另带原有应用 ID／版本。产物位于 build／dist，哈希清单为 `build/SHA256SUMS-round62.txt` 和 `dist/SHA256SUMS-linux{,-lite}.txt`；命令、退出码、测试与产物来源见 `.qa/round62/verified-results.json`／`build-results.json`。Windows 仅交叉构建主程序及测试程序，没有生成含 Opus DLL 的完整便携 ZIP，未新增实体设备或生产账号验收，未发布 GitHub Release。
 
 收尾网页 `.git` URL fetch 低速超时，同仓库无后缀 URL 重试成功，HEAD／FETCH_HEAD 仍为干净 `21b13ec`。产品首次 push 遇到 GnuTLS 连接中断，无后缀 URL 重试推送成功（`f32b3c7..aa53467 main -> main`），随后 fetch 确认 origin/main 一致。本文验证记录独立提交推送，不改变已验证产品与产物。下一轮优先继续上传悬浮进度胶囊／动效及并发上传；其他缺口见路线图。
+
+## 2026-12-14 · 结构重构与行为回归
+
+- 桌面起点 `a2dddf4`；独立网页参考保持干净的 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`。本轮查询到网页远端 main 已到 `6360aac2af311c0cb87bfe6314539147336fc134`，没有切换固定参考、重生成资源或引入其功能差异。第 62 轮的对齐范围和已知差距不变。
+- `state.go` 从 631 行缩到 172 行，局部状态随功能组织。主视图按帧准备、快捷键、页面、弹层和收尾拆分，`view` 从 178 行缩到 23 行。导航、输入、好友、设置、目录、任务台、格式和图片查看器保留原有控件顺序及焦点行为。
+- 公共房按连接、身份、成员、消息与回执分工。私信和用户房拆开传输、作业、事件、超时与绘制，房间管理独立处理操作结果。`receive`、`pollDM`、`pollManagedChat`、`pollRooms` 分别从 211／175／210／220 行缩到 55／28／32／23 行。语音按会话、连接、采集发送和订阅播放划分；另拆提醒投递、系统通知队列和媒体存储。
+- `internal/taskboard` 只依赖标准库，统一任务模型、编号恢复、子项匹配和设备占用。两种房间共用任务快照恢复，保留未保存的演示初始内容。新增重复子项、附属红单、保留编号与旧 JSON 读写测试，未改既有测试。
+
+### 验证
+
+- 起始提交两版普通全量通过。重构后 `go test [-tags=lite] -json -count=1 -timeout=35m ./...` 两版均为 1,989 通过、11 条件跳过、0 失败，均有唯一终态。桌面包 220.032s／214.865s，另含任务模型 2 项。跳过条件为可选后端、媒体与显式截图夹具。
+- 从起始提交的源码归档和当前源码分别编译两版测试程序，按[原生对照步骤](docs/testing.md)同一时段采集。每版 206 张 PNG、12 份 JSON，按版本逐文件比对均字节一致。首次不同时段或跨版本采集的任务钟、私信时间和表情不能直接比较。未把原生回归当作新网页版本或实机 1:1 验收。
+- 两版 `go vet ./...`、Linux amd64 主程序构建、Windows amd64 主程序与桌面测试程序交叉编译通过；`go mod verify`、`python3 scripts/check-source.py` 通过。未打包发布、未使用生产账号或实体语音设备。
+- 两版 `go test [-tags=lite] -race -json -timeout=15m -count=1 ./... -run 'Test(Voice|Opus|Room|Managed|DM|Session|Background|SystemNot|AccountBinding|PrivatePayload|TaskStations|EditMatches|SavedTask)'` 最终各 336 通过、3 个可选 Miniflare 跳过、0 失败，未报告数据竞态。首次并行执行时，lite 的 `TestDMReadsCoalesceAndFlushAcrossNavigation` 在 350ms 防抖断言失败（用例耗时 1.7s）；未改时限、断言或代码，单独 `-race -count=5` 和原参数整组复跑均通过。本轮未执行全量竞态。

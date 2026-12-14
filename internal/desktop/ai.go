@@ -14,6 +14,15 @@ import (
 	"time"
 )
 
+type aiState struct {
+	aiBusy                    bool
+	aiSequence                uint64
+	aiPreviewID               int
+	aiPendingWire, aiEndpoint string
+	aiClearTimestamp          int64
+	aiCancel                  context.CancelFunc
+}
+
 var aiPersonas = []struct{ id, name string }{{"nako", "Nako"}, {"asagi", "Asagi"}, {"miku", "Miku"}, {"yui", "汤川唯"}}
 
 type aiTurn struct {

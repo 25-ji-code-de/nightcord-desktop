@@ -29,6 +29,21 @@ python scripts/build-icon.py
 
 语音加载 EXE 旁的 `opus.dll`。开发运行和包测试可使用当前模块根目录下的 `build/opus.dll`。测试不依赖发行目录中的旧二进制。
 
+## 代码导航
+
+`cmd/nightcord` 只负责启动。`internal/desktop` 保留同一 MyGo 控件树及包内类型，`state.go` 组合各功能状态并初始化演示数据。局部操作优先使用所属状态类型作为接收者，涉及不同功能的导航、身份切换和持久化才由 `desktop` 协调。
+
+| 要改的行为 | 从这里开始（相对 `internal/desktop`） |
+| --- | --- |
+| 每帧调度、焦点及弹层 | `lifecycle.go` 将后台结果投递到 UI；`view.go` 依次排空更新、轮询、准备布局与折叠、绑定快捷键、绘制页面及弹层、收尾。`navigation.go` 处理导航动作。 |
+| 公共房 | `client.go` 负责传输，`session.go` 管连接，`public_events.go` 分发事件。输入和发送见 `public_composer.go`、`public_send.go`；回执先于去重处理，只清除对应且未改写的草稿。 |
+| 私信与用户房聊天 | `dm_session.go`、`managed_chat.go` 管会话，`dm_events.go`、`managed_events.go` 处理事件与超时；`*_client.go` 处理协议，`*_ui.go` 和 `*_surface.go` 绘制页面。私信作业单独见 `dm_jobs.go`。 |
+| 房间大厅与管理 | `rooms.go` 管页面状态和入口，`rooms_jobs.go` 发请求，`rooms_results.go` 在 UI 侧应用结果。目录、设置、成员列表分别见 `rooms_directory.go`、`rooms_admin_view.go`、`rooms_admin_lists.go`。 |
+| 语音 | `voice_client.go` 串行处理入会、命令和心跳；`voice_peer.go` 管连接协商，`voice_publisher.go` 负责采集与发送，`voice_receiver.go` 负责订阅与播放。 |
+| 提醒与媒体 | `alerts.go` 分类，`alert_delivery.go` 投递，`alert_presence.go` 跟踪成员变化；系统通知另走 `system_notice_queue.go`。本地媒体按 `local_media.go` 的任务调度、`local_media_store.go` 的磁盘读写和 `local_media_view.go` 的设置界面分工。 |
+
+`internal/taskboard` 只依赖标准库，定义任务、红单、子项和计时记录，处理编号恢复、设备占用和编辑时的子项匹配。桌面侧 `task_model.go` 负责输入校验、交印及保存，`managed_tasks.go` 与 `storage.go` 共用任务快照。任务结构直接影响已有 JSON 存档；修改时同时检查 `go test ./internal/taskboard`、桌面任务测试和跨房间恢复。
+
 ## 打包
 
 ```powershell

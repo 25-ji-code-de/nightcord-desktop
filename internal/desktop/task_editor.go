@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/25-ji-code-de/nightcord-desktop/internal/taskboard"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -201,7 +202,7 @@ func (a *desktop) taskOrderPreview(c *ui.Context, narrow bool, muted ui.Color) {
 					ui.Text(c, "截止 "+a.taskDue)
 				}
 			})
-			items := taskPreviewItems(a.taskItems)
+			items := taskboard.ItemLines(a.taskItems)
 			if len(items) > 0 {
 				top := float32(16)
 				if narrow {
@@ -219,16 +220,6 @@ func (a *desktop) taskOrderPreview(c *ui.Context, narrow bool, muted ui.Color) {
 		}
 	})
 }
-func taskPreviewItems(text string) []string {
-	var out []string
-	for _, line := range strings.Split(text, "\n") {
-		if line = strings.TrimSpace(line); line != "" {
-			out = append(out, line)
-		}
-	}
-	return out
-}
-
 func (a *desktop) taskPaperSelector(c *ui.Context, narrow bool) {
 	row := ui.Row(c.Key("paper-selector")).Label("添加任务纸张").Role(ui.RoleRadioGroup).Gap(8)
 	if narrow {

@@ -8,21 +8,6 @@ import (
 	"time"
 )
 
-func (a *desktop) stationOccupied(station string) bool {
-	for _, t := range a.tasks {
-		if t.Station == station {
-			return true
-		}
-	}
-	if station == "printer" {
-		for _, s := range a.slips {
-			if s.Station == station {
-				return true
-			}
-		}
-	}
-	return false
-}
 func (a *desktop) openTaskEditor() {
 	if !a.taskEditorOpen && a.editingTask == 0 {
 		a.taskOperator = a.taskLastOperator
@@ -34,7 +19,7 @@ func (a *desktop) openTaskEditor() {
 	a.taskFocus = "field-title"
 }
 
-func (a *desktop) cancelTaskEdit() {
+func (a *taskBoardState) cancelTaskEdit() {
 	a.taskOptions, a.redPaper, a.taskCalendar = false, false, false
 	a.taskPaperFocus = ""
 	a.taskEditorScroll, a.taskPreviewScroll = ui.ScrollState{}, ui.ScrollState{}
@@ -46,7 +31,7 @@ func (a *desktop) cancelTaskEdit() {
 	a.taskError = ""
 	a.taskOperator = ""
 }
-func (a *desktop) editTask(id int) {
+func (a *taskBoardState) editTask(id int) {
 	for _, t := range a.tasks {
 		if t.ID == id {
 			a.taskEditorOpen = true

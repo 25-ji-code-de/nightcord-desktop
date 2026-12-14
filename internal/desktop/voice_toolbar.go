@@ -7,6 +7,27 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+type voicePanelState struct {
+	voice                                             *voiceClient
+	voiceState                                        voiceUpdate
+	voiceVolume                                       int
+	voiceOpen, voiceJoined, voiceMuted, voiceSpeaking bool
+	voiceReturn                                       string
+	voiceWasOpen, voiceRestore                        bool
+	voiceAnchor, voiceSettings, voiceBack             ui.Handle
+	voiceCall, voiceMic                               ui.Handle
+	voiceUIJoined                                     bool
+	voiceControlFocus                                 string
+	voiceOutputRestore                                int
+	voiceScreen                                       string
+	voiceDevices                                      voiceDeviceState
+	voiceMember                                       string
+	voiceMemberFocus                                  string
+	voiceMemberVolumes                                map[string]int
+	voiceMemberSlider                                 ui.Handle
+	voiceMemberBack                                   ui.Handle
+}
+
 func voiceNeedsAttention(state voiceUpdate) bool {
 	switch state.Message {
 	case "", "已加入 · 麦克风已关闭", "麦克风已开启", "正在启用麦克风…", "正在加入语音会话…", "已离开语音", "语音会话已结束":

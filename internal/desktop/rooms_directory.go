@@ -36,56 +36,8 @@ func (a *desktop) roomDirectory(c *ui.Context) {
 		})
 		ui.Scroll(c).TrackScroll(&r.scroll).Grow(1).MinHeight(0).Children(func() {
 			ui.Column(c).FillWidth().MaxWidth(1104).AlignSelf(ui.Center).Padding(a.mobileSize(32, 24), padding, a.mobileSize(40, 28), padding).Children(func() {
-				intro := ui.Row(c).FillWidth().Gap(a.mobileSize(24, 16)).AlignItems(ui.Center).Margin(0, 0, a.mobileSize(28, 20), 0)
-				if a.mobile {
-					intro.Column().AlignItems(ui.Start)
-				}
-				intro.Children(func() {
-					ui.Column(c).Grow(1).MinWidth(0).Gap(6).Children(func() {
-						title, description := "浏览房间", "浏览公开房间，或访问您已加入的房间。"
-						if r.directoryMine {
-							title, description = "我的房间", "查看并进入您已加入的房间。"
-						}
-						ui.Text(c, title).FontSize(a.mobileSize(22, 20)).FontWeight(600).LineHeight(1.5)
-						ui.Text(c, description).FontSize(a.mobileSize(14, 13)).LineHeight(1.7).TextColor(a.theme.TextMuted).Wrap()
-					})
-					if r.config.Mode == "on" && r.config.Create {
-						a.roomButton(c, "创建房间", true).OnClick(func() {
-							if r.job != nil && r.job.action == "directory" {
-								r.job.cancel()
-								r.job = nil
-							}
-							r.screen = "create"
-							if r.creation == nil {
-								r.form = roomSettings{Discoverability: "unlisted", JoinPolicy: "invite", VisibilityPolicy: "hidden"}
-							} else {
-								r.form = r.creation.roomSettings
-							}
-						})
-					}
-				})
-				ui.Row(c).FillWidth().Gap(28).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(alpha(a.theme.Text, .12)).Margin(0, 0, 24, 0).Children(func() {
-					for _, mine := range []bool{false, true} {
-						label := "公开房间"
-						if mine {
-							label = "我的房间"
-						}
-						b := ui.ButtonBase(c.Key(label)).Label(label).Height(44).Padding(10, 0).AccessSelected(r.directoryMine == mine).TextColor(a.theme.TextMuted).Transition(hoverMotion(150)).OnClick(func() { a.loadRoomDirectory(mine, "", false) })
-						if r.directoryMine == mine {
-							b.TextColor(a.theme.Text).FontWeight(600).BorderWidth(0, 0, 2, 0).BorderColor(a.theme.Accent)
-						} else if b.Hovered() {
-							b.TextColor(a.theme.Text)
-						}
-						b.Children(func() { ui.Text(c, label).FontSize(13) })
-					}
-					ui.Box(c).Grow(1)
-					a.iconButton(c, "refresh-directory", "room-refresh", "刷新列表", a.mobileSize(36, 44), 20).Disabled(busy).OnClick(func() { a.loadRoomDirectory(r.directoryMine, "", true) })
-				})
-				heading := "全部公开房间"
-				if r.directoryMine {
-					heading = "已加入的房间"
-				}
-				ui.Text(c, heading).FontSize(13).FontWeight(500).TextColor(a.theme.TextMuted).Margin(0, 0, 14, 0)
+				a.roomDirectoryIntro(c)
+				a.roomDirectoryTabs(c, busy)
 				rooms := append([]managedRoom(nil), r.public...)
 				officialCount := len(r.config.Official)
 				if !r.directoryMine {
@@ -94,88 +46,9 @@ func (a *desktop) roomDirectory(c *ui.Context) {
 					rooms = r.mine
 					officialCount = 0
 				}
-				for start := 0; start < len(rooms); start += columns {
-					bottom := float32(0)
-					if start+columns < len(rooms) {
-						bottom = 16
-					}
-					ui.Row(c.Key(start)).FillWidth().Gap(16).AlignItems(ui.Stretch).Margin(0, 0, bottom, 0).Children(func() {
-						for col := 0; col < columns; col++ {
-							i := start + col
-							if i >= len(rooms) {
-								ui.Box(c).Grow(1).MinWidth(0)
-								continue
-							}
-							a.roomCard(c, rooms[i], i < officialCount, r.directoryMine)
-						}
-					})
-				}
-				title, description := "", ""
-				if busy {
-					ui.Text(c, "正在加载房间列表…").FillWidth().Padding(48, 20).TextAlign(ui.Center).TextColor(a.theme.TextMuted)
-				} else if r.directoryMine && a.pass == nil {
-					title, description = "登录后查看已加入的房间", "请使用 SEKAI Pass 登录以查看房间列表。"
-				} else if r.problem != "" {
-					title, description = "用户房间列表加载失败", r.problem
-					if r.directoryMine {
-						title = "房间列表加载失败"
-					}
-				} else if r.config.Mode == "off" {
-					title, description = "用户房间暂未开放", "当前可通过官方频道参与聊天。"
-				} else if !r.directoryMine && r.config.Mode != "" && !r.config.Discovery {
-					title, description = "用户房间公开展示暂未开放", "可通过邀请链接加入房间，或在「我的房间」中访问已加入的房间。"
-				} else if len(rooms) == 0 {
-					title, description = "暂无公开房间", "当前没有可展示的公开房间，请稍后重试。"
-					if r.config.Mode == "on" && r.config.Create {
-						description = "当前没有可展示的公开房间，可创建房间并邀请成员加入。"
-					}
-					if r.directoryMine {
-						title, description = "尚未加入房间", "可浏览公开房间，或通过房间链接加入。"
-					}
-				}
-				if title != "" {
-					ui.Column(c).FillWidth().AlignItems(ui.Center).Padding(a.mobileSize(52, 36), 20).Gap(12).Radius(a.radius(8)).Border(1, alpha(a.theme.Text, .16)).Children(func() {
-						ui.Icon(c, icons["rooms"]).Size(32, 32).TextColor(a.colors.icon).Margin(0, 0, 4, 0)
-						ui.Text(c, title).FontSize(16).FontWeight(500).Wrap().TextAlign(ui.Center)
-						if description != "" {
-							ui.Text(c, description).FontSize(13).LineHeight(1.7).Wrap().TextAlign(ui.Center).TextColor(a.theme.TextMuted)
-						}
-						if r.directoryMine && a.pass == nil {
-							a.roomButton(c, "使用 SEKAI Pass 登录", true).OnClick(a.openConnection)
-						} else if r.problem != "" {
-							a.roomButton(c, "重试", false).Disabled(busy).OnClick(func() { a.loadRoomDirectory(r.directoryMine, r.directory.cursor, true) })
-						} else if r.directoryMine && len(rooms) == 0 {
-							a.roomButton(c, "浏览公开房间", false).OnClick(func() { a.loadRoomDirectory(false, "", false) })
-						}
-					})
-				}
-				if !busy && r.directory.loaded && r.problem == "" && (r.directory.cursor != "" || r.directory.next != "") {
-					ui.Row(c).Label("房间分页").FillWidth().Justify(ui.End).Gap(12).Margin(20, 0, 0, 0).Children(func() {
-						if r.directory.cursor != "" {
-							a.roomButton(c, "返回首页", false).OnClick(func() { a.loadRoomDirectory(r.directoryMine, "", false) })
-						}
-						if r.directory.next != "" {
-							a.roomButton(c, "下一页", false).OnClick(func() { a.loadRoomDirectory(r.directoryMine, r.directory.next, false) })
-						}
-					})
-				}
-				if r.notice != "" {
-					ui.Text(c, r.notice).Wrap().FontSize(13).TextColor(a.theme.TextMuted).Margin(16, 0)
-				}
-				// Native URL entry preserves the original desktop invitation capability.
-				{
-					ui.Column(c).Margin(24, 0, 0, 0).Gap(8).Children(func() {
-						ui.TextInput(c, &r.joinID).Label("用户房 ID 或邀请").Placeholder("房间 ID 或邀请链接").FillWidth().Disabled(busy)
-						a.roomButton(c, "打开房间链接", false).Disabled(busy).OnClick(func() {
-							id, secret, err := parseRoomInvite(r.joinID)
-							if err != nil {
-								r.problem = err.Error()
-								return
-							}
-							a.enterRoomDestination(id, secret)
-						})
-					})
-				}
+				a.roomGrid(c, rooms, columns, officialCount)
+				a.roomDirectoryStatus(c, rooms, busy)
+				a.roomDirectoryFooter(c, busy)
 			})
 		})
 	})
@@ -271,4 +144,156 @@ func (a *desktop) roomCard(c *ui.Context, room managedRoom, official, mine bool)
 			ui.Icon(c, icons["chevron-down"]).Size(20, 20).Rotate(-90)
 		})
 	})
+}
+
+func (a *desktop) roomDirectoryIntro(c *ui.Context) {
+	r := &a.rooms
+	intro := ui.Row(c).FillWidth().Gap(a.mobileSize(24, 16)).AlignItems(ui.Center).Margin(0, 0, a.mobileSize(28, 20), 0)
+	if a.mobile {
+		intro.Column().AlignItems(ui.Start)
+	}
+	intro.Children(func() {
+		ui.Column(c).Grow(1).MinWidth(0).Gap(6).Children(func() {
+			title, description := "浏览房间", "浏览公开房间，或访问您已加入的房间。"
+			if r.directoryMine {
+				title, description = "我的房间", "查看并进入您已加入的房间。"
+			}
+			ui.Text(c, title).FontSize(a.mobileSize(22, 20)).FontWeight(600).LineHeight(1.5)
+			ui.Text(c, description).FontSize(a.mobileSize(14, 13)).LineHeight(1.7).TextColor(a.theme.TextMuted).Wrap()
+		})
+		if r.config.Mode == "on" && r.config.Create {
+			a.roomButton(c, "创建房间", true).OnClick(func() {
+				if r.job != nil && r.job.action == "directory" {
+					r.job.cancel()
+					r.job = nil
+				}
+				r.screen = "create"
+				if r.creation == nil {
+					r.form = roomSettings{Discoverability: "unlisted", JoinPolicy: "invite", VisibilityPolicy: "hidden"}
+				} else {
+					r.form = r.creation.roomSettings
+				}
+			})
+		}
+	})
+}
+
+func (a *desktop) roomDirectoryTabs(c *ui.Context, busy bool) {
+	r := &a.rooms
+	ui.Row(c).FillWidth().Gap(28).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(alpha(a.theme.Text, .12)).Margin(0, 0, 24, 0).Children(func() {
+		for _, mine := range []bool{false, true} {
+			label := "公开房间"
+			if mine {
+				label = "我的房间"
+			}
+			b := ui.ButtonBase(c.Key(label)).Label(label).Height(44).Padding(10, 0).AccessSelected(r.directoryMine == mine).TextColor(a.theme.TextMuted).Transition(hoverMotion(150)).OnClick(func() { a.loadRoomDirectory(mine, "", false) })
+			if r.directoryMine == mine {
+				b.TextColor(a.theme.Text).FontWeight(600).BorderWidth(0, 0, 2, 0).BorderColor(a.theme.Accent)
+			} else if b.Hovered() {
+				b.TextColor(a.theme.Text)
+			}
+			b.Children(func() { ui.Text(c, label).FontSize(13) })
+		}
+		ui.Box(c).Grow(1)
+		a.iconButton(c, "refresh-directory", "room-refresh", "刷新列表", a.mobileSize(36, 44), 20).Disabled(busy).OnClick(func() { a.loadRoomDirectory(r.directoryMine, "", true) })
+	})
+	heading := "全部公开房间"
+	if r.directoryMine {
+		heading = "已加入的房间"
+	}
+	ui.Text(c, heading).FontSize(13).FontWeight(500).TextColor(a.theme.TextMuted).Margin(0, 0, 14, 0)
+}
+
+func (a *desktop) roomGrid(c *ui.Context, rooms []managedRoom, columns, officialCount int) {
+	r := &a.rooms
+	for start := 0; start < len(rooms); start += columns {
+		bottom := float32(0)
+		if start+columns < len(rooms) {
+			bottom = 16
+		}
+		ui.Row(c.Key(start)).FillWidth().Gap(16).AlignItems(ui.Stretch).Margin(0, 0, bottom, 0).Children(func() {
+			for col := 0; col < columns; col++ {
+				i := start + col
+				if i >= len(rooms) {
+					ui.Box(c).Grow(1).MinWidth(0)
+					continue
+				}
+				a.roomCard(c, rooms[i], i < officialCount, r.directoryMine)
+			}
+		})
+	}
+}
+
+func (a *desktop) roomDirectoryStatus(c *ui.Context, rooms []managedRoom, busy bool) {
+	r := &a.rooms
+	title, description := "", ""
+	if busy {
+		ui.Text(c, "正在加载房间列表…").FillWidth().Padding(48, 20).TextAlign(ui.Center).TextColor(a.theme.TextMuted)
+	} else if r.directoryMine && a.pass == nil {
+		title, description = "登录后查看已加入的房间", "请使用 SEKAI Pass 登录以查看房间列表。"
+	} else if r.problem != "" {
+		title, description = "用户房间列表加载失败", r.problem
+		if r.directoryMine {
+			title = "房间列表加载失败"
+		}
+	} else if r.config.Mode == "off" {
+		title, description = "用户房间暂未开放", "当前可通过官方频道参与聊天。"
+	} else if !r.directoryMine && r.config.Mode != "" && !r.config.Discovery {
+		title, description = "用户房间公开展示暂未开放", "可通过邀请链接加入房间，或在「我的房间」中访问已加入的房间。"
+	} else if len(rooms) == 0 {
+		title, description = "暂无公开房间", "当前没有可展示的公开房间，请稍后重试。"
+		if r.config.Mode == "on" && r.config.Create {
+			description = "当前没有可展示的公开房间，可创建房间并邀请成员加入。"
+		}
+		if r.directoryMine {
+			title, description = "尚未加入房间", "可浏览公开房间，或通过房间链接加入。"
+		}
+	}
+	if title != "" {
+		ui.Column(c).FillWidth().AlignItems(ui.Center).Padding(a.mobileSize(52, 36), 20).Gap(12).Radius(a.radius(8)).Border(1, alpha(a.theme.Text, .16)).Children(func() {
+			ui.Icon(c, icons["rooms"]).Size(32, 32).TextColor(a.colors.icon).Margin(0, 0, 4, 0)
+			ui.Text(c, title).FontSize(16).FontWeight(500).Wrap().TextAlign(ui.Center)
+			if description != "" {
+				ui.Text(c, description).FontSize(13).LineHeight(1.7).Wrap().TextAlign(ui.Center).TextColor(a.theme.TextMuted)
+			}
+			if r.directoryMine && a.pass == nil {
+				a.roomButton(c, "使用 SEKAI Pass 登录", true).OnClick(a.openConnection)
+			} else if r.problem != "" {
+				a.roomButton(c, "重试", false).Disabled(busy).OnClick(func() { a.loadRoomDirectory(r.directoryMine, r.directory.cursor, true) })
+			} else if r.directoryMine && len(rooms) == 0 {
+				a.roomButton(c, "浏览公开房间", false).OnClick(func() { a.loadRoomDirectory(false, "", false) })
+			}
+		})
+	}
+}
+
+func (a *desktop) roomDirectoryFooter(c *ui.Context, busy bool) {
+	r := &a.rooms
+	if !busy && r.directory.loaded && r.problem == "" && (r.directory.cursor != "" || r.directory.next != "") {
+		ui.Row(c).Label("房间分页").FillWidth().Justify(ui.End).Gap(12).Margin(20, 0, 0, 0).Children(func() {
+			if r.directory.cursor != "" {
+				a.roomButton(c, "返回首页", false).OnClick(func() { a.loadRoomDirectory(r.directoryMine, "", false) })
+			}
+			if r.directory.next != "" {
+				a.roomButton(c, "下一页", false).OnClick(func() { a.loadRoomDirectory(r.directoryMine, r.directory.next, false) })
+			}
+		})
+	}
+	if r.notice != "" {
+		ui.Text(c, r.notice).Wrap().FontSize(13).TextColor(a.theme.TextMuted).Margin(16, 0)
+	}
+	// Native URL entry preserves the original desktop invitation capability.
+	{
+		ui.Column(c).Margin(24, 0, 0, 0).Gap(8).Children(func() {
+			ui.TextInput(c, &r.joinID).Label("用户房 ID 或邀请").Placeholder("房间 ID 或邀请链接").FillWidth().Disabled(busy)
+			a.roomButton(c, "打开房间链接", false).Disabled(busy).OnClick(func() {
+				id, secret, err := parseRoomInvite(r.joinID)
+				if err != nil {
+					r.problem = err.Error()
+					return
+				}
+				a.enterRoomDestination(id, secret)
+			})
+		})
+	}
 }

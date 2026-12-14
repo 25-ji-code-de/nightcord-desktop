@@ -9,8 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-
-	"github.com/egoist/mygo/ui"
 )
 
 type savedMessage struct {
@@ -138,16 +136,7 @@ func (a *desktop) restoreScope(key string) {
 	a.activeScope = key
 	a.formatOpen, a.attachmentOpen = false, false
 	a.format = formatEditor{}
-	a.taskEditorOpen, a.archiveOpen = false, false
-	a.taskTitle, a.taskDue, a.taskItems, a.taskOperator, a.taskError = "", "", "", "", ""
-	a.editingTask, a.taskFilter = 0, 0
-	a.deletedTask = nil
-	a.taskScroll = ui.ScrollState{}
-	a.taskFocus = ""
 	scope, ok := a.scopes[key]
-	a.taskLastOperator = scope.TaskOperator
-	a.taskOptions, a.redPaper, a.taskCalendar = false, false, false
-	a.taskPanelScroll, a.taskEditorScroll, a.taskPreviewScroll = ui.ScrollState{}, ui.ScrollState{}, ui.ScrollState{}
 	a.aiClearTimestamp = scope.AIClearTimestamp
 	a.reading = chatReadingState{}
 	if validReadingBookmark(scope.Reading) {
@@ -155,32 +144,18 @@ func (a *desktop) restoreScope(key string) {
 	}
 	a.list.ScrollToEnd()
 	if !ok && key == "demo" {
+		a.resetTaskEditor(scope.TaskOperator)
 		return
 	}
-	a.tasks = append([]task(nil), scope.Tasks...)
+	a.applyTaskSnapshot(scope)
 	a.messages = nil
 	a.readMessages = make(map[int]bool)
 	a.draftMentions = make(map[string]string)
-	a.slips = append([]taskSlip(nil), scope.Slips...)
-	a.nextSlipID = max(1, scope.NextSlipID)
-	a.selectedSlip = 0
-	for _, s := range a.slips {
-		a.nextSlipID = max(a.nextSlipID, s.ID+1)
-	}
-	for _, t := range a.tasks {
-		for _, s := range t.Slips {
-			a.nextSlipID = max(a.nextSlipID, s.ID+1)
-		}
-	}
 	for id, read := range scope.ReadMessages {
 		a.readMessages[id] = read
 	}
 	for name, id := range scope.DraftMentions {
 		a.draftMentions[name] = id
-	}
-	a.nextTaskID = max(1, scope.NextTaskID)
-	for _, t := range a.tasks {
-		a.nextTaskID = max(a.nextTaskID, t.ID+1)
 	}
 	a.draft = scope.Draft
 	a.pendingCaret, a.pendingSelection = nil, nil
@@ -216,12 +191,14 @@ func (a *desktop) activateIdentity(id string) {
 	a.highlightID = 0
 }
 func (a *desktop) snapshotScope() savedScope {
-	s := savedScope{TaskOperator: a.taskLastOperator, Reading: a.savedReading(), Tasks: a.tasks, ReadMessages: a.readMessages, Draft: a.draft, DraftMentions: a.draftMentions, Slips: a.slips, NextTaskID: a.nextTaskID, NextSlipID: a.nextSlipID, AIClearTimestamp: a.aiClearTimestamp}
-	s.Draft = a.savedUploadDraft()
+	s := a.taskSnapshot()
 	if a.publicTasks != nil {
 		s.TaskOperator = a.publicTasks.TaskOperator
 		s.Tasks, s.Slips, s.NextTaskID, s.NextSlipID = a.publicTasks.Tasks, a.publicTasks.Slips, a.publicTasks.NextTaskID, a.publicTasks.NextSlipID
 	}
+	s.Reading, s.ReadMessages = a.savedReading(), a.readMessages
+	s.Draft, s.DraftMentions = a.savedUploadDraft(), a.draftMentions
+	s.AIClearTimestamp = a.aiClearTimestamp
 	for _, m := range a.messages {
 		if m.id < 0 {
 			continue

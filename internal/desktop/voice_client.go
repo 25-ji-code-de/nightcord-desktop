@@ -11,15 +11,11 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"sort"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
-	"github.com/pion/interceptor"
 	"github.com/pion/webrtc/v4"
-	"github.com/pion/webrtc/v4/pkg/media"
 )
 
 type voiceMember struct {
@@ -29,11 +25,13 @@ type voiceMember struct {
 	Microphone bool       `json:"microphone"`
 	Version    string     `json:"publicationVersion"`
 }
+
 type voiceSnapshot struct {
 	Revision   int64                             `json:"revision"`
 	Members    []voiceMember                     `json:"members"`
 	Departures []struct{ MemberID, Code string } `json:"departures"`
 }
+
 type voiceResponse struct {
 	Code               string                    `json:"code"`
 	MemberID           string                    `json:"memberId"`
@@ -47,6 +45,7 @@ type voiceResponse struct {
 	Empty              bool                      `json:"empty"`
 	Tracks             []voiceTrack              `json:"tracks"`
 }
+
 type voiceUpdate struct {
 	Joined, Busy, Microphone bool
 	Message                  string
@@ -55,6 +54,7 @@ type voiceUpdate struct {
 	Speaking                 []string
 	JoinedAt                 time.Time
 }
+
 type voiceCommand struct {
 	kind          string
 	device        string
@@ -63,6 +63,7 @@ type voiceCommand struct {
 	peer          *webrtc.PeerConnection
 	err           error
 }
+
 type voiceClient struct {
 	chat                  *chatClient
 	base, token, memberID string
@@ -100,6 +101,7 @@ func voiceError(code string) error {
 	}
 	return fmt.Errorf("语音服务：%s", code)
 }
+
 func newVoiceClient(chat *chatClient, emit func(voiceUpdate)) *voiceClient {
 	ctx, cancel := context.WithCancel(context.Background())
 	secret := make([]byte, 32)
@@ -108,6 +110,7 @@ func newVoiceClient(chat *chatClient, emit func(voiceUpdate)) *voiceClient {
 	v.volume.Store(100)
 	return v
 }
+
 func (v *voiceClient) request(ctx context.Context, action string, input any) (voiceResponse, error) {
 	var result voiceResponse
 	data, err := json.Marshal(input)
@@ -136,6 +139,7 @@ func (v *voiceClient) request(ctx context.Context, action string, input any) (vo
 	}
 	return result, nil
 }
+
 func (v *voiceClient) notify() {
 	v.refreshActivity(time.Now())
 	update := v.state
@@ -146,12 +150,14 @@ func (v *voiceClient) notify() {
 	update.Speaking = append([]string(nil), update.Speaking...)
 	v.emit(update)
 }
+
 func (v *voiceClient) enqueue(command voiceCommand) {
 	select {
 	case v.commands <- command:
 	case <-v.ctx.Done():
 	}
 }
+
 func (v *voiceClient) microphone(on bool, device string) {
 	v.micMu.Lock()
 	v.micGeneration++
@@ -168,6 +174,7 @@ func (v *voiceClient) microphone(on bool, device string) {
 	}
 	go v.enqueue(voiceCommand{kind: kind, device: device, micGeneration: generation})
 }
+
 func (v *voiceClient) close() {
 	v.cancel()
 	v.micMu.Lock()
@@ -176,58 +183,19 @@ func (v *voiceClient) close() {
 	}
 	v.micMu.Unlock()
 }
+
 func (v *voiceClient) run() {
 	defer close(v.done)
-	defer func() {
-		v.cancel()
-		v.stopPublisher(false)
-		v.stopReceiver()
-		v.memberVolumes.Clear()
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		if v.memberID != "" {
-			v.request(ctx, "leave", map[string]any{})
-		}
-		v.state.Joined = false
-		v.state.Busy = false
-		v.state.Microphone = false
-		v.state.Members = nil
-		v.notify()
-	}()
+	defer v.leave()
 	v.state.Busy = true
 	v.state.Message = "正在加入语音会话…"
 	v.notify()
-	if err := loadOpus(); err != nil {
+	if err := v.join(); err != nil {
 		v.state.Message = err.Error()
 		v.state.Busy = false
 		v.notify()
 		return
 	}
-	ticketCtx, cancel := context.WithTimeout(v.ctx, 10*time.Second)
-	ticket, err := v.chat.voiceTicket(ticketCtx)
-	cancel()
-	if err != nil {
-		v.state.Message = err.Error()
-		v.state.Busy = false
-		v.notify()
-		return
-	}
-	input := map[string]string{"ticket": ticket, "clientId": randomToken(), "joinRequestId": randomToken()}
-	result, err := v.request(v.ctx, "join", input)
-	if err != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		v.request(ctx, "leave", map[string]any{})
-		cancel()
-		v.state.Message = err.Error()
-		v.state.Busy = false
-		v.notify()
-		return
-	}
-	v.memberID = result.MemberID
-	v.authUntil = result.AuthUntil
-	v.expiresAt = result.ExpiresAt
-	v.state = voiceUpdate{Joined: true, JoinedAt: time.Now(), Message: "已加入 · 麦克风已关闭"}
-	v.apply(result.Snapshot)
 	ticker := time.NewTicker(20 * time.Second)
 	defer ticker.Stop()
 	activity := time.NewTicker(100 * time.Millisecond)
@@ -241,93 +209,147 @@ func (v *voiceClient) run() {
 				v.notify()
 			}
 		case command := <-v.commands:
-			if command.kind == "unmute" || command.kind == "mute" {
-				v.micMu.Lock()
-				current := command.micGeneration == v.micGeneration
-				v.micMu.Unlock()
-				if !current {
-					continue
-				}
-			}
-			switch command.kind {
-			case "snapshot":
-				if command.snapshot != nil {
-					v.apply(*command.snapshot)
-				}
-			case "unmute":
-				if v.publisher == nil {
-					v.state.Busy = true
-					v.state.Message = "正在启用麦克风…"
-					v.notify()
-					if err := v.startPublisher(command.device, command.micGeneration); err != nil {
-						v.stopPublisher(true)
-						v.state.Message = err.Error()
-					}
-					v.state.Busy = false
-					v.notify()
-				}
-			case "mute":
-				v.stopPublisher(true)
-				v.state.Busy = false
-				v.state.Message = "已加入 · 麦克风已关闭"
-				v.notify()
-			case "media-failed":
-				if command.peer != v.publisher {
-					continue
-				}
-				v.stopPublisher(true)
-				v.state.Busy = false
-				v.state.Message = "麦克风连接中断，请重新开启"
-				v.notify()
-			case "receiver-failed":
-				if command.peer != v.receiver {
-					continue
-				}
-				v.signature = ""
-				v.reconcile()
-			case "playback-failed":
-				if command.peer != v.receiver {
-					continue
-				}
-				v.state.Message = "音频输出失败：" + command.err.Error()
-				v.stopReceiver()
-				v.signature = ""
-				v.notify()
-			}
+			v.handleCommand(command)
 		case <-ticker.C:
-			if time.Now().UnixMilli() > v.authUntil-60000 {
-				ctx, cancel := context.WithTimeout(v.ctx, 10*time.Second)
-				ticket, err := v.chat.voiceTicket(ctx)
-				cancel()
-				if err != nil {
-					v.state.Message = err.Error()
-					v.notify()
-					return
-				}
-				value, err := v.request(v.ctx, "renew", map[string]string{"ticket": ticket})
-				if err != nil {
-					v.state.Message = err.Error()
-					v.notify()
-					return
-				}
-				v.authUntil = value.AuthUntil
-				v.expiresAt = value.ExpiresAt
-			}
-			value, err := v.request(v.ctx, "heartbeat", map[string]any{})
-			if err != nil {
-				v.state.Message = err.Error()
-				v.notify()
-				if time.Now().UnixMilli() >= min(v.authUntil, v.expiresAt) {
-					return
-				}
-			} else {
-				v.authUntil = value.AuthUntil
-				v.expiresAt = value.ExpiresAt
-				v.apply(value.Snapshot)
+			if !v.heartbeat() {
+				return
 			}
 		}
 	}
 }
+
+func (v *voiceClient) leave() {
+	v.cancel()
+	v.stopPublisher(false)
+	v.stopReceiver()
+	v.memberVolumes.Clear()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if v.memberID != "" {
+		v.request(ctx, "leave", map[string]any{})
+	}
+	v.state.Joined = false
+	v.state.Busy = false
+	v.state.Microphone = false
+	v.state.Members = nil
+	v.notify()
+}
+
+func (v *voiceClient) ticket() (string, error) {
+	ctx, cancel := context.WithTimeout(v.ctx, 10*time.Second)
+	defer cancel()
+	return v.chat.voiceTicket(ctx)
+}
+
+func (v *voiceClient) join() error {
+	if err := loadOpus(); err != nil {
+		return err
+	}
+	ticket, err := v.ticket()
+	if err != nil {
+		return err
+	}
+	input := map[string]string{"ticket": ticket, "clientId": randomToken(), "joinRequestId": randomToken()}
+	result, err := v.request(v.ctx, "join", input)
+	if err != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		v.request(ctx, "leave", map[string]any{})
+		cancel()
+		return err
+	}
+	v.memberID = result.MemberID
+	v.authUntil = result.AuthUntil
+	v.expiresAt = result.ExpiresAt
+	v.state = voiceUpdate{Joined: true, JoinedAt: time.Now(), Message: "已加入 · 麦克风已关闭"}
+	v.apply(result.Snapshot)
+	return nil
+}
+
+func (v *voiceClient) handleCommand(command voiceCommand) {
+	if command.kind == "unmute" || command.kind == "mute" {
+		v.micMu.Lock()
+		current := command.micGeneration == v.micGeneration
+		v.micMu.Unlock()
+		if !current {
+			return
+		}
+	}
+	switch command.kind {
+	case "snapshot":
+		if command.snapshot != nil {
+			v.apply(*command.snapshot)
+		}
+	case "unmute":
+		if v.publisher == nil {
+			v.state.Busy = true
+			v.state.Message = "正在启用麦克风…"
+			v.notify()
+			if err := v.startPublisher(command.device, command.micGeneration); err != nil {
+				v.stopPublisher(true)
+				v.state.Message = err.Error()
+			}
+			v.state.Busy = false
+			v.notify()
+		}
+	case "mute":
+		v.stopPublisher(true)
+		v.state.Busy = false
+		v.state.Message = "已加入 · 麦克风已关闭"
+		v.notify()
+	case "media-failed":
+		if command.peer != v.publisher {
+			return
+		}
+		v.stopPublisher(true)
+		v.state.Busy = false
+		v.state.Message = "麦克风连接中断，请重新开启"
+		v.notify()
+	case "receiver-failed":
+		if command.peer != v.receiver {
+			return
+		}
+		v.signature = ""
+		v.reconcile()
+	case "playback-failed":
+		if command.peer != v.receiver {
+			return
+		}
+		v.state.Message = "音频输出失败：" + command.err.Error()
+		v.stopReceiver()
+		v.signature = ""
+		v.notify()
+	}
+}
+
+func (v *voiceClient) heartbeat() bool {
+	if time.Now().UnixMilli() > v.authUntil-60000 {
+		ticket, err := v.ticket()
+		if err != nil {
+			v.state.Message = err.Error()
+			v.notify()
+			return false
+		}
+		value, err := v.request(v.ctx, "renew", map[string]string{"ticket": ticket})
+		if err != nil {
+			v.state.Message = err.Error()
+			v.notify()
+			return false
+		}
+		v.authUntil = value.AuthUntil
+		v.expiresAt = value.ExpiresAt
+	}
+	value, err := v.request(v.ctx, "heartbeat", map[string]any{})
+	if err != nil {
+		v.state.Message = err.Error()
+		v.notify()
+		return time.Now().UnixMilli() < min(v.authUntil, v.expiresAt)
+	}
+	v.authUntil = value.AuthUntil
+	v.expiresAt = value.ExpiresAt
+	v.apply(value.Snapshot)
+	return true
+}
+
 func (v *voiceClient) apply(snapshot voiceSnapshot) {
 	if snapshot.Revision < v.revision {
 		return
@@ -349,338 +371,4 @@ func (v *voiceClient) apply(snapshot voiceSnapshot) {
 	v.state.Members = snapshot.Members
 	v.notify()
 	v.reconcile()
-}
-func (v *voiceClient) stopReceiver() {
-	v.remoteMeters = nil
-	if v.refreshActivity(time.Now()) {
-		v.notify()
-	}
-	if v.receiveCancel != nil {
-		v.receiveCancel()
-		v.receiveCancel = nil
-	}
-	if v.receiver != nil {
-		v.receiver.Close()
-		v.receiver = nil
-	}
-}
-func newVoicePeer(servers []webrtc.ICEServer) (*webrtc.PeerConnection, error) {
-	// Explicit audio-only codec list; no browser or hidden video/data track.
-	engine := &webrtc.MediaEngine{}
-	if err := engine.RegisterCodec(webrtc.RTPCodecParameters{RTPCodecCapability: webrtc.RTPCodecCapability{MimeType: webrtc.MimeTypeOpus, ClockRate: 48000, Channels: 2, SDPFmtpLine: "minptime=10;useinbandfec=1"}, PayloadType: 111}, webrtc.RTPCodecTypeAudio); err != nil {
-		return nil, err
-	}
-	registry := &interceptor.Registry{}
-	if err := webrtc.RegisterDefaultInterceptors(engine, registry); err != nil {
-		return nil, err
-	}
-	return webrtc.NewAPI(webrtc.WithMediaEngine(engine), webrtc.WithInterceptorRegistry(registry)).NewPeerConnection(webrtc.Configuration{ICEServers: servers})
-}
-func gatherVoice(ctx context.Context, pc *webrtc.PeerConnection, description webrtc.SessionDescription) error {
-	gathered := webrtc.GatheringCompletePromise(pc)
-	if err := pc.SetLocalDescription(description); err != nil {
-		return err
-	}
-	timer := time.NewTimer(8 * time.Second)
-	defer timer.Stop()
-	select {
-	case <-gathered:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-timer.C:
-		return nil
-	}
-}
-func waitVoice(ctx context.Context, pc *webrtc.PeerConnection) error {
-	ticker := time.NewTicker(20 * time.Millisecond)
-	defer ticker.Stop()
-	timer := time.NewTimer(12 * time.Second)
-	defer timer.Stop()
-	for {
-		switch pc.ConnectionState() {
-		case webrtc.PeerConnectionStateConnected:
-			return nil
-		case webrtc.PeerConnectionStateFailed, webrtc.PeerConnectionStateClosed:
-			return errors.New("语音媒体连接失败")
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-timer.C:
-			return errors.New("语音媒体连接超时")
-		case <-ticker.C:
-		}
-	}
-}
-func (v *voiceClient) reconcile() {
-	var members, signature []string
-	for _, m := range v.state.Members {
-		if m.MemberID != v.memberID && m.Publishing {
-			members = append(members, m.MemberID)
-			signature = append(signature, m.MemberID+":"+m.Version)
-		}
-	}
-	sort.Strings(signature)
-	key := strings.Join(signature, "|")
-	if key == v.signature {
-		return
-	}
-	v.stopReceiver()
-	result, err := v.request(v.ctx, "subscriptions", map[string]any{"memberIds": members, "mutationId": randomToken()})
-	if err != nil {
-		v.state.Message = err.Error()
-		v.notify()
-		return
-	}
-	if result.Empty {
-		v.signature = key
-		return
-	}
-	pc, err := newVoicePeer(result.ICEServers)
-	if err != nil {
-		v.state.Message = err.Error()
-		v.notify()
-		return
-	}
-	v.receiver = pc
-	ctx, cancel := context.WithCancel(v.ctx)
-	v.receiveCancel = cancel
-	mapping := voiceTrackMembers(result.Tracks, members)
-	meters := map[string]*voiceMeter{}
-	for _, id := range mapping {
-		meters[id] = &voiceMeter{ctx: ctx}
-	}
-	v.remoteMeters = meters
-	pc.OnTrack(func(track *webrtc.TrackRemote, receiver *webrtc.RTPReceiver) {
-		id := voiceReceiverMember(pc, receiver, mapping)
-		go v.playTrack(ctx, pc, track, id, meters[id])
-	})
-	pc.OnConnectionStateChange(func(state webrtc.PeerConnectionState) {
-		if state == webrtc.PeerConnectionStateFailed {
-			v.enqueue(voiceCommand{kind: "receiver-failed", peer: pc})
-		}
-	})
-	err = pc.SetRemoteDescription(result.SessionDescription)
-	if err == nil {
-		var answer webrtc.SessionDescription
-		answer, err = pc.CreateAnswer(nil)
-		if err == nil {
-			err = gatherVoice(ctx, pc, answer)
-		}
-	}
-	if err == nil {
-		_, err = v.request(ctx, "renegotiate", map[string]any{"operationId": result.OperationID, "generation": result.Generation, "sessionDescription": pc.LocalDescription(), "mutationId": randomToken()})
-	}
-	if err == nil {
-		err = waitVoice(ctx, pc)
-	}
-	if err != nil {
-		v.stopReceiver()
-		v.state.Message = "语音接收失败：" + err.Error()
-		v.notify()
-		return
-	}
-	v.signature = key
-}
-func (v *voiceClient) playTrack(ctx context.Context, pc *webrtc.PeerConnection, track *webrtc.TrackRemote, memberID string, meter *voiceMeter) {
-	if meter != nil {
-		defer meter.last.Store(0)
-	}
-	packets := make(chan []int16, 2)
-	playbackCtx, cancel := context.WithCancel(ctx)
-	finished := make(chan struct{})
-	defer func() { cancel(); <-finished }()
-	go func() {
-		defer close(finished)
-		defer cancel()
-		if err := v.playback(playbackCtx, packets, func() float64 {
-			if playbackCtx.Err() != nil {
-				return 0
-			}
-			return v.playbackVolume(memberID)
-		}); err != nil && ctx.Err() == nil {
-			v.enqueue(voiceCommand{kind: "playback-failed", peer: pc, err: err})
-		}
-	}()
-	err := receiveVoiceAudio(playbackCtx, func() (voicePacket, error) {
-		packet, _, err := track.ReadRTP()
-		if err != nil {
-			return voicePacket{}, err
-		}
-		return voicePacket{sequence: packet.SequenceNumber, timestamp: packet.Timestamp, payload: packet.Payload}, nil
-	}, func() { _ = track.SetReadDeadline(time.Now()) }, packets, meter)
-	if err != nil && playbackCtx.Err() == nil {
-		v.enqueue(voiceCommand{kind: "playback-failed", peer: pc, err: err})
-	}
-}
-
-func (v *voiceClient) startPublisher(device string, generation uint64) error {
-	ctx, cancel := context.WithCancel(v.ctx)
-	meter := &voiceMeter{ctx: ctx}
-	v.localMeter = meter
-	v.micMu.Lock()
-	if generation != v.micGeneration || ctx.Err() != nil {
-		v.micMu.Unlock()
-		cancel()
-		return context.Canceled
-	}
-	v.micCancel = cancel
-	v.micMu.Unlock()
-	encoder, err := newOpusEncoder()
-	if err != nil {
-		cancel()
-		return err
-	}
-	packets := make(chan []byte, 8)
-	captureReady := make(chan struct{})
-	captureError := make(chan error, 1)
-	go func() {
-		defer encoder.close()
-		err := v.capture(ctx, device, func(pcm []int16) error {
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			meter.observe(pcm, time.Now())
-			packet, err := encoder.encode(pcm)
-			if err != nil {
-				return err
-			}
-			select {
-			case packets <- packet:
-			default:
-			}
-			return nil
-		}, func() { close(captureReady) })
-		if err == nil {
-			err = ctx.Err()
-			if err == nil {
-				err = errors.New("麦克风采集已停止，请重新开启")
-			}
-		}
-		captureError <- err
-	}()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case err := <-captureError:
-		return err
-	case <-captureReady:
-	}
-	ice, err := v.request(ctx, "ice", map[string]any{})
-	if err != nil {
-		return err
-	}
-	pc, err := newVoicePeer(ice.ICEServers)
-	if err != nil {
-		return err
-	}
-	v.publisher = pc
-	track, err := webrtc.NewTrackLocalStaticSample(webrtc.RTPCodecCapability{MimeType: webrtc.MimeTypeOpus, ClockRate: 48000, Channels: 2}, "microphone", "nightcord")
-	if err != nil {
-		return err
-	}
-	transceiver, err := pc.AddTransceiverFromTrack(track, webrtc.RTPTransceiverInit{Direction: webrtc.RTPTransceiverDirectionSendonly})
-	if err != nil {
-		return err
-	}
-	go func() {
-		buffer := make([]byte, 1500)
-		for {
-			if _, _, err := transceiver.Sender().Read(buffer); err != nil {
-				return
-			}
-		}
-	}()
-	offer, err := pc.CreateOffer(nil)
-	if err != nil {
-		return err
-	}
-	if err = gatherVoice(ctx, pc, offer); err != nil {
-		return err
-	}
-	v.publisherID = randomToken()
-	result, err := v.request(ctx, "publisher/start", map[string]any{"sessionDescription": pc.LocalDescription(), "mid": transceiver.Mid(), "mutationId": v.publisherID})
-	if err != nil {
-		return err
-	}
-	v.publisherID = result.OperationID
-	v.publisherGeneration = result.Generation
-	if err = pc.SetRemoteDescription(result.SessionDescription); err != nil {
-		return err
-	}
-	if err = waitVoice(ctx, pc); err != nil {
-		return err
-	}
-	// Discard audio captured during negotiation, so unmute starts in the present.
-	for len(packets) > 0 {
-		<-packets
-	}
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case err := <-captureError:
-		return err
-	case packet := <-packets:
-		if err = track.WriteSample(media.Sample{Data: packet, Duration: 20 * time.Millisecond}); err != nil {
-			return err
-		}
-	}
-	if _, err = v.request(ctx, "publisher/ready", map[string]any{"operationId": v.publisherID, "generation": result.Generation, "mutationId": randomToken()}); err != nil {
-		return err
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	v.state.Microphone = true
-	v.state.Message = "麦克风已开启"
-	go func() {
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-captureError:
-				if ctx.Err() == nil {
-					v.enqueue(voiceCommand{kind: "media-failed", peer: pc})
-				}
-				return
-			case packet := <-packets:
-				if err := track.WriteSample(media.Sample{Data: packet, Duration: 20 * time.Millisecond}); err != nil {
-					if ctx.Err() == nil {
-						v.enqueue(voiceCommand{kind: "media-failed", peer: pc})
-					}
-					return
-				}
-			}
-		}
-	}()
-	pc.OnConnectionStateChange(func(state webrtc.PeerConnectionState) {
-		if state == webrtc.PeerConnectionStateFailed {
-			v.enqueue(voiceCommand{kind: "media-failed", peer: pc})
-		}
-	})
-	return nil
-}
-func (v *voiceClient) stopPublisher(notify bool) {
-	v.localMeter = nil
-	if v.refreshActivity(time.Now()) {
-		v.notify()
-	}
-	v.micMu.Lock()
-	if v.micCancel != nil {
-		v.micCancel()
-		v.micCancel = nil
-	}
-	v.micMu.Unlock()
-	if v.publisher != nil {
-		v.publisher.Close()
-		v.publisher = nil
-	}
-	v.state.Microphone = false
-	if notify && v.publisherID != "" {
-		ctx, cancel := context.WithTimeout(v.ctx, 5*time.Second)
-		v.request(ctx, "publisher/stop", map[string]any{"operationId": v.publisherID, "mutationId": randomToken()})
-		cancel()
-	}
-	v.publisherID = ""
 }
