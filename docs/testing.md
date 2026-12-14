@@ -122,7 +122,9 @@ NIGHTCORD_SNAPSHOTS="$out" NIGHTCORD_CAPTURE_DIR="$out" go test ./internal/deskt
   -run '^Test((Core|Task|Format)ReferenceSnapshots|PanelLayouts|Round3Layouts|ComposerLayoutAndCaret|FriendsNativeNavigationAndCapture|AccountPanelsNavigationAndLayout|InviteControlsNativeLayout|PrivateTypingCompletion|PrivatePickerReplyAndFocus|DMBackgroundRevisionsHideAndNavigation|VisibilityRosterSilentChangesAndSelfIdentity|ChatMessageLayoutAndActions|ToolVisualLayoutAndKeyboard|AlertSettingsCategoriesFocusAndCards)$'
 ```
 
-用 `diff -qr` 比较两目录中的 PNG 和布局 JSON。任务钟和部分私信时间来自系统时钟，跨分钟会产生差异。可先在两个版本分别 `go test -c -o <绝对路径> ./internal/desktop`，再从各自的 `internal/desktop` 目录同时运行测试程序，设置同样的两个输出环境变量并使用 `-test.run` 传入上述表达式。lite 在编译时加 `-tags=lite`。只比较相同场景；这项检查不替代真实网页或操作系统窗口验证。
+用 `diff -qr` 比较两目录中的 PNG 和布局 JSON。任务钟和部分私信时间来自系统时钟，用户房消息还会显示秒数。可先在两个版本分别 `go test -c -o <绝对路径> ./internal/desktop`，再从各自的 `internal/desktop` 目录同时运行测试程序，设置同样的两个输出环境变量并使用 `-test.run` 传入上述表达式。lite 在编译时加 `-tags=lite`。如果差异集中在用户房时间，单独同步启动两份程序，使用 `-test.run '^Test(PrivateTypingCompletion|PrivatePickerReplyAndFocus)$'` 重拍并重新比对，不遮挡或排除时间区域。只比较相同场景；这项检查不替代真实网页或操作系统窗口验证。
+
+私信、资料和附件的补充场景使用相同的输出环境变量，表达式为 `^Test(DMMainSelectionCapture|ProfileCaptureAndShortWindow|ProfileAvatarMainCapture|FileDownloadStatusSnapshots|MainDMModeNavigationAndSurface|LatestFoldControlsCapture|AudioMainCardLayouts)$`。共用连接的本地回环测试可单独运行 `go test -race ./internal/chatstream`，覆盖收发、断连、阻塞读取和队列满时取消。
 
 ## 网页对照
 

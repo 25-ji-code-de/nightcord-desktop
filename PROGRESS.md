@@ -1,6 +1,10 @@
 # Nightcord Desktop 迭代记录
 
-## 当前状态 · 2026-12-14 · 结构重构
+## 当前状态 · 2026-12-14 · 传输与界面职责重构
+
+从桌面 `ba6bca8` 继续，抽出私信与用户房的共用连接，拆分公共房传输、消息折叠、私信界面、资料、媒体及 Linux 语音模块。网页固定参考仍为 `main@21b13ec`。模块入口见[开发指南](docs/development.md)，两版回归见文末。
+
+## 前轮状态 · 2026-12-14 · 结构重构
 
 从桌面 `a2dddf4` 开始，整理桌面状态、消息事件、原生页面、任务台和语音模块。本轮保持第 62 轮的网页参考 `main@21b13ec`、资源及产品行为，不做功能追新。模块索引见[开发指南](docs/development.md)，验证记录见文末。
 
@@ -2567,3 +2571,11 @@ Chromium 在 320／760px 运行真实 main 上传入口，覆盖前后输入、�
 - 从起始提交的源码归档和当前源码分别编译两版测试程序，按[原生对照步骤](docs/testing.md)同一时段采集。每版 206 张 PNG、12 份 JSON，按版本逐文件比对均字节一致。首次不同时段或跨版本采集的任务钟、私信时间和表情不能直接比较。未把原生回归当作新网页版本或实机 1:1 验收。
 - 两版 `go vet ./...`、Linux amd64 主程序构建、Windows amd64 主程序与桌面测试程序交叉编译通过；`go mod verify`、`python3 scripts/check-source.py` 通过。未打包发布、未使用生产账号或实体语音设备。
 - 两版 `go test [-tags=lite] -race -json -timeout=15m -count=1 ./... -run 'Test(Voice|Opus|Room|Managed|DM|Session|Background|SystemNot|AccountBinding|PrivatePayload|TaskStations|EditMatches|SavedTask)'` 最终各 336 通过、3 个可选 Miniflare 跳过、0 失败，未报告数据竞态。首次并行执行时，lite 的 `TestDMReadsCoalesceAndFlushAcrossNavigation` 在 350ms 防抖断言失败（用例耗时 1.7s）；未改时限、断言或代码，单独 `-race -count=5` 和原参数整组复跑均通过。本轮未执行全量竞态。
+
+## 2026-12-14 · 传输与界面职责重构
+
+- 起点 `ba6bca8`，独立网页参考干净且仍为 `21b13ec14292c7ada34e30b6c53932bc8dbbd69d`。未升级参考、依赖或资源，未修改已有测试或网页样例。
+- 新增 `internal/chatstream`，共用私信和用户房的建连、帧队列、单读协程及取消回收；新增回环收发、断连、读取阻塞和队列满取消测试。续期计时共用，协议校验、修订号与首批历史分别留在各自客户端。公共房拆开身份准备、建连、读事件和请求回执。
+- 消息折叠分离正文策略、分组索引和控件状态。私信拆分草稿、选择器、正文、会话列表和消息行交互。资料弹窗、音乐卡片按原顺序绘制分区；分离登录会话、上传检查和传输、下载对话框和状态、动图格式检查、Linux 音频绑定与设备枚举。
+- `go test [-tags=lite] -json -count=1 -timeout=35m ./...` 每版 1,993 通过、11 条件跳过、0 失败。另加 `-race -run 'Test(Stream|ChatClient|Public|Room|Managed|DM|Session|AccountBinding|Private|Upload|FileDownload|Audio|LinuxVoice|OAuth|Profile|Fold|MainFold)'` 每版 760 通过、3 条件跳过、0 失败。逐项检查终态，未报告数据竞态。两版 `go vet`、Linux 与 Windows amd64 主程序构建、`go mod verify` 通过。
+- 用改前、改后分别编译的测试程序执行[原生对照及补充场景](docs/testing.md#重构前后原生对照)。因时间差异重拍任务、私信与用户房场景，用户房按同秒启动；每版最终 308 张 PNG 和 12 份布局 JSON 逐字节一致。日志和对照文件位于忽略的 `.qa/refactor-ba6bca8/`。未做新网页版本、真实账号或实体设备验收，未打包发布。

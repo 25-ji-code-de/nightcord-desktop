@@ -6,9 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
-	"unicode/utf16"
 
-	"golang.org/x/net/websocket"
+	"github.com/25-ji-code-de/nightcord-desktop/internal/chatstream"
 )
 
 type managedMessage struct {
@@ -55,7 +54,7 @@ var managedRequestID = regexp.MustCompile(`^[a-zA-Z0-9_-]{16,80}$`)
 var errManagedDisconnected = errors.New("用户房连接已断开；重连读取历史后可沿用原编号重试")
 
 func validManagedMessage(m managedMessage) bool {
-	return m.Seq > 0 && m.Seq <= 9007199254740991 && strings.HasPrefix(m.SenderID, "sekai:") && m.SenderID == m.Sender.ID && managedRequestID.MatchString(m.ClientID) && (m.Kind == "text" || m.Kind == "sticker") && strings.TrimSpace(m.Text) != "" && len(utf16.Encode([]rune(m.Text))) <= 256
+	return m.Seq > 0 && m.Seq <= 9007199254740991 && strings.HasPrefix(m.SenderID, "sekai:") && m.SenderID == m.Sender.ID && managedRequestID.MatchString(m.ClientID) && (m.Kind == "text" || m.Kind == "sticker") && strings.TrimSpace(m.Text) != "" && utf16Length(m.Text) <= 256
 }
 func connectManaged(s *passSession, origin, id string) *managedConnection {
 	ctx, cancel := context.WithCancel(context.Background())
@@ -86,42 +85,13 @@ func (w *managedConnection) run(ctx context.Context, s *passSession, origin, id 
 		emit(managedEvent{err: &roomsError{Code: "rooms_disabled"}})
 		return
 	}
-	cfg, err := websocket.NewConfig(strings.Replace(s.server, "http", "ws", 1)+managedPath(id, "/websocket"), origin)
+	stream, err := chatstream.Dial[managedFrame](ctx, s.server, managedPath(id, "/websocket"), origin)
 	if err != nil {
 		fail()
 		return
 	}
-	dial, cancel := context.WithTimeout(ctx, 12*time.Second)
-	ws, err := cfg.DialContext(dial)
-	cancel()
-	if err != nil {
-		fail()
-		return
-	}
-	defer ws.Close()
-	stop := context.AfterFunc(ctx, func() { ws.Close() })
-	defer stop()
-	ws.MaxPayloadBytes = 1 << 20
-	w.serve(ctx, ws, s, id, config.Mode, emit)
-}
-
-func readManagedFrames(ctx context.Context, ws *websocket.Conn, frames chan<- managedFrame, readErr chan<- error, done chan<- struct{}) {
-	defer close(done)
-	for {
-		var frame managedFrame
-		if err := websocket.JSON.Receive(ws, &frame); err != nil {
-			select {
-			case readErr <- err:
-			case <-ctx.Done():
-			}
-			return
-		}
-		select {
-		case frames <- frame:
-		case <-ctx.Done():
-			return
-		}
-	}
+	defer stream.Close()
+	w.serve(ctx, stream, s, id, config.Mode, emit)
 }
 
 func (frame managedFrame) validForRoom(id string) bool {
@@ -147,22 +117,8 @@ func (frame managedFrame) validReady(userID, authID string, awaiting bool) bool 
 	return validRole && frame.AuthExpiresAt > time.Now().Add(time.Minute).UnixMilli()
 }
 
-func resetManagedTimer(timer *time.Timer, delay time.Duration) {
-	if !timer.Stop() {
-		select {
-		case <-timer.C:
-		default:
-		}
-	}
-	timer.Reset(delay)
-}
-
-func (w *managedConnection) serve(ctx context.Context, ws *websocket.Conn, s *passSession, id, mode string, emit func(managedEvent)) {
+func (w *managedConnection) serve(ctx context.Context, stream *chatstream.Stream[managedFrame], s *passSession, id, mode string, emit func(managedEvent)) {
 	fail := func() { emit(managedEvent{err: errManagedDisconnected}) }
-	send := func(body map[string]any) error {
-		_ = ws.SetWriteDeadline(time.Now().Add(10 * time.Second))
-		return websocket.JSON.Send(ws, body)
-	}
 	authID := ""
 	authenticate := func() error {
 		token, err := s.access(ctx)
@@ -170,21 +126,16 @@ func (w *managedConnection) serve(ctx context.Context, ws *websocket.Conn, s *pa
 			return err
 		}
 		authID = randomToken()
-		return send(map[string]any{"type": "auth", "requestId": authID, "accessToken": token})
+		return stream.Send(map[string]any{"type": "auth", "requestId": authID, "accessToken": token})
 	}
 	if err := authenticate(); err != nil {
 		emit(managedEvent{err: err})
 		return
 	}
-	frames := make(chan managedFrame, 16)
-	readErr := make(chan error, 1)
-	child, stopChild := context.WithCancel(ctx)
-	done := make(chan struct{})
-	defer func() { stopChild(); ws.Close(); <-done }()
-	go readManagedFrames(child, ws, frames, readErr, done)
-	timer := time.NewTimer(15 * time.Second)
-	defer timer.Stop()
-	awaiting, initial := true, true
+	frames, readErr := stream.Read()
+	lease := newChatLease()
+	defer lease.timer.Stop()
+	state := managedHandshake{room: id, userID: s.profile.ID, mode: mode, initial: true}
 	for {
 		select {
 		case <-ctx.Done():
@@ -193,12 +144,12 @@ func (w *managedConnection) serve(ctx context.Context, ws *websocket.Conn, s *pa
 			fail()
 			return
 		case <-w.refresh:
-			if awaiting {
+			if lease.awaiting {
 				continue
 			}
-			resetManagedTimer(timer, 0)
-		case <-timer.C:
-			if awaiting {
+			lease.reset(0)
+		case <-lease.timer.C:
+			if lease.awaiting {
 				fail()
 				return
 			}
@@ -207,57 +158,64 @@ func (w *managedConnection) serve(ctx context.Context, ws *websocket.Conn, s *pa
 				emit(managedEvent{err: err})
 				return
 			}
-			awaiting = true
-			timer.Reset(15 * time.Second)
+			lease.sent()
 		case cmd := <-w.commands:
-			if awaiting {
+			if lease.awaiting {
 				emit(managedEvent{frame: managedFrame{Type: "error", RequestID: cmd["requestId"].(string), Code: "auth_pending"}})
 				continue
 			}
-			if send(cmd) != nil {
+			if stream.Send(cmd) != nil {
 				fail()
 				return
 			}
 		case f := <-frames:
-			// Initial history is authoritative; broadcasts can race the auth reply.
-			if initial && f.Type != "ready" && f.Type != "room:visibility-required" && f.Type != "error" {
-				continue
-			}
-			if !f.validForRoom(id) {
-				fail()
+			if !state.receive(f, authID, lease, emit) {
 				return
-			}
-			switch f.Type {
-			case "ready", "room:visibility-required":
-				if !f.validReady(s.profile.ID, authID, awaiting) {
-					fail()
-					return
-				}
-				awaiting = false
-				resetManagedTimer(timer, time.Until(time.UnixMilli(f.AuthExpiresAt).Add(-time.Minute)))
-				emit(managedEvent{frame: f, mode: mode, initial: initial})
-				initial = false
-			case "error":
-				emit(managedEvent{frame: f})
-				if f.RequestID == authID || f.Code == "login_required" || f.Code == "not_found" || f.Code == "rooms_disabled" {
-					emit(managedEvent{err: &roomsError{Code: f.Code}})
-					return
-				}
-			case "message", "ack":
-				if f.Message == nil || (f.Type == "ack" && f.Message.SenderID != s.profile.ID) {
-					fail()
-					return
-				}
-				emit(managedEvent{frame: f})
-			case "room:visibility":
-				if f.UserID != s.profile.ID || !validVisibility(f.Visibility) {
-					fail()
-					return
-				}
-				emit(managedEvent{frame: f})
-			case "history", "presence", "changed":
-				emit(managedEvent{frame: f})
 			}
 		}
 	}
+}
+
+type managedHandshake struct {
+	room, userID, mode string
+	initial            bool
+}
+
+func (state *managedHandshake) receive(f managedFrame, authID string, lease *chatLease, emit func(managedEvent)) bool {
+	fail := func() bool { emit(managedEvent{err: errManagedDisconnected}); return false }
+	// Initial history is authoritative; broadcasts can race the auth reply.
+	if state.initial && f.Type != "ready" && f.Type != "room:visibility-required" && f.Type != "error" {
+		return true
+	}
+	if !f.validForRoom(state.room) {
+		return fail()
+	}
+	switch f.Type {
+	case "ready", "room:visibility-required":
+		if !f.validReady(state.userID, authID, lease.awaiting) {
+			return fail()
+		}
+		lease.ready(f.AuthExpiresAt)
+		emit(managedEvent{frame: f, mode: state.mode, initial: state.initial})
+		state.initial = false
+	case "error":
+		emit(managedEvent{frame: f})
+		if f.RequestID == authID || f.Code == "login_required" || f.Code == "not_found" || f.Code == "rooms_disabled" {
+			emit(managedEvent{err: &roomsError{Code: f.Code}})
+			return false
+		}
+	case "message", "ack":
+		if f.Message == nil || (f.Type == "ack" && f.Message.SenderID != state.userID) {
+			return fail()
+		}
+		emit(managedEvent{frame: f})
+	case "room:visibility":
+		if f.UserID != state.userID || !validVisibility(f.Visibility) {
+			return fail()
+		}
+		emit(managedEvent{frame: f})
+	case "history", "presence", "changed":
+		emit(managedEvent{frame: f})
+	}
+	return true
 }

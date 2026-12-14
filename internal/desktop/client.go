@@ -2,19 +2,15 @@ package desktop
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"fmt"
-	"golang.org/x/net/websocket"
-	"io"
-	"net"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"golang.org/x/net/websocket"
 )
 
 type serverUser struct {
@@ -97,7 +93,23 @@ func newChatClient(base, origin, name, room, token string) (*chatClient, error) 
 	}
 	jar, _ := cookiejar.New(nil)
 	ctx, cancel := context.WithCancel(context.Background())
-	return &chatClient{base: strings.TrimRight(base, "/"), origin: origin, name: name, room: room, token: token, http: &http.Client{Timeout: 20 * time.Second, Jar: jar}, ctx: ctx, cancel: cancel, events: make(chan serverEvent, 128), done: make(chan struct{}), retryDelay: 10 * time.Second, refreshDelay: 4 * time.Minute, refreshNow: make(chan *websocket.Conn, 1), requests: make(map[string]chan serverEvent)}, nil
+	return &chatClient{
+		base:   strings.TrimRight(base, "/"),
+		origin: origin,
+		name:   name,
+		room:   room,
+		token:  token,
+		http: &http.Client{Timeout: 20 * time.Second,
+			Jar: jar},
+		ctx:          ctx,
+		cancel:       cancel,
+		events:       make(chan serverEvent, 128),
+		done:         make(chan struct{}),
+		retryDelay:   10 * time.Second,
+		refreshDelay: 4 * time.Minute,
+		refreshNow:   make(chan *websocket.Conn, 1),
+		requests:     make(map[string]chan serverEvent),
+	}, nil
 }
 func (n *chatClient) restoreCookies(cookies []*http.Cookie) {
 	u, _ := url.Parse(n.base)
@@ -149,190 +161,41 @@ func (n *chatClient) run() {
 		}
 	}
 }
+
 func (n *chatClient) session() error {
-	ctx := n.ctx
-	if n.token == "" && n.refreshToken == nil {
-		req, _ := http.NewRequestWithContext(ctx, "POST", n.base+"/api/guest/session", nil)
-		req.Header.Set("Origin", n.origin)
-		res, err := n.http.Do(req)
-		if err != nil {
-			return err
-		}
-		raw, _ := io.ReadAll(io.LimitReader(res.Body, 4096))
-		if res.StatusCode == 429 {
-			var limited struct {
-				RetryAfter float64 `json:"retryAfter"`
-			}
-			_ = json.Unmarshal(raw, &limited)
-			if limited.RetryAfter <= 0 {
-				limited.RetryAfter, _ = strconv.ParseFloat(res.Header.Get("Retry-After"), 64)
-			}
-			n.mu.Lock()
-			n.retryNotBefore = time.Now().Add(time.Duration(min(3600.0, max(0.0, limited.RetryAfter)) * float64(time.Second)))
-			n.mu.Unlock()
-		}
-		res.Body.Close()
-		if res.StatusCode != 200 {
-			return fmt.Errorf("访客登录失败（%d）", res.StatusCode)
-		}
-		for _, incoming := range res.Cookies() {
-			found := false
-			for i, cookie := range n.cookies {
-				if cookie.Name == incoming.Name {
-					n.cookies[i] = incoming
-					found = true
-					break
-				}
-			}
-			if !found {
-				n.cookies = append(n.cookies, incoming)
-			}
-		}
-		n.emit(serverEvent{Type: "guest-cookies", Cookies: append([]*http.Cookie(nil), n.cookies...)})
-	} else if n.refreshToken != nil {
-		token, err := n.refreshToken(ctx)
-		if err != nil {
-			return err
-		}
-		n.token = token
+	if err := n.prepareIdentity(); err != nil {
+		return err
 	}
-	wsURL := strings.Replace(n.base, "https://", "wss://", 1)
-	wsURL = strings.Replace(wsURL, "http://", "ws://", 1)
-	cfg, err := websocket.NewConfig(wsURL+"/api/room/"+url.PathEscape(n.room)+"/websocket", n.origin)
+	conn, err := n.dial()
 	if err != nil {
 		return err
 	}
-	cfg.Dialer = &net.Dialer{Timeout: 15 * time.Second}
-	base, _ := url.Parse(n.base)
-	req := &http.Request{Header: cfg.Header}
-	for _, cookie := range n.http.Jar.Cookies(base) {
-		req.AddCookie(cookie)
-	}
-	dialCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	conn, err := cfg.DialContext(dialCtx)
-	cancel()
-	if err != nil {
-		return err
-	}
-	conn.MaxPayloadBytes = 1 << 20
-	n.mu.Lock()
-	if ctx.Err() != nil {
-		n.mu.Unlock()
-		conn.Close()
-		return ctx.Err()
-	}
-	n.conn = conn
-	n.mu.Unlock()
 	defer conn.Close()
-	sessionCtx, stop := context.WithCancel(ctx)
+
+	ctx, stop := context.WithCancel(n.ctx)
 	defer stop()
-	go func() { <-sessionCtx.Done(); conn.Close() }()
-	identity := map[string]any{"name": n.name, "isMobile": false}
-	if n.token != "" {
-		identity = map[string]any{"accessToken": n.token, "isMobile": false, "history": true}
-		n.mu.Lock()
-		if n.historyCursor > 0 {
-			identity["after"] = n.historyCursor
-		}
-		n.mu.Unlock()
-	}
-	if err = n.write(conn, identity); err != nil {
+	go func() { <-ctx.Done(); conn.Close() }()
+	if err := n.write(conn, n.identity()); err != nil {
 		return err
 	}
 	conn.SetReadDeadline(time.Now().Add(25 * time.Second))
+
 	refreshDone := make(chan struct{})
 	if n.token != "" {
-		go func() { defer close(refreshDone); n.refresh(sessionCtx, conn) }()
+		go func() { defer close(refreshDone); n.refresh(ctx, conn) }()
 	} else {
 		close(refreshDone)
 	}
-	defer func() { stop(); <-refreshDone }()
-	for {
-		var event serverEvent
-		if err = websocket.JSON.Receive(conn, &event); err != nil {
-			return err
-		}
-		if event.Code == "auth_invalid" {
-			// Stop the refresh goroutine before accessing its current token.
-			stop()
-			<-refreshDone
-			if n.rejectToken != nil {
-				if err := n.rejectToken(ctx, n.token); err != nil {
-					return err
-				}
-				return errors.New("正在刷新 SEKAI Pass 登录并重新连接")
-			}
-			return errLoginExpired
-		}
-		if event.Type == "session" && event.User.Authenticated && n.acceptToken != nil {
-			n.acceptToken()
-		}
-		if event.Code == "rate_limited" {
-			n.mu.Lock()
-			if !n.ready || event.ReconnectAfter > 0 {
-				seconds := event.ReconnectAfter
-				if seconds <= 0 {
-					seconds = event.RetryAfter
-				}
-				n.retryNotBefore = time.Now().Add(time.Duration(min(3600.0, max(0.0, seconds)) * float64(time.Second)))
-			}
-			n.mu.Unlock()
-		}
-		if event.Ready {
-			conn.SetReadDeadline(time.Time{})
-			n.mu.Lock()
-			n.ready = true
-			n.retryAttempt = 0
-			n.mu.Unlock()
-		}
-		if event.RequestID != "" {
-			n.mu.Lock()
-			if pending := n.requests[event.RequestID]; pending != nil {
-				pending <- event
-				delete(n.requests, event.RequestID)
-			}
-			n.mu.Unlock()
-			continue
-		}
-		n.emit(event)
+	// Join refresh before using the latest token, including on auth rejection.
+	err = n.readEvents(conn)
+	stop()
+	<-refreshDone
+	if err == errChatAuthInvalid {
+		return n.rejectIdentity()
 	}
+	return err
 }
-func (n *chatClient) refresh(ctx context.Context, conn *websocket.Conn) {
-	ticker := time.NewTicker(n.refreshDelay)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case requested := <-n.refreshNow:
-			if requested != conn {
-				continue
-			}
-		case <-ticker.C:
-		}
-		token := n.token
-		if n.refreshToken != nil {
-			var err error
-			token, err = n.refreshToken(ctx)
-			if err != nil {
-				if errors.Is(err, errLoginExpired) {
-					n.emit(serverEvent{Type: "auth-error", Error: err.Error()})
-					n.cancel()
-				}
-				conn.Close()
-				return
-			}
-		}
-		if ctx.Err() != nil {
-			return
-		}
-		n.token = token
-		if err := n.write(conn, map[string]string{"type": "auth", "accessToken": token}); err != nil {
-			conn.Close()
-			return
-		}
-	}
-}
+
 func (n *chatClient) write(conn *websocket.Conn, body any) error {
 	n.mu.Lock()
 	defer n.mu.Unlock()

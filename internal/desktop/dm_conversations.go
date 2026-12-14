@@ -63,111 +63,8 @@ func (a *desktop) dmConversationList(c *ui.Context, compact bool) {
 				ui.TextInput(c, &d.query).Label("查找会话").Placeholder("查找会话").Width(fieldWidth).MinWidth(0).Padding(8, 0).FontSize(a.mobileSize(13, 16)).Background(ui.Transparent).Border(0, ui.Transparent)
 			})
 		})
-		if a.devFeatures {
-			ui.Row(c).Padding(0, 12).Wrap().Gap(4).Children(func() {
-				for _, tab := range []struct{ id, label string }{{"all", "最近会话"}, {"requests", "私信请求"}, {"hidden", "已隐藏的会话"}} {
-					b := ui.Button(c, tab.label).Label("筛选" + tab.label).FontSize(12).AccessSelected(d.filter == tab.id || d.filter == "" && tab.id == "all").OnClick(func() {
-						d.filter, d.selected = tab.id, ""
-						d.messages = nil
-					})
-					if d.filter == tab.id || d.filter == "" && tab.id == "all" {
-						b.Background(a.colors.canvas)
-					}
-				}
-			})
-		}
-		requests := 0
-		for _, cv := range d.conversations {
-			if !cv.Hidden && cv.State == "pending" && a.receivedDMRequest(cv) {
-				requests++
-			}
-		}
-		if requests > 0 && (d.filter == "" || d.filter == "all") {
-			ui.Column(c).FillWidth().Padding(8, 12, 0, 12).Children(func() {
-				ui.ButtonBase(c).Label(fmt.Sprintf("新的私信请求 · %d", requests)).FillWidth().MinHeight(44).Padding(10).BorderWidth(0, 0, 0, 2).BorderColor(a.theme.Accent).Background(alpha(a.theme.Text, .04)).OnClick(func() { a.showDMList("requests") }).Children(func() {
-					ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-						ui.Icon(c, icons["envelope"]).Size(20, 20)
-						ui.Text(c, "新的私信请求").FontSize(13).Grow(1)
-						a.dmCount(c, requests)
-					})
-				})
-			})
-		}
-		if !a.devFeatures {
-			ui.Row(c).Height(36).Margin(8, 16, 4, 16).Gap(4).AlignItems(ui.Center).Children(func() {
-				if d.filter != "" && d.filter != "all" {
-					a.dmIcon(c, "返回会话", "format-chevron-left").OnClick(func() { a.showDMList("all") })
-				}
-				title := map[string]string{"requests": "私信请求", "hidden": "已隐藏的会话"}[d.filter]
-				if title == "" {
-					title = "最近会话"
-				}
-				heading := ui.Text(c, title).Label("私信筛选标题").TabStop(false).FontSize(13).FontWeight(500).TextColor(a.theme.TextMuted)
-				if d.focusList {
-					heading.Focus()
-					d.focusList = false
-				}
-			})
-		}
-		ui.Scroll(c.Key("dm-conversation-scroll")).TrackScroll(&d.conversationScroll).Grow(1).MinHeight(0).Padding(0, a.mobileSize(8, 12), 16, a.mobileSize(8, 12)).Children(func() {
-			found := a.visibleDMConversations()
-			if len(found) == 0 {
-				label := "从成员资料卡开始一段对话。"
-				if strings.TrimSpace(d.query) != "" {
-					label = "没有找到会话"
-				} else if d.filter == "requests" {
-					label = "没有待处理的私信请求"
-				} else if d.filter == "hidden" {
-					label = "没有隐藏的会话"
-				}
-				ui.Text(c, label).FontSize(13).LineHeight(1.8).TextColor(a.theme.TextMuted).Margin(28, 12)
-			}
-			for _, cv := range found {
-				b := ui.ButtonBase(c.Key(cv.ID)).Label("私信会话 "+cv.Peer.ID).FillWidth().MinHeight(a.mobileSize(64, 72)).Padding(10, 8).Radius(a.radius(6)).Disabled(d.job != nil && (a.devFeatures || d.job.kind != "refresh" && d.job.kind != "history" && d.job.kind != "older" && d.job.kind != "locate")).AccessSelected(d.selected == cv.ID).Transition(hoverMotion(100)).OnClick(func() { a.selectDM(cv.ID) })
-				if d.selected == cv.ID {
-					b.Background(a.colors.canvas)
-				} else if b.Hovered() {
-					b.Background(alpha(a.theme.Text, .06))
-				}
-				b.Children(func() {
-					ui.Row(c).FillWidth().Gap(10).AlignItems(ui.Center).Children(func() {
-						m := memberFor(cv.Peer.serverUser())
-						ui.Box(c).Size(36, 36).Shrink(0).Children(func() { a.avatar(c, m, 36) })
-						ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
-							ui.Text(c, m.name).FontSize(14).FontWeight(600).SingleLine().MaxWidthPercent(100)
-							detail := "私信"
-							switch {
-							case cv.Hidden:
-								detail = "已隐藏 · 消息仍会保存"
-							case cv.State == "pending" && a.receivedDMRequest(cv):
-								detail = "收到私信请求"
-							case cv.State == "pending":
-								detail = "等待对方接受"
-							case cv.State == "rejected":
-								detail = "请求已拒绝"
-							case cv.RefuseIncoming:
-								detail = "已拒收对方的新消息"
-							case cv.Peer.Username != "":
-								detail = "@" + cv.Peer.Username
-							}
-							ui.Text(c, detail).FontSize(12).TextColor(a.theme.TextMuted).SingleLine().MaxWidthPercent(100)
-						})
-						ui.Column(c).Shrink(0).Gap(4).AlignItems(ui.End).Children(func() {
-							if cv.LastSeq > 0 {
-								at, format := time.UnixMilli(cv.UpdatedAt).Local(), "1/2"
-								if at.Format("2006-01-02") == c.Now().Local().Format("2006-01-02") {
-									format = "15:04"
-								}
-								ui.Text(c, at.Format(format)).FontSize(11).TextColor(a.theme.TextMuted)
-							}
-							if cv.Unread > 0 && !cv.Hidden {
-								a.dmCount(c, cv.Unread)
-							}
-						})
-					})
-				})
-			}
-		})
+		a.dmConversationFilters(c)
+		a.dmConversationResults(c)
 		if !a.devFeatures && !compact && a.pass != nil {
 			me := a.accountMember()
 			ui.ButtonBase(c).Label("查看我的资料").Height(56).FillWidth().Padding(8, 16).Background(alpha(a.theme.Text, .04)).OnClick(func() {
@@ -179,8 +76,129 @@ func (a *desktop) dmConversationList(c *ui.Context, compact bool) {
 				})
 			})
 		}
-
 	})
+}
+
+func (a *desktop) dmConversationFilters(c *ui.Context) {
+	d := &a.dm
+	if a.devFeatures {
+		ui.Row(c).Padding(0, 12).Wrap().Gap(4).Children(func() {
+			for _, tab := range []struct{ id, label string }{{"all", "最近会话"}, {"requests", "私信请求"}, {"hidden", "已隐藏的会话"}} {
+				b := ui.Button(c, tab.label).Label("筛选" + tab.label).FontSize(12).AccessSelected(d.filter == tab.id || d.filter == "" && tab.id == "all").OnClick(func() {
+					d.filter, d.selected = tab.id, ""
+					d.messages = nil
+				})
+				if d.filter == tab.id || d.filter == "" && tab.id == "all" {
+					b.Background(a.colors.canvas)
+				}
+			}
+		})
+	}
+	requests := 0
+	for _, cv := range d.conversations {
+		if !cv.Hidden && cv.State == "pending" && a.receivedDMRequest(cv) {
+			requests++
+		}
+	}
+	if requests > 0 && (d.filter == "" || d.filter == "all") {
+		ui.Column(c).FillWidth().Padding(8, 12, 0, 12).Children(func() {
+			ui.ButtonBase(c).Label(fmt.Sprintf("新的私信请求 · %d", requests)).FillWidth().MinHeight(44).Padding(10).BorderWidth(0, 0, 0, 2).BorderColor(a.theme.Accent).Background(alpha(a.theme.Text, .04)).OnClick(func() { a.showDMList("requests") }).Children(func() {
+				ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+					ui.Icon(c, icons["envelope"]).Size(20, 20)
+					ui.Text(c, "新的私信请求").FontSize(13).Grow(1)
+					a.dmCount(c, requests)
+				})
+			})
+		})
+	}
+	if !a.devFeatures {
+		ui.Row(c).Height(36).Margin(8, 16, 4, 16).Gap(4).AlignItems(ui.Center).Children(func() {
+			if d.filter != "" && d.filter != "all" {
+				a.dmIcon(c, "返回会话", "format-chevron-left").OnClick(func() { a.showDMList("all") })
+			}
+			title := map[string]string{"requests": "私信请求", "hidden": "已隐藏的会话"}[d.filter]
+			if title == "" {
+				title = "最近会话"
+			}
+			heading := ui.Text(c, title).Label("私信筛选标题").TabStop(false).FontSize(13).FontWeight(500).TextColor(a.theme.TextMuted)
+			if d.focusList {
+				heading.Focus()
+				d.focusList = false
+			}
+		})
+	}
+}
+
+func (a *desktop) dmConversationResults(c *ui.Context) {
+	d := &a.dm
+	ui.Scroll(c.Key("dm-conversation-scroll")).TrackScroll(&d.conversationScroll).Grow(1).MinHeight(0).Padding(0, a.mobileSize(8, 12), 16, a.mobileSize(8, 12)).Children(func() {
+		found := a.visibleDMConversations()
+		if len(found) == 0 {
+			label := "从成员资料卡开始一段对话。"
+			if strings.TrimSpace(d.query) != "" {
+				label = "没有找到会话"
+			} else if d.filter == "requests" {
+				label = "没有待处理的私信请求"
+			} else if d.filter == "hidden" {
+				label = "没有隐藏的会话"
+			}
+			ui.Text(c, label).FontSize(13).LineHeight(1.8).TextColor(a.theme.TextMuted).Margin(28, 12)
+		}
+		for _, cv := range found {
+			a.dmConversationItem(c, cv)
+		}
+	})
+}
+
+func (a *desktop) dmConversationItem(c *ui.Context, cv dmConversation) {
+	d := &a.dm
+	b := ui.ButtonBase(c.Key(cv.ID)).Label("私信会话 "+cv.Peer.ID).FillWidth().MinHeight(a.mobileSize(64, 72)).Padding(10, 8).Radius(a.radius(6)).Disabled(d.job != nil && (a.devFeatures || d.job.kind != "refresh" && d.job.kind != "history" && d.job.kind != "older" && d.job.kind != "locate")).AccessSelected(d.selected == cv.ID).Transition(hoverMotion(100)).OnClick(func() { a.selectDM(cv.ID) })
+	if d.selected == cv.ID {
+		b.Background(a.colors.canvas)
+	} else if b.Hovered() {
+		b.Background(alpha(a.theme.Text, .06))
+	}
+	b.Children(func() {
+		ui.Row(c).FillWidth().Gap(10).AlignItems(ui.Center).Children(func() {
+			m := memberFor(cv.Peer.serverUser())
+			ui.Box(c).Size(36, 36).Shrink(0).Children(func() { a.avatar(c, m, 36) })
+			ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
+				ui.Text(c, m.name).FontSize(14).FontWeight(600).SingleLine().MaxWidthPercent(100)
+				ui.Text(c, a.dmConversationDetail(cv)).FontSize(12).TextColor(a.theme.TextMuted).SingleLine().MaxWidthPercent(100)
+			})
+			ui.Column(c).Shrink(0).Gap(4).AlignItems(ui.End).Children(func() {
+				if cv.LastSeq > 0 {
+					at, format := time.UnixMilli(cv.UpdatedAt).Local(), "1/2"
+					if at.Format("2006-01-02") == c.Now().Local().Format("2006-01-02") {
+						format = "15:04"
+					}
+					ui.Text(c, at.Format(format)).FontSize(11).TextColor(a.theme.TextMuted)
+				}
+				if cv.Unread > 0 && !cv.Hidden {
+					a.dmCount(c, cv.Unread)
+				}
+			})
+		})
+	})
+}
+
+func (a *desktop) dmConversationDetail(cv dmConversation) string {
+
+	switch {
+	case cv.Hidden:
+		return "已隐藏 · 消息仍会保存"
+	case cv.State == "pending" && a.receivedDMRequest(cv):
+		return "收到私信请求"
+	case cv.State == "pending":
+		return "等待对方接受"
+	case cv.State == "rejected":
+		return "请求已拒绝"
+	case cv.RefuseIncoming:
+		return "已拒收对方的新消息"
+	case cv.Peer.Username != "":
+		return "@" + cv.Peer.Username
+	}
+	return "私信"
 }
 
 func (a *desktop) dmCount(c *ui.Context, n int) {

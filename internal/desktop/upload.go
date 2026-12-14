@@ -75,6 +75,21 @@ func (w *uploadCounter) Write(p []byte) (int, error) {
 	return n, err
 }
 
+type uploadInit struct {
+	Upload struct {
+		URL, Method string
+		Fields      map[string]string
+	} `json:"upload"`
+	CompleteToken string `json:"complete_token"`
+}
+
+type uploadSource struct {
+	file          *os.File
+	info          os.FileInfo
+	mediaType     string
+	width, height int
+}
+
 func uploadFileProgress(ctx context.Context, client *http.Client, base, path, kind, token string, report func(uploadProgress)) (string, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -97,43 +112,12 @@ func uploadFileProgress(ctx context.Context, client *http.Client, base, path, ki
 	if report != nil {
 		report(uploadProgress{stage: "prepare", total: info.Size()})
 	}
-	mediaType := mime.TypeByExtension(strings.ToLower(filepath.Ext(path)))
-	if mediaType == "" {
-		mediaType = "application/octet-stream"
-		if kind == "图片" {
-			probe := make([]byte, 512)
-			n, _ := f.Read(probe)
-			mediaType = http.DetectContentType(probe[:n])
-			if _, err = f.Seek(0, 0); err != nil {
-				return "", err
-			}
-			if !strings.HasPrefix(mediaType, "image/") {
-				return "", errors.New("不是可识别的图片文件")
-			}
-		}
+	source := uploadSource{file: f, info: info}
+	body, err := source.inspect(kind)
+	if err != nil {
+		return "", err
 	}
-	storageKind := "file"
-	if strings.HasPrefix(mediaType, "image/") {
-		storageKind = "image"
-	}
-	body := map[string]any{"name": info.Name(), "type": mediaType, "size": info.Size(), "kind": storageKind}
-	width, height := 0, 0
-	if storageKind == "image" {
-		if cfg, _, e := image.DecodeConfig(io.LimitReader(f, 8<<20)); e == nil {
-			body["w"], body["h"] = cfg.Width, cfg.Height
-			width, height = cfg.Width, cfg.Height
-		}
-		if _, err = f.Seek(0, 0); err != nil {
-			return "", err
-		}
-	}
-	var init struct {
-		Upload struct {
-			URL, Method string
-			Fields      map[string]string
-		} `json:"upload"`
-		CompleteToken string `json:"complete_token"`
-	}
+	var init uploadInit
 	err = jsonPost(ctx, client, base+"/v2/upload/init", token, body, &init)
 	if err != nil {
 		return "", err
@@ -145,6 +129,72 @@ func uploadFileProgress(ctx context.Context, client *http.Client, base, path, ki
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
+	if err := init.transfer(ctx, client, source, report); err != nil {
+		return "", err
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	if report != nil {
+		report(uploadProgress{stage: "finalize", sent: info.Size(), total: info.Size()})
+	}
+	var result uploadResult
+	if err = jsonPost(ctx, client, base+"/v2/upload/complete", "", map[string]string{"token": init.CompleteToken}, &result); err != nil {
+		return "", err
+	}
+	if !uuidPattern.MatchString(result.UUID) {
+		return "", errors.New("资源 ID 无效")
+	}
+	duration := float64(0)
+	if kind == "音乐" {
+		duration = uploadAudioDuration(ctx, f, info.Size())
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	if report != nil {
+		report(uploadProgress{stage: "done", sent: info.Size(), total: info.Size()})
+	}
+	return uploadMessage(kind, info.Name(), source.mediaType, source.width, source.height, duration, result), nil
+}
+
+func (source *uploadSource) inspect(kind string) (map[string]any, error) {
+	f, info := source.file, source.info
+	mediaType := mime.TypeByExtension(strings.ToLower(filepath.Ext(f.Name())))
+	if mediaType == "" {
+		mediaType = "application/octet-stream"
+		if kind == "图片" {
+			probe := make([]byte, 512)
+			n, _ := f.Read(probe)
+			mediaType = http.DetectContentType(probe[:n])
+			if _, err := f.Seek(0, 0); err != nil {
+				return nil, err
+			}
+			if !strings.HasPrefix(mediaType, "image/") {
+				return nil, errors.New("不是可识别的图片文件")
+			}
+		}
+	}
+	storageKind := "file"
+	if strings.HasPrefix(mediaType, "image/") {
+		storageKind = "image"
+	}
+	body := map[string]any{"name": info.Name(), "type": mediaType, "size": info.Size(), "kind": storageKind}
+	if storageKind == "image" {
+		if cfg, _, e := image.DecodeConfig(io.LimitReader(f, 8<<20)); e == nil {
+			body["w"], body["h"] = cfg.Width, cfg.Height
+			source.width, source.height = cfg.Width, cfg.Height
+		}
+		if _, err := f.Seek(0, 0); err != nil {
+			return nil, err
+		}
+	}
+	source.mediaType = mediaType
+	return body, nil
+}
+
+func (init uploadInit) transfer(ctx context.Context, client *http.Client, source uploadSource, report func(uploadProgress)) error {
+	f, info := source.file, source.info
 	reader, writer := io.Pipe()
 	form := multipart.NewWriter(writer)
 	copied := make(chan struct{})
@@ -173,41 +223,18 @@ func uploadFileProgress(ctx context.Context, client *http.Client, base, path, ki
 	req, err := http.NewRequestWithContext(ctx, method, init.Upload.URL, reader)
 	if err != nil {
 		reader.Close()
-		return "", err
+		return err
 	}
 	req.Header.Set("Content-Type", form.FormDataContentType())
 	res, err := client.Do(req)
 	reader.Close()
 	if err != nil {
-		return "", err
+		return err
 	}
 	io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
 	res.Body.Close()
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
-		return "", fmt.Errorf("上传失败（%d）", res.StatusCode)
+		return fmt.Errorf("上传失败（%d）", res.StatusCode)
 	}
-	if err := ctx.Err(); err != nil {
-		return "", err
-	}
-	if report != nil {
-		report(uploadProgress{stage: "finalize", sent: info.Size(), total: info.Size()})
-	}
-	var result uploadResult
-	if err = jsonPost(ctx, client, base+"/v2/upload/complete", "", map[string]string{"token": init.CompleteToken}, &result); err != nil {
-		return "", err
-	}
-	if !uuidPattern.MatchString(result.UUID) {
-		return "", errors.New("资源 ID 无效")
-	}
-	duration := float64(0)
-	if kind == "音乐" {
-		duration = uploadAudioDuration(ctx, f, info.Size())
-	}
-	if err := ctx.Err(); err != nil {
-		return "", err
-	}
-	if report != nil {
-		report(uploadProgress{stage: "done", sent: info.Size(), total: info.Size()})
-	}
-	return uploadMessage(kind, info.Name(), mediaType, width, height, duration, result), nil
+	return nil
 }
