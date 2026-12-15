@@ -3,8 +3,6 @@ package desktop
 import (
 	"fmt"
 	"github.com/egoist/mygo/ui"
-	"strings"
-	"unicode/utf16"
 )
 
 func (a *desktop) dmCompact(c *ui.Context) bool {
@@ -112,62 +110,10 @@ func (a *desktop) mainDMThread(c *ui.Context, compact bool) {
 	d := &a.dm
 	cv := a.dmSelected()
 	if cv == nil {
-		ui.Row(c).Height(chatHeaderHeight(c)).FillWidth().Justify(ui.End).Children(func() { a.windowButtons(c) })
-		ui.Column(c).Grow(1).FillWidth().Center().Padding(32).Gap(12).Children(func() {
-			ui.Icon(c, icons["plane"]).Size(40, 40).TextColor(a.colors.icon)
-			title, description := "开始一段对话", "从成员资料卡发起私信，或在左侧选择一段会话。"
-			if d.filter == "requests" {
-				title, description = "私信请求", "选择一项请求，查看对方发送的消息，然后决定是否接受。"
-			}
-			if d.filter == "hidden" {
-				title, description = "已隐藏的会话", "选择一段会话恢复显示，即可查看隐藏期间收到的消息。"
-			}
-			ui.Text(c, title).FontSize(18).FontWeight(600)
-			ui.Text(c, description).MaxWidth(296).Wrap().TextAlign(ui.Center).FontSize(14).LineHeight(1.8).TextColor(a.theme.TextMuted)
-			if a.pass == nil && a.dmAvailable() {
-				ui.Button(c, "登录 SEKAI Pass").OnClick(a.openConnection)
-			}
-		})
+		a.emptyDMThread(c)
 		return
 	}
-	ui.Row(c).Label("私信会话标题栏").Height(chatHeaderHeight(c)).FillWidth().Padding(0, a.mobileSize(16, 8), 0, a.mobileSize(24, 8)).Gap(a.mobileSize(12, 4)).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(a.colors.navigation).DragWindow().Children(func() {
-		if compact {
-			a.dmIcon(c, "返回会话列表", "format-chevron-left").OnClick(func() { a.showDMList(d.filter) })
-		}
-		a.avatar(c, memberFor(cv.Peer.serverUser()), 28)
-		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-			title := ui.Text(c, cv.Peer.DisplayName).Label("私信会话标题").TabStop(false).FontSize(a.mobileSize(14, 15)).FontWeight(600).SingleLine()
-			if d.focusThread {
-				title.Focus()
-				d.focusThread = false
-			}
-			label := "私信"
-			if cv.Peer.Username != "" {
-				label = "@" + cv.Peer.Username
-			}
-			ui.Text(c, label).FontSize(11).TextColor(a.theme.TextMuted).SingleLine()
-		})
-		trigger := a.dmIcon(c, "会话设置", "more").OnClick(func() { d.settingsMenuOpen = !d.settingsMenuOpen })
-		a.dmMenu(c, trigger, &d.settingsMenuOpen, func() {
-			refuse, description := "拒收消息", "新消息将被拦截，发送者会收到通知。"
-			if cv.RefuseIncoming {
-				refuse, description = "解除拒收", "恢复接收对方的新消息。"
-			}
-			a.dmMenuAction(c, refuse, description, func() {
-				d.settingsMenuOpen = false
-				a.dmDo("refuse", cv.ID, "/refuse", map[string]bool{"refuseIncoming": !cv.RefuseIncoming})
-			})
-			hide, description := "隐藏会话", "内容和通知将被隐藏，但消息仍会保存。"
-			if cv.Hidden {
-				hide, description = "恢复显示", "恢复显示消息和提醒。"
-			}
-			a.dmMenuAction(c, hide, description, func() {
-				d.settingsMenuOpen = false
-				a.dmDo("hide", cv.ID, "/hide", map[string]bool{"hidden": !cv.Hidden})
-			})
-		})
-		a.windowButtons(c)
-	})
+	a.dmThreadHeader(c, cv, compact)
 	if cv.Hidden {
 		ui.Box(c).Grow(1)
 		a.mainDMRequestActions(c, cv)
@@ -191,6 +137,73 @@ func (a *desktop) mainDMThread(c *ui.Context, compact bool) {
 	if d.mode == "on" && (cv.State == "none" || cv.State == "accepted") {
 		a.mainDMComposer(c, cv)
 	}
+}
+
+func (a *desktop) emptyDMThread(c *ui.Context) {
+	d := &a.dm
+	ui.Row(c).Height(chatHeaderHeight(c)).FillWidth().Justify(ui.End).Children(func() { a.windowButtons(c) })
+	ui.Column(c).Grow(1).FillWidth().Center().Padding(32).Gap(12).Children(func() {
+		ui.Icon(c, icons["plane"]).Size(40, 40).TextColor(a.colors.icon)
+		title, description := "开始一段对话", "从成员资料卡发起私信，或在左侧选择一段会话。"
+		if d.filter == "requests" {
+			title, description = "私信请求", "选择一项请求，查看对方发送的消息，然后决定是否接受。"
+		}
+		if d.filter == "hidden" {
+			title, description = "已隐藏的会话", "选择一段会话恢复显示，即可查看隐藏期间收到的消息。"
+		}
+		ui.Text(c, title).FontSize(18).FontWeight(600)
+		ui.Text(c, description).MaxWidth(296).Wrap().TextAlign(ui.Center).FontSize(14).LineHeight(1.8).TextColor(a.theme.TextMuted)
+		if a.pass == nil && a.dmAvailable() {
+			ui.Button(c, "登录 SEKAI Pass").OnClick(a.openConnection)
+		}
+	})
+}
+
+func (a *desktop) dmThreadHeader(c *ui.Context, cv *dmConversation, compact bool) {
+	d := &a.dm
+	ui.Row(c).Label("私信会话标题栏").Height(chatHeaderHeight(c)).FillWidth().Padding(0, a.mobileSize(16, 8), 0, a.mobileSize(24, 8)).Gap(a.mobileSize(12, 4)).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(a.colors.navigation).DragWindow().Children(func() {
+		if compact {
+			a.dmIcon(c, "返回会话列表", "format-chevron-left").OnClick(func() { a.showDMList(d.filter) })
+		}
+		a.avatar(c, memberFor(cv.Peer.serverUser()), 28)
+		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+			title := ui.Text(c, cv.Peer.DisplayName).Label("私信会话标题").TabStop(false).FontSize(a.mobileSize(14, 15)).FontWeight(600).SingleLine()
+			if d.focusThread {
+				title.Focus()
+				d.focusThread = false
+			}
+			label := "私信"
+			if cv.Peer.Username != "" {
+				label = "@" + cv.Peer.Username
+			}
+			ui.Text(c, label).FontSize(11).TextColor(a.theme.TextMuted).SingleLine()
+		})
+		a.dmThreadMenu(c, cv)
+		a.windowButtons(c)
+	})
+}
+
+func (a *desktop) dmThreadMenu(c *ui.Context, cv *dmConversation) {
+	d := &a.dm
+	trigger := a.dmIcon(c, "会话设置", "more").OnClick(func() { d.settingsMenuOpen = !d.settingsMenuOpen })
+	a.dmMenu(c, trigger, &d.settingsMenuOpen, func() {
+		refuse, description := "拒收消息", "新消息将被拦截，发送者会收到通知。"
+		if cv.RefuseIncoming {
+			refuse, description = "解除拒收", "恢复接收对方的新消息。"
+		}
+		a.dmMenuAction(c, refuse, description, func() {
+			d.settingsMenuOpen = false
+			a.dmDo("refuse", cv.ID, "/refuse", map[string]bool{"refuseIncoming": !cv.RefuseIncoming})
+		})
+		hide, description := "隐藏会话", "内容和通知将被隐藏，但消息仍会保存。"
+		if cv.Hidden {
+			hide, description = "恢复显示", "恢复显示消息和提醒。"
+		}
+		a.dmMenuAction(c, hide, description, func() {
+			d.settingsMenuOpen = false
+			a.dmDo("hide", cv.ID, "/hide", map[string]bool{"hidden": !cv.Hidden})
+		})
+	})
 }
 func (a *desktop) mainDMRequestCard(c *ui.Context, cv *dmConversation) {
 	ui.Column(c).Margin(a.mobileSize(24, 16), a.mobileSize(24, 16), a.mobileSize(28, 24), a.mobileSize(24, 16)).Padding(a.mobileSize(20, 16)).Gap(8).Radius(a.radius(8)).Background(a.colors.composer).Border(1, alpha(a.theme.Text, .12)).Children(func() {
@@ -239,107 +252,4 @@ func (a *desktop) mainDMRequestActions(c *ui.Context, cv *dmConversation) {
 			ui.PrimaryButton(c, label).Height(a.mobileSize(40, 44)).Disabled(d.job != nil || d.mode != "on").OnClick(func() { a.dmDo("accept", cv.ID, "/accept", map[string]any{}) })
 		})
 	})
-}
-func (a *desktop) mainDMComposer(c *ui.Context, cv *dmConversation) {
-	d := &a.dm
-	draft := a.dmDraft()
-	composer := ui.Column(c.Key("dm-composer")).Label("私信输入栏").Padding(a.mobileSize(16, 10), a.mobileSize(24, 12)).Gap(6)
-	composer.Children(func() {
-		box := ui.Column(c).FillWidth().Padding(a.mobileSize(12, 10), a.mobileSize(12, 8), a.mobileSize(6, 4), a.mobileSize(12, 8)).Radius(a.radius(12)).Background(a.colors.composer)
-		if box.FocusWithin() {
-			box.InsetShadow(0, 0, 0, 1, alpha(a.theme.Accent, .35))
-		}
-		box.Children(func() {
-			a.privateReplyPreview(c, draft, func() { d.focusDraft = true })
-			input := ui.TextArea(c.Key("dm-draft"), &draft.Text).Bind(&d.composer).Label("私信输入框").Placeholder("写一条私信…").Lines(1, 6).MaxHeight(140).MinHeight(25).FillWidth().Padding(0, 4).FontSize(a.mobileSize(15, 16)).LineHeight(1.65).Background(ui.Transparent).Border(0, ui.Transparent).Disabled(draft.ClientID != "").OnTextKey(func(k ui.TextKey) bool {
-				if a.dmPickerKey(draft, k) {
-					return true
-				}
-				if a.privateCompletionKey(c, draft, k) {
-					return true
-				}
-				if k.Key == ui.KeyEnter && k.Mods == 0 {
-					draft.Text = k.Text()
-					a.dmSend()
-					return true
-				}
-				return false
-			})
-			a.privateDraftSelection(input, draft, &d.focusDraft)
-			ui.Row(c).FillWidth().Gap(4).Margin(8, 0, 0, 0).AlignItems(ui.Center).Children(func() {
-				for _, kind := range []string{"emoji", "sticker"} {
-					label, icon := "选择表情", "emoji"
-					if kind == "sticker" {
-						label, icon = "选择贴纸", "sticker"
-					}
-					a.dmIcon(c, label, icon).Disabled(draft.ClientID != "" || !d.ready).OnClick(func() {
-						if a.privatePicker.open && a.privatePicker.state.kind == kind {
-							a.closePrivatePicker()
-							return
-						}
-						a.privatePicker = privatePickerState{open: true, focus: true, auth: a.pass, source: "dm", id: cv.ID, text: draft.Text, state: completionState{kind: kind}}
-						if kind == "sticker" {
-							a.loadStickers()
-						}
-					})
-				}
-				ui.Box(c).Grow(1)
-				count := len(utf16.Encode([]rune(draft.Text)))
-				if count >= 200 {
-					ui.Text(c, fmt.Sprintf("%d / 256", count)).FontSize(11).TextColor(a.theme.TextMuted)
-				}
-				label := "发送私信"
-				if draft.ClientID != "" {
-					label = "重试发送"
-				}
-				a.dmIcon(c, label, "plane").TextColor(a.theme.Accent).Disabled(!d.ready || strings.TrimSpace(draft.Text) == "" || count > 256).OnClick(a.dmSend)
-			})
-		})
-		if draft.ClientID != "" && d.job == nil {
-			a.muted(c, "原消息可能已保存，重试沿用消息编号。")
-			ui.Button(c, "保留文字并重新编辑").OnClick(func() { draft.ClientID = ""; draft.Kind, draft.WireText = "", ""; d.focusDraft = true })
-		}
-		a.privateCompletionPanel(c, draft, d.composer.Focused(c), composer.FocusWithin())
-	})
-	a.dmMediaPicker(c, composer)
-}
-
-func (a *desktop) mainDMLog(c *ui.Context, cv *dmConversation) {
-	d := &a.dm
-	pending := a.visibleDMSends(d.selected)
-	d.list.Key = func(i int) any {
-		if i < len(d.messages) {
-			return d.messages[i].Seq
-		}
-		return pending[i-len(d.messages)].draft.ClientID
-	}
-	d.list.FollowAnimation = &privateFollowMotion
-	ui.List(c.Key("dm-log-"+d.selected), &d.list, len(d.messages)+len(pending), func(i int) {
-		if i >= len(d.messages) {
-			a.dmOutgoingRow(c, pending[i-len(d.messages)])
-			return
-		}
-		m := d.messages[i]
-		name := cv.Peer.DisplayName
-		own := m.SenderID == d.auth.profile.ID
-		if own {
-			name = "你"
-		}
-		var previous *dmMessage
-		if i > 0 {
-			previous = &d.messages[i-1]
-		}
-		a.dmMessageRow(c, m, previous, name, own,
-			d.ready && d.mode == "on" && cv.State == "accepted" && a.dmDraft().ClientID == "",
-			func() { a.setPrivateReply(a.dmDraft(), m, name); d.focusDraft = true },
-			func() {
-				a.privateQuote(c, m.ReplyTo, d.messages, func(id string) string {
-					if id == d.auth.profile.ID {
-						return "你"
-					}
-					return cv.Peer.DisplayName
-				}, &d.list, false)
-			})
-	}).Grow(1).MinHeight(0).Padding(16, 0)
-
 }

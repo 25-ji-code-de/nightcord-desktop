@@ -4,6 +4,7 @@ import (
 	"math"
 	"time"
 
+	"github.com/25-ji-code-de/nightcord-desktop/internal/mediaurl"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -45,9 +46,9 @@ func (a *desktop) openImage(url string, private bool, trigger ...ui.Handle) {
 	a.clearImageAnimation()
 	a.clearInlineAnimation()
 	a.releaseViewerMedia()
-	preview := mediaURL(url, "", 1600, false)
+	preview := mediaurl.Preview(url, 1600)
 	a.imageURL, a.imageOpen = preview, true
-	a.imageView = imageViewState{zoom: 1, returnScope: a.currentAlertScope(), returnAuth: a.pass, media: viewerMediaState{previewURL: preview, originalURL: mediaURL(url, "", 0, true), filename: viewerFilename(url)}}
+	a.imageView = imageViewState{zoom: 1, returnScope: a.currentAlertScope(), returnAuth: a.pass, media: viewerMediaState{previewURL: preview, originalURL: mediaurl.Original(url), filename: viewerFilename(url)}}
 	if len(trigger) > 0 {
 		a.imageView.returnTo = trigger[0]
 	}

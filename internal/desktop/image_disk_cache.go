@@ -1,21 +1,17 @@
 package desktop
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"io"
-	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
-	"strings"
 	"sync"
 	"time"
+
+	"github.com/25-ji-code-de/nightcord-desktop/internal/mediaurl"
 )
 
 type imageCacheMeta struct {
@@ -34,41 +30,11 @@ func imageCacheRoot() string {
 	return dir
 }
 
-// Only original representations may satisfy a compressed preview or a later
-// explicit original request. Never promote preview bytes to an original file.
-func originalCacheSources(source string) []string {
-	original := mediaURL(source, "", 0, true)
-	if original == source {
-		u, err := url.Parse(source)
-		if err != nil || u.Hostname() != "r2.nightcord.de5.net" || !storageImagePath.MatchString(u.EscapedPath()) {
-			return nil
-		}
-	}
-	u, err := url.Parse(original)
-	if err != nil {
-		return nil
-	}
-	var query []string
-	for _, part := range strings.Split(u.RawQuery, "&") {
-		key, _, _ := strings.Cut(part, "=")
-		decoded, _ := url.QueryUnescape(key)
-		if decoded != "download" && part != "" {
-			query = append(query, part)
-		}
-	}
-	u.RawQuery = strings.Join(query, "&")
-	u.ForceQuery = false
-	raw := u.String()
-	if raw == source {
-		return []string{original}
-	}
-	return []string{original, raw}
-}
-
 func imageCacheName(source string) string {
 	sum := sha256.Sum256([]byte(source))
 	return hex.EncodeToString(sum[:])
 }
+
 func readImageCache(dir, name string) ([]byte, imageCacheMeta) {
 	var meta imageCacheMeta
 	f, err := os.Open(filepath.Join(dir, name))
@@ -86,144 +52,55 @@ func readImageCache(dir, name string) ([]byte, imageCacheMeta) {
 	}
 	return data, meta
 }
-func imageCachePolicy(h http.Header, old imageCacheMeta) (imageCacheMeta, bool) {
-	meta := imageCacheMeta{ETag: h.Get("ETag"), LastModified: h.Get("Last-Modified")}
-	if meta.ETag == "" {
-		meta.ETag = old.ETag
+
+// Exact hits keep their freshness metadata. An original used to supply a
+// preview can be returned offline even if its own freshness deadline passed.
+func lookupImageCache(root, source string) (data []byte, meta imageCacheMeta, original bool) {
+	if root == "" {
+		return nil, meta, false
 	}
-	if meta.LastModified == "" {
-		meta.LastModified = old.LastModified
+	imageDiskMu.Lock()
+	defer imageDiskMu.Unlock()
+	dirs := imageCacheDirs(root)
+	read := func(url string) ([]byte, imageCacheMeta) {
+		name := imageCacheName(url)
+		for _, dir := range dirs {
+			if raw, m := readImageCache(dir, name); raw != nil {
+				return raw, m
+			}
+		}
+		return nil, imageCacheMeta{}
 	}
-	cacheable := h.Get("Set-Cookie") == "" && h.Get("Vary") == ""
-	fresh := 7 * 24 * time.Hour
-	if expires, err := http.ParseTime(h.Get("Expires")); err == nil {
-		fresh = time.Until(expires)
+	if data, meta = read(source); data != nil {
+		return data, meta, false
 	}
-	revalidate := false
-	for part := range strings.SplitSeq(strings.ToLower(h.Get("Cache-Control")), ",") {
-		part = strings.TrimSpace(part)
-		switch part {
-		case "no-store", "private":
-			cacheable = false
-		case "no-cache":
-			revalidate = true
-		default:
-			if value, ok := strings.CutPrefix(part, "max-age="); ok {
-				if seconds, err := strconv.ParseInt(strings.Trim(value, "\""), 10, 64); err == nil {
-					fresh = time.Duration(max(int64(0), min(seconds, int64(365*24*3600)))) * time.Second
-				}
+	for _, candidate := range mediaurl.OriginalSources(source) {
+		if candidate != source {
+			if data, _ = read(candidate); data != nil {
+				return data, meta, true
 			}
 		}
 	}
-	if age, err := strconv.ParseInt(h.Get("Age"), 10, 64); err == nil {
-		fresh -= time.Duration(max(int64(0), min(age, int64(365*24*3600)))) * time.Second
-	}
-	if revalidate {
-		fresh = 0
-	}
-	meta.FreshUntil = time.Now().Add(fresh)
-	return meta, cacheable
+	return nil, meta, false
 }
 
-// Only validated pictures are written. Keep the old toolkit cache readable so
-// existing offline images survive migration; never write its private format.
-func fetchImageBytes(ctx context.Context, client *http.Client, source, root string) ([]byte, func(), error) {
-	if err := ctx.Err(); err != nil {
-		return nil, nil, err
-	}
-	if raw, found, err := officialMediaBytes(source); found {
-		return raw, nil, err
-	}
-	name := imageCacheName(source)
-	dir := filepath.Join(root, "nightcord-desktop", "images")
-	var cached []byte
-	var meta imageCacheMeta
-	if root != "" {
-		imageDiskMu.Lock()
-		cached, meta = readImageCache(dir, name)
-		if cached == nil {
-			cached, meta = readImageCache(filepath.Join(root, "mygo-netimage"), name)
-		}
-		if cached == nil {
-			for _, candidate := range originalCacheSources(source) {
-				if candidate == source {
-					continue
-				}
-				for _, cacheDir := range []string{dir, filepath.Join(root, "mygo-netimage")} {
-					data, _ := readImageCache(cacheDir, imageCacheName(candidate))
-					if data != nil {
-						imageDiskMu.Unlock()
-						return data, nil, nil
-					}
-				}
-			}
-		}
-		imageDiskMu.Unlock()
-	}
-	if cached != nil && time.Now().Before(meta.FreshUntil) {
-		return cached, nil, nil
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, source, nil)
-	if err != nil {
-		return nil, nil, err
-	}
-	if cached != nil {
-		req.Header.Set("If-None-Match", meta.ETag)
-		req.Header.Set("If-Modified-Since", meta.LastModified)
-	}
-	res, err := client.Do(req)
-	if err != nil {
-		if cached != nil && ctx.Err() == nil {
-			return cached, nil, nil
-		}
-		return nil, nil, err
-	}
-	defer res.Body.Close()
-	if res.StatusCode >= 500 && cached != nil {
-		return cached, nil, nil
-	}
-	var data []byte
-	if res.StatusCode == http.StatusNotModified && cached != nil {
-		data = cached
-	} else if res.StatusCode == http.StatusOK {
-		data, err = io.ReadAll(io.LimitReader(res.Body, imageMediaBytes+1))
-		if err != nil {
-			return nil, nil, err
-		}
-		if len(data) > imageMediaBytes {
-			return nil, nil, errors.New("图片超过读取限制，可打开原图查看。")
-		}
-		meta = imageCacheMeta{}
-	} else {
-		return nil, nil, errors.New("图片加载失败，请重试。")
-	}
-	meta, cacheable := imageCachePolicy(res.Header, meta)
-	var store func()
-	if root != "" {
-		if cacheable {
-			store = func() {
-				if ctx.Err() == nil {
-					writeImageCache(dir, name, data, meta)
-				}
-			}
-		} else {
-			forgetImageDisk(source, root)
-		}
-	}
-	return data, store, nil
+func imageCacheDirs(root string) [2]string {
+	return [2]string{filepath.Join(root, "nightcord-desktop", "images"), filepath.Join(root, "mygo-netimage")}
 }
+
 func forgetImageDisk(source, root string) {
 	if root == "" {
 		return
 	}
 	imageDiskMu.Lock()
 	defer imageDiskMu.Unlock()
-	for _, dir := range []string{filepath.Join(root, "nightcord-desktop", "images"), filepath.Join(root, "mygo-netimage")} {
+	for _, dir := range imageCacheDirs(root) {
 		name := filepath.Join(dir, imageCacheName(source))
 		os.Remove(name)
 		os.Remove(name + ".json")
 	}
 }
+
 func writeImageCache(dir, name string, data []byte, meta imageCacheMeta) {
 	imageDiskMu.Lock()
 	defer imageDiskMu.Unlock()
@@ -257,6 +134,10 @@ func writeImageCache(dir, name string, data []byte, meta imageCacheMeta) {
 		os.Remove(path)
 		return
 	}
+	trimImageCache(dir, name)
+}
+
+func trimImageCache(dir, name string) {
 	files, _ := os.ReadDir(dir)
 	type item struct {
 		name string

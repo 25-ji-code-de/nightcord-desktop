@@ -1,11 +1,8 @@
 package desktop
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -62,28 +59,16 @@ func friendsRequest(ctx context.Context, session *passSession, server, path stri
 	if ctx.Err() != nil {
 		return result, ctx.Err()
 	}
-	data, err := json.Marshal(body)
+	method := http.MethodGet
+	if body != nil {
+		method = http.MethodPost
+	}
+	endpoint := accountRequest{method: method, address: strings.TrimRight(server, "/") + path, origin: accountOrigin, token: token}
+	req, err := endpoint.request(ctx, body, friendError(""))
 	if err != nil {
 		return result, err
 	}
-	method := "GET"
-	if body != nil {
-		method = "POST"
-	} else {
-		data = nil
-	}
-	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(server, "/")+path, bytes.NewReader(data))
-	if err != nil {
-		return result, friendError("")
-	}
-	req.Header.Set("Origin", accountOrigin)
 	req.Header.Set("Cache-Control", "no-store")
-	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
 	client := passHTTP()
 	client.Timeout = 15 * time.Second
 	res, err := client.Do(req)
@@ -97,26 +82,33 @@ func friendsRequest(ctx context.Context, session *passSession, server, path stri
 	if res.StatusCode == 401 {
 		return result, errLoginExpired
 	}
-	raw, err := io.ReadAll(io.LimitReader(res.Body, (1<<20)+1))
-	if err != nil || len(raw) > 1<<20 || json.Unmarshal(raw, &result) != nil {
+	if !decodeAccountResponse(res.Body, &result) {
 		return friendsResponse{}, friendError("")
 	}
 	if res.StatusCode != 200 {
 		return friendsResponse{}, friendError(result.Code)
 	}
-	for _, p := range result.People {
-		if !socialID(p.Profile.ID) || !p.Profile.Authenticated || !validFriendState(p.State) {
-			return friendsResponse{}, friendError("")
-		}
-	}
-	if result.Profile != nil && (!socialID(result.Profile.ID) || !result.Profile.Authenticated) {
-		return friendsResponse{}, friendError("")
-	}
-	if result.Next != "" && !socialID(result.Next) {
+	if !result.valid() {
 		return friendsResponse{}, friendError("")
 	}
 	return result, nil
 }
+
+func (result friendsResponse) valid() bool {
+	for _, p := range result.People {
+		if !socialID(p.Profile.ID) || !p.Profile.Authenticated || !validFriendState(p.State) {
+			return false
+		}
+	}
+	if result.Profile != nil && (!socialID(result.Profile.ID) || !result.Profile.Authenticated) {
+		return false
+	}
+	if result.Next != "" && !socialID(result.Next) {
+		return false
+	}
+	return true
+}
+
 func validFriendState(s string) bool {
 	return s == "none" || s == "friends" || s == "incoming" || s == "outgoing"
 }

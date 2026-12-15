@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/25-ji-code-de/nightcord-desktop/internal/mediaurl"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -42,7 +43,7 @@ func TestLocalMediaRefreshStaticToAnimation(t *testing.T) {
 				t.Fatal(err)
 			}
 			old := a.localMedia.entries[0]
-			preview := mediaURL(e.URL, "", 480, false)
+			preview := mediaurl.Preview(e.URL, 480)
 			// A previous render has already decoded the old static original.
 			var entry *imageMedia
 			chat := ui.NewTester(func(c *ui.Context) {
@@ -271,7 +272,7 @@ func TestLocalMediaRefreshStopsVisiblePlayerAndKeepsOtherResources(t *testing.T)
 	// and preview caches, so deleting the saved copy cannot revive old bytes.
 	source := originalFixtureURL + "?token=one"
 	other := originalFixtureURL + "?token=two"
-	urls := []string{source, mediaURL(source, "", 480, false), mediaURL(source, "", 0, true), other}
+	urls := []string{source, mediaurl.Preview(source, 480), mediaurl.Original(source), other}
 	root := imageCacheRoot()
 	for _, url := range urls {
 		a.imageMedia[imageMediaKey{url, false}] = &imageMedia{cancel: func() {}}

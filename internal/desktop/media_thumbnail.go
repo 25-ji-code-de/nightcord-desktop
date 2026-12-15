@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/25-ji-code-de/nightcord-desktop/internal/mediaurl"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -90,7 +91,7 @@ func (a *desktop) newThumbnail(source string, saved *localMediaEntry) *mediaThum
 	}
 	if saved == nil {
 		for _, e := range a.localMedia.entries {
-			if reusableImageRepresentation(e.URL, source) {
+			if mediaurl.CanReuse(e.URL, source) {
 				copy := e
 				saved = &copy
 				break

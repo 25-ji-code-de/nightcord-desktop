@@ -1,13 +1,9 @@
 package desktop
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
 	"regexp"
 	"strings"
 )
@@ -91,31 +87,17 @@ func dmRequest(ctx context.Context, session *passSession, origin, method, path s
 			return result, err
 		}
 	}
-	var data []byte
-	if body != nil {
-		data, err = json.Marshal(body)
-		if err != nil {
-			return result, err
-		}
-	}
-	req, err := http.NewRequestWithContext(ctx, method, session.server+path, bytes.NewReader(data))
+	endpoint := accountRequest{method: method, address: session.server + path, origin: origin, token: token}
+	req, err := endpoint.request(ctx, body, errors.New("私信服务器地址无效"))
 	if err != nil {
-		return result, errors.New("私信服务器地址无效")
-	}
-	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
-	req.Header.Set("Origin", origin)
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
+		return result, err
 	}
 	res, err := passHTTP().Do(req)
 	if err != nil {
 		return result, errors.New("私信网络请求失败；消息仍保留，可使用原消息编号重试")
 	}
 	defer res.Body.Close()
-	data, err = io.ReadAll(io.LimitReader(res.Body, (1<<20)+1))
-	if err != nil || len(data) > 1<<20 || json.Unmarshal(data, &result) != nil {
+	if !decodeAccountResponse(res.Body, &result) {
 		return dmResponse{}, errors.New("私信服务响应无效")
 	}
 	if res.StatusCode == 401 {

@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/25-ji-code-de/nightcord-desktop/internal/mediaurl"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -79,12 +80,12 @@ func TestLegacyOriginalCacheServesPreviewAndExplicitAnimation(t *testing.T) {
 			var calls atomic.Int32
 			client := &http.Client{Transport: offlineImageTransport{&calls}}
 			writeImageCache(filepath.Join(root, dir), imageCacheName(originalFixtureURL), data, imageCacheMeta{FreshUntil: time.Now().Add(-time.Hour)})
-			preview := mediaURL(originalFixtureURL, "", 960, false)
+			preview := mediaurl.Preview(originalFixtureURL, 960)
 			result := fetchImageMedia(context.Background(), client, preview, false, root)
 			if result.err != nil || result.poster == nil || calls.Load() != 0 {
 				t.Fatal("legacy original preview unavailable", result.err, calls.Load())
 			}
-			original := mediaURL(originalFixtureURL, "", 0, true)
+			original := mediaurl.Original(originalFixtureURL)
 			player, err := loadCachedImageAnimation(context.Background(), client, original, root)
 			if err != nil {
 				t.Fatal(err)
@@ -106,8 +107,8 @@ func TestPreviewCacheNeverSuppliesOriginalAndPrivatePlaybackSkipsDisk(t *testing
 	root := imageTestCache(t)
 	var calls atomic.Int32
 	client := &http.Client{Transport: offlineImageTransport{&calls}}
-	preview := mediaURL(originalFixtureURL, "", 960, false)
-	original := mediaURL(originalFixtureURL, "", 0, true)
+	preview := mediaurl.Preview(originalFixtureURL, 960)
+	original := mediaurl.Original(originalFixtureURL)
 	writeImageCache(filepath.Join(root, "nightcord-desktop/images"), imageCacheName(preview), testMediaPNG(), imageCacheMeta{FreshUntil: time.Now().Add(time.Hour)})
 	if _, _, err := fetchImageBytes(context.Background(), client, original, root); err == nil {
 		t.Fatal("preview supplied original")
@@ -148,16 +149,16 @@ func TestLegacyImageWithoutMetadataStillWorksOffline(t *testing.T) {
 }
 
 func TestSavedPreviewDoesNotMasqueradeAsOriginal(t *testing.T) {
-	preview := mediaURL(originalFixtureURL, "", 960, false)
-	original := mediaURL(originalFixtureURL, "", 0, true)
-	if reusableImageRepresentation(preview, original) || reusableImageRepresentation(preview, mediaURL(originalFixtureURL, "", 1600, false)) {
+	preview := mediaurl.Preview(originalFixtureURL, 960)
+	original := mediaurl.Original(originalFixtureURL)
+	if mediaurl.CanReuse(preview, original) || mediaurl.CanReuse(preview, mediaurl.Preview(originalFixtureURL, 1600)) {
 		t.Fatal("saved preview promoted")
 	}
-	if !reusableImageRepresentation(originalFixtureURL, preview) || !reusableImageRepresentation(preview, preview) {
+	if !mediaurl.CanReuse(originalFixtureURL, preview) || !mediaurl.CanReuse(preview, preview) {
 		t.Fatal("usable representation rejected")
 	}
 	for _, suffix := range []string{"?w=480", "?format=png", "?preview=1"} {
-		if reusableImageRepresentation(originalFixtureURL+suffix, original) {
+		if mediaurl.CanReuse(originalFixtureURL+suffix, original) {
 			t.Fatal("transformed original promoted", suffix)
 		}
 	}

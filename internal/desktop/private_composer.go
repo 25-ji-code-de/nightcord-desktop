@@ -138,3 +138,20 @@ func (a *desktop) privateDraftSelection(input ui.Element, d *dmDraft, focus *boo
 	// TextSelection remains available when the toolbar has keyboard focus.
 	d.start, d.end = input.TextSelection()
 }
+
+// The main DM picker gets first refusal before completion and plain Enter.
+func (a *desktop) privateDraftKey(c *ui.Context, draft *dmDraft, k ui.TextKey, send func()) bool {
+	if a.privateCompletionKey(c, draft, k) {
+		return true
+	}
+	if k.Key != ui.KeyEnter || k.Mods != 0 {
+		return false
+	}
+	draft.Text = k.Text()
+	send()
+	return true
+}
+
+func (d *dmDraft) resumeEditing() {
+	d.ClientID, d.Kind, d.WireText = "", "", ""
+}

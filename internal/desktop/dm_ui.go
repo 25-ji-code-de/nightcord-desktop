@@ -61,6 +61,26 @@ func (a *desktop) dmThread(c *ui.Context) {
 		a.empty(c, "开始一段对话", "从成员资料卡发起私信，或在左侧选择一段会话。")
 		return
 	}
+	a.devDMThreadHeader(c, cv)
+	if cv.Hidden {
+		a.empty(c, "会话已隐藏", "恢复会话后可查看历史；隐藏不会阻止对方发送，拒收需单独设置。")
+		return
+	}
+	d.list.Key = func(i int) any { return d.messages[i].Seq }
+	d.list.FollowAnimation = &privateFollowMotion
+	ui.List(c.Key("dm-log-"+d.selected), &d.list, len(d.messages), func(i int) {
+		a.dmHistoryRow(c, cv, i)
+	}).Grow(1).MinHeight(0)
+	a.privateJumpBar(c, false)
+	a.privateLatestButton(c, &d.list, len(d.messages))
+	if d.mode != "on" || cv.State != "none" && cv.State != "accepted" {
+		return
+	}
+	a.devDMComposer(c, cv)
+}
+
+func (a *desktop) devDMThreadHeader(c *ui.Context, cv *dmConversation) {
+	d := &a.dm
 	ui.Row(c).Padding(8, 16).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
 		ui.Button(c, "会话列表").Disabled(d.job != nil).OnClick(func() { d.selected = ""; d.messages = nil })
 		ui.Text(c, cv.Peer.DisplayName).FontSize(16).Bold()
@@ -85,54 +105,16 @@ func (a *desktop) dmThread(c *ui.Context) {
 		ui.Button(c, "标记已读").Disabled(d.job != nil || len(d.messages) == 0).OnClick(func() { a.dmDo("read", cv.ID, "/read", map[string]int64{"seq": d.messages[len(d.messages)-1].Seq}) })
 		ui.Button(c, "更早消息").Disabled(d.job != nil || !d.more || len(d.messages) == 0).OnClick(func() { a.dmDo("older", cv.ID, fmt.Sprintf("?before=%d", d.messages[0].Seq), nil) })
 	})
-	if cv.Hidden {
-		a.empty(c, "会话已隐藏", "恢复会话后可查看历史；隐藏不会阻止对方发送，拒收需单独设置。")
-		return
-	}
-	d.list.Key = func(i int) any { return d.messages[i].Seq }
-	d.list.FollowAnimation = &privateFollowMotion
-	ui.List(c.Key("dm-log-"+d.selected), &d.list, len(d.messages), func(i int) {
-		m := d.messages[i]
-		name := cv.Peer.DisplayName
-		own := m.SenderID == d.auth.profile.ID
-		if own {
-			name = "你"
-		}
-		var previous *dmMessage
-		if i > 0 {
-			previous = &d.messages[i-1]
-		}
-		a.dmMessageRow(c, m, previous, name, own,
-			d.ready && d.job == nil && d.mode == "on" && cv.State == "accepted" && a.dmDraft().ClientID == "",
-			func() { a.setPrivateReply(a.dmDraft(), m, name); d.focusDraft = true },
-			func() {
-				a.privateQuote(c, m.ReplyTo, d.messages, func(id string) string {
-					if id == d.auth.profile.ID {
-						return "你"
-					}
-					return cv.Peer.DisplayName
-				}, &d.list, false)
-			})
-	}).Grow(1).MinHeight(0)
-	a.privateJumpBar(c, false)
-	a.privateLatestButton(c, &d.list, len(d.messages))
-	if d.mode != "on" || cv.State != "none" && cv.State != "accepted" {
-		return
-	}
+}
+
+func (a *desktop) devDMComposer(c *ui.Context, cv *dmConversation) {
+	d := &a.dm
 	draft := a.dmDraft()
 	composer := ui.Column(c.Key("dm-composer-"+d.selected)).Padding(12, 16).Gap(6)
 	composer.Children(func() {
 		a.privateReplyPreview(c, draft, func() { d.focusDraft = true })
 		input := ui.TextArea(c, &draft.Text).Bind(&d.composer).Label("私信输入框").Placeholder("发送私信…").Lines(1, 3).MaxHeight(84).FillWidth().Disabled(draft.ClientID != "").OnTextKey(func(k ui.TextKey) bool {
-			if a.privateCompletionKey(c, draft, k) {
-				return true
-			}
-			if k.Key == ui.KeyEnter && k.Mods == 0 {
-				draft.Text = k.Text()
-				a.dmSend()
-				return true
-			}
-			return false
+			return a.privateDraftKey(c, draft, k, a.dmSend)
 		})
 		a.privateDraftSelection(input, draft, &d.focusDraft)
 
@@ -145,7 +127,7 @@ func (a *desktop) dmThread(c *ui.Context) {
 			ui.PrimaryButton(c, label).Disabled(d.job != nil || !d.ready || d.mode != "on" || strings.TrimSpace(draft.Text) == "" || (draft.ClientID == "" && cv.State != "none" && cv.State != "accepted")).OnClick(a.dmSend)
 			ui.Text(c, fmt.Sprintf("%d / 256 · Enter 发送", len(utf16.Encode([]rune(draft.Text))))).FontSize(11)
 			if draft.ClientID != "" && d.job == nil {
-				ui.Button(c, "保留文字并重新编辑").OnClick(func() { draft.ClientID = ""; draft.Kind, draft.WireText = "", ""; d.focusDraft = true })
+				ui.Button(c, "保留文字并重新编辑").OnClick(func() { draft.resumeEditing(); d.focusDraft = true })
 			}
 		})
 		if draft.ClientID != "" && d.job == nil {

@@ -2589,3 +2589,12 @@ Chromium 在 320／760px 运行真实 main 上传入口，覆盖前后输入、�
 - 新增 9 项测试覆盖消息语法和边界、启动外观覆盖与快照隔离、帮助筛选及语音队列。起点两版全量通过。改后 `go test [-tags=lite] -count=1 -timeout=35m -json ./...` 两版各 2,002 通过、11 条件跳过、0 失败，桌面包 123.089s／123.675s。首轮全量与四份批量截图并行时，两版均在 `TestLinuxVoicePCMThroughNativeServer/1` 未满足连续 400ms 的断言；保持代码和时限不变，独立运行整项 3 次通过，错开截图负载复跑两版全量通过。
 - 以改前、改后各自编译的测试程序执行[原生对照及补充场景](docs/testing.md#重构前后原生对照)，加入语音输入与音量、图片查看器及行内动图。按同秒重拍用户房选择器与回复后，每版 356 张 PNG 和 12 份布局 JSON 分别逐字节一致。日志及对照位于忽略的 `.qa/refactor-5e69315/`。未做新网页版本、生产账号或实体设备验收，未打包发行。
 - 两版专项 `-race -run '^Test(Voice|Opus|SystemNot|LinuxNot|LinuxSystem|Background|SEKAI|Format|Notice|Help|Inline|ImageViewer|Launch|BlockBoundaries|InvalidPrefix|PrivatePicker|MediaPicker|TaskEditor|MessageMention)'` 每版 298 通过、1 条件跳过、0 失败，未报告数据竞态。两版 `go vet`、Linux 与 Windows amd64 主程序构建、Windows 桌面测试程序交叉编译、`go mod verify`、`python3 scripts/check-source.py` 通过。
+
+## 2026-12-15 · 媒体、账号请求与会话界面重构
+
+- 桌面起点 `b157d83`。独立网页参考保持干净的 `main@21b13ec14292c7ada34e30b6c53932bc8dbbd69d`，保留第 62 轮的对齐范围和已知差异。未更新网页样例、官方资源、依赖或存储格式。
+- 新增只依赖标准库的 `internal/mediaurl`，统一预览与原图地址、查询参数顺序、资源身份和原图复用。分开图片缓存查找与网络重新验证、音频下载与设备控制、卡片与播放控件、消息资源与行内渲染。旧测试仅迁移媒体地址调用，断言保留。用起点实现对照 720,000 组地址选择，另核对原图候选和复用判断，结果一致。
+- 好友、私信、用户房共用 HTTP 请求构造和限长 JSON 解码，分别处理公开接口、状态码和身份校验。两种私信界面共用历史消息行，私信与用户房共用输入补全和发送按键。拆分提及候选与列表交互、房间详情、成员筛选、成员菜单和邀请。新增 4 项测试覆盖地址参数、缓存复用、请求头和响应上限。
+- `go test [-tags=lite] -count=1 -timeout=35m -json ./...` 起点每版 2,002 通过，改后每版 2,006 通过、11 条件跳过、0 失败。按名称核对原有 2,013 项终态一致。跳过项涉及可选 Miniflare、媒体环境、子进程和显式截图夹具。
+- 另加 `-race -run '^Test(Account|OrderedQuery|OriginalSources|Audio|LinuxAttachment|Image|LocalMedia|Inline|Media|MainMedia|Resource|Message|Mention|MainRoom|Room|Managed|Private|DM|Friend|Profile)'` 每版 618 通过、6 条件跳过、0 失败，未报告数据竞态。两版 `go vet`、Linux 和 Windows amd64 主程序构建、Windows 桌面测试程序交叉编译、`go mod verify` 和 `python3 scripts/check-source.py` 通过。
+- 按[重构前后原生对照](docs/testing.md#重构前后原生对照)分别编译改前改后的测试程序并同步采集，增加管理、导航和提及场景。embed 初次采集的 `identity-mention-760.png` 消息时间差一秒，同秒重拍后每版 429 张 PNG、12 份布局 JSON 逐字节一致。日志和对照保存在忽略的 `.qa/refactor-b157d83/`。未执行全量竞态、新网页版本验收、生产账号或实体设备测试，未打包发行。

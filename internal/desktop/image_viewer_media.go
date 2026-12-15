@@ -1,6 +1,9 @@
 package desktop
 
-import "github.com/egoist/mygo/ui"
+import (
+	"github.com/25-ji-code-de/nightcord-desktop/internal/mediaurl"
+	"github.com/egoist/mygo/ui"
+)
 
 // Loading the original is independent of the native 1:1 pixel zoom mode.
 // Keep the displayed preview until the replacement has downloaded AND decoded.
@@ -17,7 +20,7 @@ func (a *desktop) viewerOriginalURL() string {
 	if a.imageView.media.originalURL != "" {
 		return a.imageView.media.originalURL
 	}
-	return mediaURL(a.imageURL, "", 0, true)
+	return mediaurl.Original(a.imageURL)
 }
 
 func (a *desktop) showOriginalImage() {

@@ -6,6 +6,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/25-ji-code-de/nightcord-desktop/internal/mediaurl"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -39,7 +40,7 @@ func TestResourceWhitespaceDoesNotModifyMessage(t *testing.T) {
 			t.Fatal("resource repair changed message", parts)
 		}
 		source := safeResource(parts[0].text, parts[0].kind)
-		if source != defaultMediaBase+"/images/"+id && source != defaultMediaBase+"/stickers/"+id {
+		if source != mediaurl.DefaultBase+"/images/"+id && source != mediaurl.DefaultBase+"/stickers/"+id {
 			t.Fatal("broken UUID not resolved", source)
 		}
 	}
@@ -50,7 +51,7 @@ func TestResourcePreviewUsesExistingLocalOriginalOffline(t *testing.T) {
 		t.Run(kind, func(t *testing.T) {
 			a := mediaLibraryFixture(t)
 			defer a.clearImageMedia()
-			source := defaultMediaBase + "/" + kind + "/" + originalFixtureID
+			source := mediaurl.DefaultBase + "/" + kind + "/" + originalFixtureID
 			entry := localMediaEntry{Name: "离线原图", URL: source, Token: "[sticker:" + source + "]"}
 			if err := a.localMedia.store(testMediaPNG(), entry); err != nil {
 				t.Fatal(err)
@@ -58,7 +59,7 @@ func TestResourcePreviewUsesExistingLocalOriginalOffline(t *testing.T) {
 			var failure error
 			var picture ui.ImageSource
 			tt := ui.NewTester(func(c *ui.Context) {
-				picture, failure = a.localOrNetworkImage(c, mediaURL(source, "", 480, false), 512)
+				picture, failure = a.localOrNetworkImage(c, mediaurl.Preview(source, 480), 512)
 			}, 320, 200)
 			tt.Frame()
 			if failure != nil || picture == nil {
@@ -84,14 +85,14 @@ func TestResourceLocalOriginalDoesNotCrossSignatures(t *testing.T) {
 		stored, requested string
 		matches           bool
 	}{
-		{originalFixtureURL, mediaURL(originalFixtureURL, "", 960, false), true},
-		{originalFixtureURL + "?token=one", mediaURL(originalFixtureURL+"?token=two", "", 960, false), false},
-		{originalFixtureURL + "?token=one", mediaURL(originalFixtureURL+"?token=one", "", 960, false), true},
+		{originalFixtureURL, mediaurl.Preview(originalFixtureURL, 960), true},
+		{originalFixtureURL + "?token=one", mediaurl.Preview(originalFixtureURL+"?token=two", 960), false},
+		{originalFixtureURL + "?token=one", mediaurl.Preview(originalFixtureURL+"?token=one", 960), true},
 		{"https://external.invalid/a.png", "https://external.invalid/a.png?preview=1&w=960", false},
-		{defaultMediaBase + "/files/" + originalFixtureID, defaultMediaBase + "/files/" + originalFixtureID + "?preview=1&w=960", false},
-		{originalFixtureURL, defaultMediaBase + "/stickers/" + originalFixtureID + "?preview=1&w=480", false},
+		{mediaurl.DefaultBase + "/files/" + originalFixtureID, mediaurl.DefaultBase + "/files/" + originalFixtureID + "?preview=1&w=960", false},
+		{originalFixtureURL, mediaurl.DefaultBase + "/stickers/" + originalFixtureID + "?preview=1&w=480", false},
 	} {
-		if got := sameImageResource(sample.stored, sample.requested); got != sample.matches {
+		if got := mediaurl.SameResource(sample.stored, sample.requested); got != sample.matches {
 			t.Fatal("local original matched wrong resource", sample, got)
 		}
 	}

@@ -22,10 +22,38 @@ func (a *desktop) roomDetails(c *ui.Context) {
 	if room == nil {
 		return
 	}
+	a.roomSummary(c, room)
+	a.roomFacts(c, room)
+	if r.screen == "preview" {
+		a.roomButton(c, "确认使用邀请加入", true).Disabled(r.job != nil || r.config.Mode != "on").OnClick(func() { a.roomsDo("accept", room.ID, map[string]string{"secret": r.previewSecret}) })
+		return
+	}
+	if r.role == "" {
+		a.roomButton(c, "加入此房间", true).Disabled(r.job != nil || r.config.Mode != "on" || room.JoinPolicy != "open" || room.Status != "active").OnClick(func() { a.roomsDo("join", room.ID, map[string]any{}) })
+		return
+	}
+	if room.Status == "active" {
+		description := "已登录用户可通过此链接加入房间。"
+		if room.JoinPolicy == "invite" {
+			description = "房间链接仅供已有成员访问。邀请新成员需由房主生成邀请链接。"
+		}
+		a.roomSection(c, "分享房间", description, func() { a.roomShare(c, accountOrigin+"/?room="+room.ID) })
+	}
+	a.roomManagementLinks(c, room)
+	if r.role == "member" {
+		a.roomSection(c, "退出房间", "退出后将无法查看消息，重新加入需满足房间的加入条件。", func() {
+			a.roomDangerButton(c, "退出房间").Disabled(r.job != nil).OnClick(func() {
+				r.confirm = &roomConfirmation{Room: room.ID, Action: "leave", Name: room.Name, Title: "退出房间"}
+			})
+		})
+	}
+}
+
+func (a *desktop) roomSummary(c *ui.Context, room *managedRoom) {
 	ui.Row(c).FillWidth().Gap(a.mobileSize(20, 16)).AlignItems(ui.Start).Children(func() {
 		ui.Box(c).Size(a.mobileSize(64, 52), a.mobileSize(64, 52)).Shrink(0).Radius(a.radius(12)).Border(1, alpha(a.theme.Text, .12)).Background(a.colors.sidebar).Center().Children(func() { ui.Icon(c, icons["channel"]).Size(32, 32) })
 		ui.Column(c).Grow(1).MinWidth(0).Gap(10).Children(func() {
-			if r.role != "" {
+			if a.rooms.role != "" {
 				ui.Text(c, "已加入").AlignSelf(ui.Start).FontSize(12).LineHeight(1.5).Padding(2, 6).Border(1, alpha(a.theme.Text, .14)).Radius(a.radius(3)).TextColor(a.theme.TextMuted)
 			}
 			ui.Text(c, room.Name).FontSize(a.mobileSize(24, 20)).FontWeight(600).LineHeight(1.4).Wrap()
@@ -36,6 +64,9 @@ func (a *desktop) roomDetails(c *ui.Context) {
 			ui.Text(c, description).FontSize(14).LineHeight(1.7).TextColor(a.theme.TextMuted).Wrap()
 		})
 	})
+}
+
+func (room *managedRoom) facts(membership string) [][2]string {
 	mode := "仅限邀请"
 	if room.Discoverability == "listed" {
 		mode = "公开展示"
@@ -47,17 +78,21 @@ func (a *desktop) roomDetails(c *ui.Context) {
 		policy = "允许完全隐藏"
 	}
 	role := "尚未加入"
-	if r.role == "owner" {
+	if membership == "owner" {
 		role = "房主"
-	} else if r.role != "" {
+	} else if membership != "" {
 		role = "成员"
 	}
 	status := "正常"
 	if room.Status == "archived" {
 		status = "已归档 · 仅可阅读"
 	}
+	return [][2]string{{"加入方式", mode}, {"成员显示规则", policy}, {"当前身份", role}, {"房间状态", status}}
+}
+
+func (a *desktop) roomFacts(c *ui.Context, room *managedRoom) {
 	ui.Column(c).FillWidth().Padding(18, 0).Gap(14).BorderWidth(1, 0, 1, 0).BorderColor(alpha(a.theme.Text, .12)).Children(func() {
-		facts := [][2]string{{"加入方式", mode}, {"成员显示规则", policy}, {"当前身份", role}, {"房间状态", status}}
+		facts := room.facts(a.rooms.role)
 		for start := 0; start < len(facts); {
 			count := 1
 			if !a.mobile {
@@ -78,21 +113,10 @@ func (a *desktop) roomDetails(c *ui.Context) {
 			start += count
 		}
 	})
-	if r.screen == "preview" {
-		a.roomButton(c, "确认使用邀请加入", true).Disabled(r.job != nil || r.config.Mode != "on").OnClick(func() { a.roomsDo("accept", room.ID, map[string]string{"secret": r.previewSecret}) })
-		return
-	}
-	if r.role == "" {
-		a.roomButton(c, "加入此房间", true).Disabled(r.job != nil || r.config.Mode != "on" || room.JoinPolicy != "open" || room.Status != "active").OnClick(func() { a.roomsDo("join", room.ID, map[string]any{}) })
-		return
-	}
-	if room.Status == "active" {
-		description := "已登录用户可通过此链接加入房间。"
-		if room.JoinPolicy == "invite" {
-			description = "房间链接仅供已有成员访问。邀请新成员需由房主生成邀请链接。"
-		}
-		a.roomSection(c, "分享房间", description, func() { a.roomShare(c, accountOrigin+"/?room="+room.ID) })
-	}
+}
+
+func (a *desktop) roomManagementLinks(c *ui.Context, room *managedRoom) {
+	r := &a.rooms
 	title := "房间成员"
 	if r.role == "owner" {
 		title = "房间管理"
@@ -115,13 +139,6 @@ func (a *desktop) roomDetails(c *ui.Context) {
 			}
 		})
 	})
-	if r.role == "member" {
-		a.roomSection(c, "退出房间", "退出后将无法查看消息，重新加入需满足房间的加入条件。", func() {
-			a.roomDangerButton(c, "退出房间").Disabled(r.job != nil).OnClick(func() {
-				r.confirm = &roomConfirmation{Room: room.ID, Action: "leave", Name: room.Name, Title: "退出房间"}
-			})
-		})
-	}
 }
 
 func (a *desktop) roomShare(c *ui.Context, value string) {

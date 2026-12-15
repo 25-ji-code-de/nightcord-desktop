@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/25-ji-code-de/nightcord-desktop/internal/mediaurl"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -55,7 +56,7 @@ func (a *desktop) startImageAnimation() {
 
 func (a *desktop) newImageAnimation(source string, private ...bool) *imageAnimation {
 	a.ensureLocalMedia()
-	source = mediaURL(source, "", 0, true)
+	source = mediaurl.Original(source)
 	root := imageCacheRoot()
 	if len(private) > 0 && private[0] {
 		root = ""

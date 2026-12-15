@@ -92,19 +92,6 @@ func (v audioCardView) seek(delta time.Duration) {
 	}
 }
 
-// Mouse dragging stays continuous; main uses 5% arrows and 10% page keys.
-// SliderBase.Step would also quantize mouse input, unlike the web control.
-func audioSliderKeys(slider ui.Element, adjust func(float64)) {
-	for _, item := range []struct {
-		key   ui.Key
-		delta float64
-	}{
-		{ui.KeyLeft, -.05}, {ui.KeyDown, -.05}, {ui.KeyRight, .05}, {ui.KeyUp, .05}, {ui.KeyPageUp, .1}, {ui.KeyPageDown, -.1},
-	} {
-		slider.OnShortcut(0, item.key, func() { adjust(item.delta) })
-	}
-}
-
 func (a *desktop) audioCard(c *ui.Context, p sekaiPart, source, name string) {
 	title := p.desc["title"]
 	music := title != ""
@@ -112,6 +99,68 @@ func (a *desktop) audioCard(c *ui.Context, p sekaiPart, source, name string) {
 		title = name
 	}
 	card := ui.Column(c).Label("音频附件 " + title).AlignSelf(ui.Start).MinWidth(0).MaxWidthPercent(100)
+	v := a.bindAudioCard(card, p, source, title, music)
+	card.ContextMenu(func(menu *ui.Menu) {
+		if menu.Item("打开原文件").Chosen() {
+			a.openLink(c, source)
+		}
+		if menu.Item("复制音频链接 " + title).Chosen() {
+			c.Services().WriteClipboard(source)
+			c.Toast("已复制音频链接")
+		}
+		if v.active && menu.Item("停止音频 "+title).Chosen() {
+			v.stop()
+		}
+	})
+	width, _ := c.Size()
+	margin := float32(3)
+	if width <= 600 {
+		margin = 2
+	}
+	if music {
+		card.Width(402).Margin(margin+4, 0)
+		if width <= 600 {
+			card.FillWidth()
+		}
+	} else {
+		timeWidth, _ := c.MeasureText(0, ui.Span{Text: v.timeLabel(), Font: referenceMono(), Size: 11, Weight: 500})
+		card.Width(max(float32(322), min(float32(442), 290+timeWidth))).Margin(margin, 0)
+	}
+	card.Children(func() {
+		if music {
+			a.musicCard(c, p, v)
+		} else {
+			a.simpleAudioCard(c, v)
+		}
+		a.audioCardStatus(c, v)
+	})
+}
+
+func (a *desktop) simpleAudioCard(c *ui.Context, v audioCardView) {
+	frame := ui.Row(c).FillWidth().Height(54).Radius(a.radius(8)).Background(ui.Hex("#2F273F")).Border(1, ui.RGBA(255, 255, 255, .08)).Shadow(0, 2, 4, 0, ui.RGBA(0, 0, 0, .1)).Clip().Transition(hoverMotion(200))
+	if v.state.playing {
+		frame.Background(ui.Hex("#352E46")).BorderColor(ui.RGBA(167, 139, 250, .5))
+	} else if frame.Hovered() {
+		frame.BorderColor(ui.RGBA(167, 139, 250, .3))
+	}
+	lift := float32(0)
+	if frame.Hovered() && !c.Preferences().ReduceMotion {
+		lift = -1
+	}
+	frame.Translate(0, frame.Animate("lift", lift, 200*time.Millisecond))
+	frame.Children(func() {
+		a.audioToggle(c, v, false)
+		ui.Column(c).Grow(1).MinWidth(0).FillHeight().Padding(0, 14).Justify(ui.Center).Children(func() {
+			ui.Row(c).FillWidth().MinWidth(0).Height(14).Margin(0, 0, 6, 0).AlignItems(ui.End).Children(func() {
+				audioWave(c, v)
+				ui.Text(c, v.timeLabel()).Label("音频时间 " + v.title).Font(referenceMono()).FontSize(11).FontWeight(500).TextColor(ui.RGBA(255, 255, 255, .5)).SingleLine().Shrink(0)
+			})
+			a.audioProgress(c, v, false)
+		})
+	})
+}
+
+func (a *desktop) bindAudioCard(card ui.Element, p sekaiPart, source, title string, music bool) audioCardView {
 	local := ui.Local(card, "audio-controls", func() audioCardFocus {
 		volume := float64(1)
 		if music {
@@ -162,166 +211,27 @@ func (a *desktop) audioCard(c *ui.Context, p sekaiPart, source, name string) {
 		local.restore = true
 	}
 	v.stop = func() { a.clearAttachmentAudio(); local.restore = true }
-	card.ContextMenu(func(menu *ui.Menu) {
-		if menu.Item("打开原文件").Chosen() {
-			a.openLink(c, source)
-		}
-		if menu.Item("复制音频链接 " + title).Chosen() {
-			c.Services().WriteClipboard(source)
-			c.Toast("已复制音频链接")
-		}
-		if active && menu.Item("停止音频 "+title).Chosen() {
-			v.stop()
-		}
-	})
-	width, _ := c.Size()
-	margin := float32(3)
-	if width <= 600 {
-		margin = 2
-	}
-	if music {
-		card.Width(402).Margin(margin+4, 0)
-		if width <= 600 {
-			card.FillWidth()
-		}
-	} else {
-		timeWidth, _ := c.MeasureText(0, ui.Span{Text: v.timeLabel(), Font: referenceMono(), Size: 11, Weight: 500})
-		card.Width(max(float32(322), min(float32(442), 290+timeWidth))).Margin(margin, 0)
-	}
-	card.Children(func() {
-		if music {
-			a.musicCard(c, p, v)
-		} else {
-			a.simpleAudioCard(c, v)
-		}
-		if state.loading || state.opening || state.problem != "" || !v.supported {
-			text := state.problem
-			switch {
-			case state.loading:
-				text = "正在下载音频…"
-				if state.received > 0 {
-					text = fmt.Sprintf("正在下载 · %.1f MB", float64(state.received)/(1<<20))
-				}
-			case state.opening:
-				text = "正在连接音频设备…"
-			case !v.supported:
-				text = "当前平台不支持音频播放"
-			}
-			ui.Row(c).FillWidth().MinWidth(0).Gap(8).Padding(5, 0).Children(func() {
-				ui.Text(c, text).Label("音频状态 " + title).FontSize(11).TextColor(a.theme.TextMuted).Wrap().Grow(1).MinWidth(0)
-				a.webLink(c, "打开原文件", source).FontSize(11).Shrink(0)
-			})
-		}
-	})
+	return v
 }
 
-func (a *desktop) audioToggle(c *ui.Context, v audioCardView, music bool) ui.Element {
-	b := ui.ButtonBase(c.Key("audio-toggle")).Bind(&v.local.toggle).Label(v.label() + "音频 " + v.title).Tooltip(v.label() + "音频").Disabled(!v.supported).OnClick(v.toggle).Padding(0).FocusRingColor(ui.Hex("#D1C1F2")).Transition(hoverMotion(100))
-	if v.local.restore {
-		v.local.restore = false
-		v.local.toggle.Focus(c)
-	}
-	icon := "audio-play"
-	if v.state.playing {
-		icon = "audio-pause"
-	} else if v.state.loading || v.state.opening {
-		icon = "audio-stop"
-	}
-	if music {
-		b.MinHeight(24).Grow(1).FillWidth().Radius(2).Background(ui.Hex("#333333")).TextColor(ui.Hex("#888888"))
-		if v.state.playing {
-			b.Background(ui.Hex("#FF5500")).TextColor(ui.Hex("#000000"))
-		} else if b.Hovered() {
-			b.Background(ui.Hex("#444444")).TextColor(ui.Hex("#FFFFFF"))
+func (a *desktop) audioCardStatus(c *ui.Context, v audioCardView) {
+	state := v.state
+	if state.loading || state.opening || state.problem != "" || !v.supported {
+		text := state.problem
+		switch {
+		case state.loading:
+			text = "正在下载音频…"
+			if state.received > 0 {
+				text = fmt.Sprintf("正在下载 · %.1f MB", float64(state.received)/(1<<20))
+			}
+		case state.opening:
+			text = "正在连接音频设备…"
+		case !v.supported:
+			text = "当前平台不支持音频播放"
 		}
-		b.Children(func() { ui.Icon(c, icons[icon]).Size(14, 14) })
-	} else {
-		b.Width(52).FillHeight().Shrink(0).Radius(8, 0, 0, 8).BorderWidth(0, 1, 0, 0).BorderColor(ui.RGBA(255, 255, 255, .05)).Gradient(ui.RGBA(255, 255, 255, .03), ui.Transparent, 180).TextColor(ui.Hex("#BBBBBB"))
-		if v.state.playing {
-			b.TextColor(ui.Hex("#A78BFA"))
-		} else if b.Hovered() {
-			b.TextColor(ui.Hex("#FFFFFF")).Background(ui.RGBA(255, 255, 255, .05))
-		}
-		b.Children(func() {
-			ui.Column(c).Gap(4).AlignItems(ui.Center).Children(func() {
-				ui.Icon(c, icons[icon]).Size(16, 16)
-				color := ui.RGBA(255, 255, 255, .2)
-				if v.state.playing {
-					color = ui.Hex("#FF5500")
-				}
-				indicator := ui.Box(c).Size(4, 4).Radius(2).Background(color)
-				if v.state.playing && v.state.visual.valid && !c.Preferences().ReduceMotion {
-					rms := v.state.visual.rms
-					if rms > .005 {
-						scale := min(float32(1.5), 1+rms*1.5)
-						indicator.Scale(scale, scale).Opacity(min(float32(1), .6+rms*2)).Shadow(0, 0, 2+rms*15, 0, color)
-					}
-				}
-			})
+		ui.Row(c).FillWidth().MinWidth(0).Gap(8).Padding(5, 0).Children(func() {
+			ui.Text(c, text).Label("音频状态 " + v.title).FontSize(11).TextColor(a.theme.TextMuted).Wrap().Grow(1).MinWidth(0)
+			a.webLink(c, "打开原文件", v.source).FontSize(11).Shrink(0)
 		})
 	}
-	return b
-}
-
-func (a *desktop) simpleAudioCard(c *ui.Context, v audioCardView) {
-	frame := ui.Row(c).FillWidth().Height(54).Radius(a.radius(8)).Background(ui.Hex("#2F273F")).Border(1, ui.RGBA(255, 255, 255, .08)).Shadow(0, 2, 4, 0, ui.RGBA(0, 0, 0, .1)).Clip().Transition(hoverMotion(200))
-	if v.state.playing {
-		frame.Background(ui.Hex("#352E46")).BorderColor(ui.RGBA(167, 139, 250, .5))
-	} else if frame.Hovered() {
-		frame.BorderColor(ui.RGBA(167, 139, 250, .3))
-	}
-	lift := float32(0)
-	if frame.Hovered() && !c.Preferences().ReduceMotion {
-		lift = -1
-	}
-	frame.Translate(0, frame.Animate("lift", lift, 200*time.Millisecond))
-	frame.Children(func() {
-		a.audioToggle(c, v, false)
-		ui.Column(c).Grow(1).MinWidth(0).FillHeight().Padding(0, 14).Justify(ui.Center).Children(func() {
-			ui.Row(c).FillWidth().MinWidth(0).Height(14).Margin(0, 0, 6, 0).AlignItems(ui.End).Children(func() {
-				audioWave(c, v)
-				ui.Text(c, v.timeLabel()).Label("音频时间 " + v.title).Font(referenceMono()).FontSize(11).FontWeight(500).TextColor(ui.RGBA(255, 255, 255, .5)).SingleLine().Shrink(0)
-			})
-			a.audioProgress(c, v, false)
-		})
-	})
-}
-
-func (a *desktop) audioProgress(c *ui.Context, v audioCardView, music bool) {
-	ratio := float64(0)
-	if v.state.duration > 0 {
-		ratio = float64(v.state.position) / float64(v.state.duration)
-	}
-	s := ui.SliderBase(c.Key("audio-progress"), &ratio, 0, 1).Label("音频进度 " + v.title).Tooltip("拖动或使用方向键调整播放位置").FillWidth().MinWidth(0).Height(12).FocusRing(true).FocusRingColor(ui.Hex("#D1C1F2")).Disabled(!v.active || v.state.duration <= 0).OnChange(func() {
-		if v.active && v.state.duration > 0 {
-			v.playback.action("seek", time.Duration(ratio*float64(v.state.duration)))
-		}
-	})
-	if music {
-		s.Height(17).Background(ui.Hex("#151515")).BorderWidth(1, 0, 0, 0).BorderColor(ui.Hex("#222222"))
-	}
-	audioSliderKeys(s, func(delta float64) {
-		if v.active && v.state.duration > 0 {
-			v.playback.action("seek", time.Duration(max(float64(0), min(float64(1), ratio+delta))*float64(v.state.duration)))
-		}
-	})
-	hover := s.Hovered()
-	s.Draw(func(painter *ui.Painter, r ui.Rect) {
-		if music {
-			painter.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W * float32(ratio), H: r.H}, ui.RGBA(255, 255, 255, .05), 0)
-			painter.Fill(ui.Rect{X: r.X + r.W*float32(ratio), Y: r.Y, W: 1, H: r.H}, ui.Hex("#FF5500"), 0)
-			for y := float32(0); y < 3; y++ {
-				painter.Fill(ui.Rect{X: r.X + r.W*float32(ratio) - 3 + y, Y: r.Y + y, W: 6 - 2*y, H: 1}, ui.Hex("#FF5500"), 0)
-			}
-		} else {
-			h := float32(4)
-			if hover {
-				h = 6
-			}
-			track := ui.Rect{X: r.X, Y: r.Y + (r.H-h)/2, W: r.W, H: h}
-			painter.Fill(track, ui.RGBA(0, 0, 0, .2), 2)
-			track.W *= float32(ratio)
-			painter.Fill(track, ui.Hex("#A78BFA"), 2)
-		}
-	})
 }

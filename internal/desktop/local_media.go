@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/25-ji-code-de/nightcord-desktop/internal/mediaurl"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/netimage"
@@ -96,7 +97,7 @@ func (a *desktop) localOrNetworkImage(c *ui.Context, source string, side int) (u
 	}
 	a.ensureLocalMedia()
 	for _, e := range a.localMedia.entries {
-		if reusableImageRepresentation(e.URL, source) {
+		if mediaurl.CanReuse(e.URL, source) {
 			if src, err := a.localMedia.image(e); err == nil {
 				return src, nil
 			}

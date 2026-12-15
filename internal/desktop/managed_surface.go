@@ -198,15 +198,7 @@ func (a *desktop) managedComposer(c *ui.Context) {
 		row := ui.Row(c).Padding(inner, a.mobileSize(16, 10)).Gap(a.mobileSize(12, 8)).AlignItems(ui.Center).MinHeight(minHeight).Radius(a.radius(12)).Background(a.colors.composer)
 		row.Children(func() {
 			input := ui.TextArea(c, &draft.Text).Bind(&d.composer).Label("用户房消息输入").Grow(1).MinWidth(0).MinHeight(font*1.5).Lines(1, 7).MaxHeight(140).FontSize(font).LineHeight(1.5).Padding(0).Background(ui.Transparent).Border(0, ui.Transparent).FocusRing(false).Disabled(!writable).Placeholder("发送消息").OnTextKey(func(k ui.TextKey) bool {
-				if a.privateCompletionKey(c, draft, k) {
-					return true
-				}
-				if k.Key == ui.KeyEnter && k.Mods == 0 {
-					draft.Text = k.Text()
-					a.sendManagedChat()
-					return true
-				}
-				return false
+				return a.privateDraftKey(c, draft, k, a.sendManagedChat)
 			})
 			a.privateDraftSelection(input, draft, &d.focusDraft)
 			focused = input.Focused()
@@ -229,7 +221,7 @@ func (a *desktop) managedComposer(c *ui.Context) {
 		a.formatPanel(c, trigger, row)
 		if draft.ClientID != "" && d.pending == "" {
 			ui.Button(c, "重试用户房消息").Disabled(!d.ready).OnClick(a.sendManagedChat)
-			ui.Button(c, "保留文字重新编辑").OnClick(func() { draft.ClientID = ""; draft.Kind, draft.WireText = "", ""; d.focusDraft = true })
+			ui.Button(c, "保留文字重新编辑").OnClick(func() { draft.resumeEditing(); d.focusDraft = true })
 		}
 		a.privateCompletionPanel(c, draft, d.composer.Focused(c), composer.FocusWithin())
 	})

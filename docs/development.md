@@ -40,14 +40,19 @@ python scripts/build-icon.py
 | 登录与资料 | `auth.go` 协调登录窗口、恢复及退出；`auth_session.go` 处理令牌交换、刷新和撤销。资料解析与显示入口在 `profile.go`，弹窗各区在 `profile_dialog.go`。 |
 | 公共房 | `client.go` 管传输生命周期，`client_connect.go` 准备身份、建连和刷新，`client_events.go` 处理限流、就绪及请求应答。UI 侧由 `session.go` 管连接、`public_events.go` 分发事件。输入和发送见 `public_composer.go`、`public_send.go`；回执先于去重处理，只清除对应且未改写的草稿。 |
 | 私信与用户房聊天 | `dm_client.go` 处理私信 HTTP，`dm_watch.go` 订阅私信事件，`managed_chat_client.go` 处理用户房握手和命令。UI 侧 `dm_session.go`、`managed_chat.go` 管会话，`dm_events.go`、`managed_events.go` 处理事件与超时。私信作业见 `dm_jobs.go`。 |
-| 私信与用户房界面 | 会话列表及私信消息行见 `dm_conversations.go`、`dm_message_surface.go`。两种会话共用 `private_composer.go` 的草稿和回复、`private_picker.go` 的选择器、`private_message_body.go` 的正文与贴纸入口。 |
+| 私信与用户房界面 | 会话列表见 `dm_conversations.go`，标题与请求见 `dm_surface.go`，消息列表与主输入栏见 `dm_thread.go`，消息行交互见 `dm_message_surface.go`。用户房入口在 `managed_chat_ui.go`。两种会话在 `private_composer.go` 共用草稿、回复、补全与发送按键处理。主界面私信选择器优先处理按键。 |
 | 消息折叠 | `message_policy.go` 计算正文特征和指纹，`fold_groups.go` 按时间窗口分组，`fold_similarity.go` 比较 UTF-16 三元组。只有 `message_folds.go` 处理跨帧缓存、展开状态和焦点。 |
 | 消息语法与编辑 | `sekai.go` 处理正文分段，`sekai_legacy.go` 识别旧标记，`mention_wire.go` 序列化提及。`format_editor.go` 保持草稿选区，`format_token.go` 校验输入并生成标记，`format_view.go` 与 `format_form.go` 分别绘制弹层与表单。 |
 | 帮助与任务 | `help_catalog.go` 加载、筛选目录，`help.go` 管搜索、展开与定位，`help_prose.go` 绘制正文。任务编辑器布局与预览在 `task_editor.go`，输入字段和日期在 `task_editor_fields.go`。 |
-| 房间大厅与管理 | `rooms.go` 管页面状态和入口，`rooms_jobs.go` 发请求，`rooms_results.go` 在 UI 侧应用结果。目录、设置、成员列表分别见 `rooms_directory.go`、`rooms_admin_view.go`、`rooms_admin_lists.go`。 |
+| 房间大厅与管理 | `rooms.go` 管页面状态和入口，`rooms_jobs.go` 发请求，`rooms_results.go` 在 UI 侧应用结果。目录、详情、设置分别见 `rooms_directory.go`、`rooms_admin_details.go`、`rooms_admin_view.go`。成员筛选与分页、成员行与菜单、邀请分别在 `rooms_admin_lists.go`、`rooms_admin_member.go`、`rooms_admin_invites.go`。 |
+| 好友、私信与房间 HTTP | `account_http.go` 共用请求构造与 1 MiB 限长解码。路径和公开接口判断、身份选择、超时、状态码处理与响应校验保留在 `friends_client.go`、`dm_client.go`、`rooms_client.go`。 |
+| 消息绘制 | `message_resource.go` 解析附件与贴纸地址，`message_content.go` 组织正文和块级消息，`message_inline.go` 处理行内渲染和选区复制。提及选择器按 `mention_candidates.go` 的候选、分组与排序和 `mention_picker.go` 的控件与键盘交互分工。 |
+| 音频附件 | `audio_attachment.go` 管播放归属和 UI 快照，`audio_download.go` 校验格式、限长并写入临时文件，`audio_playback.go` 管设备生命周期和串行控制。卡片、进度与播放控件、音乐样式分别见 `audio_card.go`、`audio_controls.go`、`audio_music.go`。 |
 | 语音 | `voice_dialog.go` 管面板与焦点，`voice_client.go` 串行处理入会、命令和心跳；`voice_peer.go` 管连接协商，`voice_publisher.go` 负责采集与发送，`voice_receiver.go` 管订阅。`voice_jitter.go` 按时间戳决定播放与补偿，`voice_playout.go` 管收包、解码和取消。Linux 的 libpulse 绑定、设备枚举、PCM 流分别见 `pulse_linux.go`、`voice_inputs_linux.go`、`voice_audio_linux.go`。 |
 | 附件 | `upload.go` 检查源文件、传输表单并确认上传，`upload_message.go` 生成消息。下载按 `file_save_dialog.go` 选目标、`file_download.go` 执行和提交、`file_download_view.go` 显示状态分工。动图的格式检查和播放器生命周期分别见 `animation_format.go`、`animated_image.go`。 |
 | 提醒与媒体 | `alerts.go` 分类，`alert_delivery.go` 投递，`alert_presence.go` 跟踪成员变化。系统通知的账号偏好与权限见 `system_notifications.go`，排队与投递分别见 `system_notice_queue.go`、`system_notice_delivery.go`。本地媒体按 `local_media.go` 的任务调度、`local_media_store.go` 的磁盘读写和 `local_media_view.go` 的设置界面分工。 |
+
+`internal/mediaurl` 只依赖标准库，按网页规则选择预览与原图，保留无关参数的相对顺序。`SameResource` 用于刷新时找出同一资源的不同版本，`CanReuse` 判断已有字节能否满足请求。原图可用于缩放，预览只能满足原样请求。桌面侧 `image_disk_cache.go` 管新旧缓存读写和淘汰，`image_fetch.go` 管内置资源优先、HTTP 重新验证与离线回退。调用方解码成功后才调用返回的写盘函数。
 
 `internal/sekai` 只依赖标准库，处理 v2 单个标记的解码、编辑器有序描述字段的编码和 UTF-16 长度。正文与通知预览共用分段上限，但通知也解析代码示例里的标记；提及检测和序列化则跳过代码、网址和已有标记，不受显示上限影响。上传与提及的转义策略各自保留，不用编辑器编码替代。
 

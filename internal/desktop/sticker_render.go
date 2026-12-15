@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"github.com/25-ji-code-de/nightcord-desktop/internal/mediaurl"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 	"strings"
@@ -65,7 +66,7 @@ func (a *desktop) stickerInline(c *ui.Context, p sekaiPart) renderedMessage {
 	source := stampResource(p)
 	preview := source
 	if descBool(p, "custom") {
-		preview = mediaURL(source, "", 480, false)
+		preview = mediaurl.Preview(source, 480)
 	}
 	entry := a.loadImageMedia(c, preview, false)
 	src, err := entry.poster, entry.err
@@ -88,7 +89,7 @@ func (a *desktop) stickerBlock(c *ui.Context, p sekaiPart) {
 	source := stampResource(p)
 	preview := source
 	if descBool(p, "custom") {
-		preview = mediaURL(source, "", 480, false)
+		preview = mediaurl.Preview(source, 480)
 	}
 	entry := a.loadImageMedia(c, preview, false)
 	src, err := entry.poster, entry.err

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/25-ji-code-de/nightcord-desktop/internal/mediaurl"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -31,7 +32,7 @@ func (a *desktop) clearInlineAnimation() {
 
 func (a *desktop) imageMessage(c *ui.Context, source string, p sekaiPart) {
 	scope := a.messageScope
-	preview := mediaURL(source, "", 960, false)
+	preview := mediaurl.Preview(source, 960)
 	entry := a.loadImageMedia(c, preview, false)
 	w, h := imageBox(p.desc)
 	if entry.poster != nil {

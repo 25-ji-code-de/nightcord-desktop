@@ -11,12 +11,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/25-ji-code-de/nightcord-desktop/internal/mediaurl"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/netimage"
 )
 
 const originalFixtureID = "550e8400-e29b-41d4-a716-446655440000"
-const originalFixtureURL = defaultMediaBase + "/images/" + originalFixtureID
+const originalFixtureURL = mediaurl.DefaultBase + "/images/" + originalFixtureID
 
 type originalFixtureTransport struct{ target *url.URL }
 
@@ -48,7 +49,7 @@ func originalFixture(t *testing.T, handler http.HandlerFunc) {
 	t.Cleanup(func() { mediaClient = old; netimage.SetClient(old) })
 	for _, kind := range []string{"images", "stickers"} {
 		for _, width := range []int{480, 960, 1600} {
-			source := mediaURL(defaultMediaBase+"/"+kind+"/"+originalFixtureID, "", width, false)
+			source := mediaurl.Preview(mediaurl.DefaultBase+"/"+kind+"/"+originalFixtureID, width)
 			netimage.Forget(source)
 			t.Cleanup(func() { netimage.Forget(source) })
 		}
@@ -110,7 +111,7 @@ func TestImageOriginalPreviewRetainedUntilDecode(t *testing.T) {
 	waitForImage(t, tt, "消息中的图片")
 	click(t, tt, "预览图片")
 	waitForImage(t, tt, "查看中的图片")
-	if a.imageURL != mediaURL(originalFixtureURL, "", 1600, false) || a.imageView.width != 1600 || a.imageView.media.filename != "照片" {
+	if a.imageURL != mediaurl.Preview(originalFixtureURL, 1600) || a.imageView.width != 1600 || a.imageView.media.filename != "照片" {
 		t.Fatal("viewer did not use 1600px preview", a.imageURL, a.imageView.width)
 	}
 	a.imageView.poster = decodeImageMedia(testMediaPNG(), false).poster
@@ -258,7 +259,7 @@ func TestImageOriginalCustomStampKeyboardAndProtocol(t *testing.T) {
 						t.Error("custom stamp unexpected source", r.URL)
 					}
 				})
-				source := defaultMediaBase + "/stickers/" + originalFixtureID
+				source := mediaurl.DefaultBase + "/stickers/" + originalFixtureID
 				body := "<$SEKAI:Stamp:custom=true:" + originalFixtureID + ">"
 				if inline {
 					body = "前面 " + body + " 后面"
@@ -288,7 +289,7 @@ func TestImageOriginalCustomStampKeyboardAndProtocol(t *testing.T) {
 				tt.Key(0, key)
 				tt.Frame()
 				waitForImage(t, tt, "查看中的图片")
-				if a.imageURL != mediaURL(source, "", 1600, false) || a.imageView.media.filename != "自定义表情" || viewers.Load() != 1 {
+				if a.imageURL != mediaurl.Preview(source, 1600) || a.imageView.media.filename != "自定义表情" || viewers.Load() != 1 {
 					t.Fatal("custom stamp viewer mismatch", a.imageURL, a.imageView.media.filename)
 				}
 				tt.Key(0, ui.KeyEscape)
